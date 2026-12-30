@@ -113,6 +113,18 @@ export const PublisherDesignSchema = z.strictObject({
   colors: z.strictObject({ light: colors, dark: colors }).optional(),
   typography: z.strictObject({ body: font, heading: font }).optional(),
   logoDarkPath: image.optional(),
+  shareImagePath: image.optional(),
+  seo: z
+    .record(
+      z.enum(APP_LOCALES),
+      z.strictObject({
+        title: text.max(120),
+        description: text.optional(),
+      }),
+    )
+    .optional(),
+  poweredByArsnova: z.boolean().optional(),
+  homeBrand: z.strictObject({ light: image, dark: image }).optional(),
   favicon: icon.optional(),
   background: image.optional(),
   whiteLabel: z.boolean().optional(),

@@ -11,38 +11,39 @@
         [attr.aria-label]="brandHomeAria()"
         (click)="onBrandLinkClick()"
       >
-        @if (!classroom() || appearance.design()?.classroom?.showLogo !== false) {
-          @if (appearance.logo(); as logo) {
-            <img class="top-toolbar__brand-icon" [src]="logo" width="32" height="32" alt="" />
-          } @else if (!appearance.whiteLabel()) {
-            <svg
-              class="top-toolbar__brand-icon"
-              viewBox="0 0 32 32"
-              preserveAspectRatio="xMidYMid meet"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <circle cx="16" cy="16" r="16" fill="var(--app-brand-blue)" />
-              <path
-                class="top-toolbar__brand-star"
-                transform="translate(-2 -2)"
-                d="M23 18 L24.12 21.46 L27.76 21.45 L24.82 23.59 L25.94 27.05 L23 24.91 L20.06 27.05 L21.18 23.59 L18.24 21.45 L21.88 21.46 Z"
-                fill="var(--app-eu-yellow)"
-              />
-            </svg>
+        @if (homeBrand(); as image) {
+          <img class="top-toolbar__home-brand" [src]="image" [alt]="appearance.name()" />
+        } @else {
+          @if (!classroom() || appearance.design()?.classroom?.showLogo !== false) {
+            @if (appearance.logo(); as logo) {
+              <img class="top-toolbar__brand-icon" [src]="logo" width="32" height="32" alt="" />
+            } @else if (!appearance.whiteLabel()) {
+              <svg
+                class="top-toolbar__brand-icon"
+                viewBox="0 0 32 32"
+                preserveAspectRatio="xMidYMid meet"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <circle cx="16" cy="16" r="16" fill="var(--app-brand-blue)" />
+                <path
+                  class="top-toolbar__brand-star"
+                  transform="translate(-2 -2)"
+                  d="M23 18 L24.12 21.46 L27.76 21.45 L24.82 23.59 L25.94 27.05 L23 24.91 L20.06 27.05 L21.18 23.59 L18.24 21.45 L21.88 21.46 Z"
+                  fill="var(--app-eu-yellow)"
+                />
+              </svg>
+            }
+          }
+          @if (!classroom() || appearance.design()?.classroom?.showName !== false) {
+            <span class="top-toolbar__brand-title" [title]="appearance.name()">{{
+              appearance.name()
+            }}</span>
+          } @else if (!appearance.logo() || !appearance.design()?.classroom?.showLogo) {
+            <mat-icon aria-hidden="true">home</mat-icon>
           }
         }
-        @if (!classroom() || appearance.design()?.classroom?.showName !== false) {
-          <span class="top-toolbar__brand-title" [title]="appearance.name()">{{
-            appearance.name()
-          }}</span>
-        } @else if (!appearance.logo() || !appearance.design()?.classroom?.showLogo) {
-          <mat-icon aria-hidden="true">home</mat-icon>
-        }
       </a>
-      @if (clickTestServer) {
-        <span class="top-toolbar__test" i18n="@@click.badge">TEST</span>
-      }
       @if (appearance.navigation()?.announcements !== false) {
         <button
           type="button"

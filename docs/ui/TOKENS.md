@@ -73,7 +73,7 @@ Aktuell globale Tokens in `styles.scss`:
 | `--app-qr-size`                | Standardgröße für QR-Flächen                              | Layout-Konstante                                                         |
 | `--app-qr-size-compact`        | kompakte QR-Größe                                         | Layout-Konstante                                                         |
 
-**Ausnahme für die Testinstanz.** Damit die Testumgebung beim Wechsel von Preset oder Hell-/Dunkelmodus erkennbar bleibt, verwenden nur ihr Startseitenhinweis und ihr Abzeichen das feste Farbpaar `--app-test-bg` und `--app-test-fg`. Der Link kehrt das Farbpaar um. Im Modus für erzwungene Farben gelten die Systemfarben. Für allgemeine Warnungen bleiben die beiden `--app-color-warning-*`-Tokens verbindlich.
+**Ausnahme für die Testinstanz.** Damit die Testumgebung beim Wechsel von Preset oder Hell-/Dunkelmodus erkennbar bleibt, verwendet nur ihr Startseitenhinweis das feste Farbpaar `--app-test-bg` und `--app-test-fg`. Der Link kehrt das Farbpaar um. Im Modus für erzwungene Farben gelten die Systemfarben. Für allgemeine Warnungen bleiben die beiden `--app-color-warning-*`-Tokens verbindlich.
 
 Komponentenspezifische Tokens:
 

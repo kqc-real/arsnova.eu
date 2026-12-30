@@ -3,6 +3,67 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
+async function checkHeader(page, branding, dark) {
+  const link = page.locator('.top-toolbar__brand');
+  assert.ok((await link.getAttribute('aria-label')).includes(branding.name));
+  const image = link.locator('.top-toolbar__home-brand');
+  const pair = branding.design?.homeBrand;
+  if (!pair) {
+    assert.equal(await image.count(), 0);
+    assert.equal(await link.locator('.top-toolbar__brand-title').innerText(), branding.name);
+    if (branding.logoPath) {
+      assert.equal(
+        await link.locator('.top-toolbar__brand-icon').getAttribute('src'),
+        (dark && branding.design?.logoDarkPath) || branding.logoPath,
+      );
+    }
+    return;
+  }
+  await image.waitFor();
+  assert.equal(await image.getAttribute('src'), dark ? pair.dark : pair.light);
+  assert.equal(await image.getAttribute('alt'), branding.name);
+  await image.evaluate((img) => img.decode());
+  assert.equal(
+    await link.locator('.top-toolbar__brand-title, .top-toolbar__brand-icon').count(),
+    0,
+  );
+  const a = await image.boundingBox();
+  assert.ok(a && a.width >= 90 && a.height > 0 && a.x >= 0);
+  const controls = await page.locator('.top-toolbar__controls:visible').first().boundingBox();
+  assert.ok(controls && a.x + a.width <= controls.x);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
+async function teacherScreen(page, screenshots, name) {
+  if (!screenshots) return;
+  const summary = page.locator('.school-teacher summary');
+  await summary.click();
+  const presets = page.locator('.school-teacher .home-preset');
+  await presets.waitFor();
+  await page
+    .locator('#main-content')
+    .evaluate((main) => main.scrollTo({ top: main.scrollHeight, behavior: 'instant' }));
+  await page.mouse.move(1, 1);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  assert.ok(
+    await presets.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        rect.top >= document.querySelector('.top-toolbar').getBoundingClientRect().bottom &&
+        rect.bottom <= document.querySelector('.app-footer').getBoundingClientRect().top
+      );
+    }),
+  );
+  await page.screenshot({ path: join(screenshots, name + '-offen.png'), animations: 'disabled' });
+  await summary.click();
+  await page
+    .locator('#main-content')
+    .evaluate((main) => main.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.mouse.move(1, 1);
+}
+
 async function assertPlayfulBackground(page) {
   const images = await page.evaluate(() =>
     [document.body, document.querySelector('.app-footer')].map(
@@ -34,19 +95,18 @@ async function seriousScreens(context, base, school, domain, screenshots, source
       assert.equal(await page.locator('html.' + theme + ':not(.preset-playful)').count(), 1);
       assert.equal(await page.locator('.school-cards').count(), 0);
       assert.equal(
-        await page
-          .locator(school ? '.top-toolbar__toggles--preset:visible button' : '.home-preset button')
-          .nth(1)
-          .getAttribute('aria-pressed'),
+        await page.locator('.home-preset button').nth(1).getAttribute('aria-pressed'),
         'true',
       );
       const name = domain + '-serioes-' + (theme === 'light' ? 'hell' : 'dunkel');
       if (screenshots) await page.screenshot({ path: join(screenshots, name + '.png') });
       if (school) {
+        await teacherScreen(page, screenshots, name);
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.locator('.top-toolbar__menu-btn').waitFor();
+        await page.locator('.top-toolbar__controls .top-toolbar__theme-btn').waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         if (screenshots) await page.screenshot({ path: join(screenshots, name + '-mobil.png') });
+        await teacherScreen(page, screenshots, name + '-mobil');
         await page.setViewportSize({ width: 1200, height: 900 });
       }
     }
@@ -95,7 +155,7 @@ async function browserCheck(browser, instance, lesson, school) {
       page.setDefaultTimeout(15000);
       const base = origin + '/' + locale + '/';
       const loaded = page.waitForResponse((r) => r.url().includes('publisher.presentation'));
-      await page.goto(base);
+      const initial = await page.goto(base);
       await loaded;
       await page.locator(school ? '.school-cover' : '.home-hero').waitFor();
       assert.equal(await page.locator('html.schoolbook').count(), Number(school));
@@ -112,27 +172,74 @@ async function browserCheck(browser, instance, lesson, school) {
       assert.equal(await page.locator('html.dark').count(), Number(dark));
       const { branding } = instance.profile;
       const design = branding.design;
+      const seo = design?.seo?.[locale];
+      if (seo) {
+        const html = await initial.text();
+        const head = await page.evaluate((source) => {
+          const doc = new DOMParser().parseFromString(source, 'text/html');
+          return [doc, document].map((d) => ({
+            title: d.title,
+            meta: Object.fromEntries(
+              [...d.head.querySelectorAll('meta')].map((tag) => [
+                tag.name || tag.getAttribute('property'),
+                tag.content,
+              ]),
+            ),
+            schema: !!d.getElementById('arsnova-schema-org'),
+          }));
+        }, html);
+        for (const data of head) {
+          assert.equal(data.title, (school ? '[TEST] ' : '') + seo.title);
+          assert.equal(data.meta['og:site_name'], branding.name);
+          if (design.whiteLabel) assert.equal(data.schema, false);
+          if (seo.description) assert.equal(data.meta.description, seo.description);
+          for (const tag of ['og', 'twitter']) {
+            assert.equal(data.meta[tag + ':title'], seo.title);
+            if (seo.description) assert.equal(data.meta[tag + ':description'], seo.description);
+            if (design.shareImagePath)
+              assert.equal(
+                data.meta[tag + ':image'],
+                'https://' + instance.profile.domain + design.shareImagePath,
+              );
+          }
+        }
+      }
+      const credit = page.locator('.home-powered-by');
+      assert.equal(await credit.count(), design?.poweredByArsnova ? 1 : 0);
+      if (design?.poweredByArsnova) {
+        assert.equal(await credit.innerText(), 'Powered by arsnova.eu');
+        assert.equal(await credit.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
+        await credit.locator('img').evaluate((img) => img.decode());
+        await credit.focus();
+        assert.ok(await credit.evaluate((el) => document.activeElement === el));
+      }
       if (index === 0)
         assert.equal(await page.evaluate(() => localStorage.getItem('home-preset')), null);
       if (school) {
         const copy = design.texts[locale];
-        assert.equal(await page.locator('.top-toolbar__brand-title').innerText(), branding.name);
-        assert.ok(await page.locator('.top-toolbar__test').isVisible());
+        await checkHeader(page, branding, dark);
+        assert.equal(
+          await page
+            .locator('.top-toolbar__test, .top-toolbar__toggles--preset, .top-toolbar__menu-btn')
+            .count(),
+          0,
+        );
+        assert.ok(await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').isVisible());
+        const presets = page.locator('.school-teacher .home-preset');
+        assert.equal(await presets.count(), 1);
+        assert.equal(await presets.isVisible(), false);
         const homeLink = page.locator('.app-test-server a');
         assert.equal(await homeLink.count(), 1);
         assert.equal(await homeLink.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
         assert.equal(await homeLink.innerText(), 'arsnova.eu');
         await homeLink.focus();
         assert.ok(await homeLink.evaluate((link) => document.activeElement === link));
+        await homeLink.evaluate((link) => link.blur());
         assert.equal(await page.locator('#home-hero-title').innerText(), copy.title);
         assert.equal(await page.locator('.home-host-chooser').isVisible(), false);
         assert.equal(
           await page.locator('.school-teacher summary').innerText(),
           copy.learner.teacherTitle,
-        );
-        assert.equal(
-          await page.locator('.top-toolbar__brand-icon').getAttribute('src'),
-          dark ? design.logoDarkPath : branding.logoPath,
         );
         assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), design.favicon);
         assert.equal(
@@ -164,7 +271,7 @@ async function browserCheck(browser, instance, lesson, school) {
         assert.equal(manifest.background_color, design.pwa.backgroundColor);
         assert.equal(manifest.theme_color, design.pwa.themeColor);
         await page.locator('.school-cover img').evaluate((image) => image.decode());
-        assert.ok((await page.title()).includes(branding.name));
+        if (!seo) assert.ok((await page.title()).includes(branding.name));
       } else {
         const { qa, quickFeedback } = instance.profile.features;
         assert.equal(
@@ -188,16 +295,31 @@ async function browserCheck(browser, instance, lesson, school) {
       if (index === 0) {
         if (school) {
           if (screenshots) {
+            await teacherScreen(page, screenshots, 'arsnova.click');
             await page.setViewportSize({ width: 390, height: 844 });
-            await page.locator('.top-toolbar__menu-btn').waitFor();
+            await page.locator('.top-toolbar__controls .top-toolbar__theme-btn').waitFor();
             await assertPlayfulBackground(page);
             await page.screenshot({ path: join(screenshots, 'arsnova.click-mobil-dunkel.png') });
+            await teacherScreen(page, screenshots, 'arsnova.click-mobil-dunkel');
             await page.setViewportSize({ width, height: 900 });
           }
           const summary = page.locator('.school-teacher summary');
           await summary.press('Enter');
           assert.ok(await page.locator('.school-teacher > a[href*="publisher/login"]').isVisible());
           assert.equal(await page.locator('#home-host-tab-quiz').count(), 0);
+          const presetButtons = page.locator('.school-teacher .home-preset button');
+          for (const index of [1, 0]) {
+            const button = presetButtons.nth(index);
+            await button.press('Enter');
+            await button.and(page.locator('[aria-pressed="true"]')).waitFor();
+            assert.equal(await button.getAttribute('aria-pressed'), 'true');
+            assert.ok(
+              await button.evaluate(
+                (el) => document.activeElement === el && el.closest('details').open,
+              ),
+            );
+            assert.equal(await page.locator('html.preset-playful').count(), Number(index === 0));
+          }
           const { qa, quickFeedback } = instance.profile.features;
           const hint = page.locator('.school-teacher__hint');
           assert.equal(await hint.isVisible(), qa || quickFeedback);
@@ -221,7 +343,7 @@ async function browserCheck(browser, instance, lesson, school) {
           const axe = await new AxeBuilder({ page })
             .include('.school-cover')
             .include('#participant-entry')
-            .include('.school-teacher')
+            .include('.school-teacher, .home-powered-by')
             .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
             .analyze();
           assert.deepEqual(
@@ -248,12 +370,15 @@ async function browserCheck(browser, instance, lesson, school) {
         if (screenshots)
           await page.screenshot({ path: join(screenshots, instance.profile.domain + '-hell.png') });
         if (school) {
+          await checkHeader(page, branding, false);
+          await teacherScreen(page, screenshots, 'arsnova.click-hell');
           await page.setViewportSize({ width: 390, height: 844 });
-          await page.locator('.top-toolbar__menu-btn').waitFor();
+          await page.locator('.top-toolbar__controls .top-toolbar__theme-btn').waitFor();
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           await assertPlayfulBackground(page);
           if (screenshots)
             await page.screenshot({ path: join(screenshots, 'arsnova.click-mobil.png') });
+          await teacherScreen(page, screenshots, 'arsnova.click-mobil');
           await page.setViewportSize({ width, height: 900 });
           const main = () => page.locator('script[src*="main-"]').first().getAttribute('src');
           const build = await main();
@@ -280,10 +405,12 @@ async function browserCheck(browser, instance, lesson, school) {
             }
             await page.reload();
             await page
-              .locator('.top-toolbar__brand-title')
-              .filter({ hasText: profile.branding.name })
-              .first()
-              .waitFor({ state: 'attached' });
+              .getByRole('link', { name: profile.branding.name + ' Startseite', exact: true })
+              .waitFor();
+            await checkHeader(page, profile.branding, false);
+            assert.equal(await credit.count(), profile.branding.design?.poweredByArsnova ? 1 : 0);
+            if (seo)
+              assert.equal((await page.title()) === '[TEST] ' + seo.title, profile === original);
             assert.equal(await main(), build);
             assert.equal(
               await page.locator('html.schoolbook').count(),

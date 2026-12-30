@@ -7,6 +7,7 @@ import { productFilms } from './product-film';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SeoService } from './seo.service';
+import { PublisherAppearance } from './publisher-appearance';
 
 describe('SeoService', () => {
   afterEach(() => {
@@ -169,6 +170,74 @@ describe('SeoService', () => {
     expect(links()).toHaveLength(6);
     expect(links().every((link) => link.href.endsWith('/video/'))).toBe(true);
   });
+
+  it.each(SUPPORTED_LOCALES)(
+    'übernimmt die Startseiten-Metadaten im Browser für %s und setzt sie wieder zurück',
+    (locale) => {
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: locale }],
+      });
+      const route = vi
+        .spyOn(TestBed.inject(Router), 'url', 'get')
+        .mockReturnValue('/?homescreen=1');
+      const service = TestBed.inject(SeoService);
+      const appearance = TestBed.inject(PublisherAppearance);
+      const get = (key: string) =>
+        document.querySelector<HTMLMetaElement>(`meta[property="${key}"],meta[name="${key}"]`)
+          ?.content;
+      service.applyFromRouter();
+      const initial = document.title;
+      const copy = (lang: string) => ({
+        title: 'Quiz & Schule ' + lang,
+        description: 'Los geht’s ' + lang,
+      });
+      const seo = {
+        de: copy('de'),
+        en: copy('en'),
+        fr: copy('fr'),
+        it: copy('it'),
+        es: copy('es'),
+      };
+      const profile = {
+        version: 3,
+        locales: [locale],
+        editorialAccess: true,
+        creation: 'EDITORIAL' as const,
+        branding: {
+          name: 'Schule',
+          logoKey: 'schule',
+          primaryColor: '#006a65',
+          design: { seo, shareImagePath: '/publisher-assets/karte.png' },
+        },
+      };
+      appearance.apply(profile);
+      service.applyFromRouter();
+      expect(document.title).toBe(copy(locale).title);
+      expect(get('og:site_name')).toBe('Schule');
+      for (const tag of ['og:title', 'twitter:title']) expect(get(tag)).toBe(document.title);
+      for (const tag of ['description', 'og:description', 'twitter:description'])
+        expect(get(tag)).toBe(copy(locale).description);
+      for (const tag of ['og:image', 'twitter:image'])
+        expect(get(tag)).toBe('https://arsnova.eu/publisher-assets/karte.png');
+      expect(get('og:image:width')).toBeUndefined();
+      route.mockReturnValue('/help');
+      service.applyFromRouter();
+      expect(document.title).not.toBe(copy(locale).title);
+      expect(get('og:image:width')).toBe('512');
+      route.mockReturnValue('/');
+      appearance.apply({
+        ...profile,
+        branding: { ...profile.branding, design: { whiteLabel: true, seo } },
+      });
+      service.applyFromRouter();
+      expect(document.title).toBe(copy(locale).title);
+      expect(document.getElementById('arsnova-schema-org')).toBeNull();
+      appearance.apply(null);
+      service.applyFromRouter();
+      expect(document.title).toBe(initial);
+      expect(get('twitter:image')).not.toContain('karte.png');
+    },
+  );
 
   it('kennzeichnet Staging auch auf indexierbaren Seiten', () => {
     const instance = document.createElement('meta');

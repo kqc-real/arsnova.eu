@@ -249,7 +249,7 @@ describe('AppComponent', () => {
       fixture.componentInstance.isHomeRoute.set(true);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
-      expect(!!root.querySelector('.top-toolbar__test')).toBe(visible);
+      expect(root.querySelector('.top-toolbar__test')).toBeNull();
       expect(root.querySelector('.app-test-server a')?.getAttribute('href')).toBe(
         visible ? 'https://arsnova.eu/de/' : undefined,
       );
@@ -280,7 +280,7 @@ describe('AppComponent', () => {
       fixture.componentInstance.isHomeRoute.set(false);
       fixture.detectChanges();
       expect(root.querySelector('.app-test-server')).toBeNull();
-      expect(!!root.querySelector('.top-toolbar__test')).toBe(visible);
+      expect(root.querySelector('.top-toolbar__test')).toBeNull();
     } finally {
       meta.remove();
     }

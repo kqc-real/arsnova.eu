@@ -1,115 +1,115 @@
 {
   "schemaVersion": 2,
-  "version": 8,
+  "version": 9,
   "domain": "arsnova.click",
   "branding": {
     "name": "Westermann",
     "logoKey": "schoolbook",
-    "primaryColor": "#006a65",
     "logoPath": "/publisher-assets/buch-192.png",
+    "primaryColor": "#007289",
     "design": {
       "colors": {
         "light": {
-          "primary": "#006a65",
+          "primary": "#007289",
           "onPrimary": "#ffffff",
-          "primaryContainer": "#9df2ea",
-          "onPrimaryContainer": "#00504c",
-          "secondary": "#4a6361",
+          "primaryContainer": "#b2ebff",
+          "onPrimaryContainer": "#001f27",
+          "secondary": "#4b626a",
           "onSecondary": "#ffffff",
-          "secondaryContainer": "#cce8e5",
-          "onSecondaryContainer": "#324b49",
-          "tertiary": "#8e4f00",
+          "secondaryContainer": "#cee7f0",
+          "onSecondaryContainer": "#344a52",
+          "tertiary": "#c92331",
           "onTertiary": "#ffffff",
-          "tertiaryContainer": "#ffdcc1",
-          "onTertiaryContainer": "#2e1500",
+          "tertiaryContainer": "#ffdad8",
+          "onTertiaryContainer": "#410006",
           "error": "#ba1a1a",
           "onError": "#ffffff",
           "errorContainer": "#ffdad6",
           "onErrorContainer": "#93000a",
-          "background": "#f4fbf9",
-          "onBackground": "#161d1c",
-          "surface": "#f4fbf9",
-          "onSurface": "#161d1c",
-          "surfaceDim": "#d5dbda",
-          "surfaceBright": "#f4fbf9",
-          "surfaceVariant": "#dae5e3",
-          "onSurfaceVariant": "#3f4947",
+          "background": "#f5fafd",
+          "onBackground": "#171c1e",
+          "surface": "#f5fafd",
+          "onSurface": "#171c1e",
+          "surfaceDim": "#d6dbdd",
+          "surfaceBright": "#f5fafd",
+          "surfaceVariant": "#dbe4e8",
+          "onSurfaceVariant": "#40484b",
           "surfaceContainerLowest": "#ffffff",
-          "surfaceContainerLow": "#eff5f3",
-          "surfaceContainer": "#e9efed",
-          "surfaceContainerHigh": "#e3e9e8",
-          "surfaceContainerHighest": "#dde4e2",
-          "inverseSurface": "#2b3231",
-          "inverseOnSurface": "#ecf2f0",
-          "inversePrimary": "#81d5ce",
-          "outline": "#6f7978",
-          "outlineVariant": "#bec9c7",
-          "surfaceTint": "#006a65",
+          "surfaceContainerLow": "#eff4f7",
+          "surfaceContainer": "#eaeff1",
+          "surfaceContainerHigh": "#e4e9eb",
+          "surfaceContainerHighest": "#dee3e6",
+          "inverseSurface": "#2c3133",
+          "inverseOnSurface": "#ecf1f4",
+          "inversePrimary": "#86d1e9",
+          "outline": "#70787c",
+          "outlineVariant": "#bfc8cc",
+          "surfaceTint": "#007289",
           "scrim": "#000000",
           "shadow": "#000000",
-          "primaryFixed": "#9df2ea",
-          "primaryFixedDim": "#81d5ce",
-          "onPrimaryFixed": "#00201e",
-          "onPrimaryFixedVariant": "#00504c",
-          "secondaryFixed": "#cce8e5",
-          "secondaryFixedDim": "#b0ccc9",
-          "onSecondaryFixed": "#051f1e",
-          "onSecondaryFixedVariant": "#324b49",
-          "tertiaryFixed": "#ffdcc1",
-          "tertiaryFixedDim": "#ffb877",
-          "onTertiaryFixed": "#2e1500",
-          "onTertiaryFixedVariant": "#6c3a00"
+          "primaryFixed": "#b2ebff",
+          "primaryFixedDim": "#86d1e9",
+          "onPrimaryFixed": "#001f27",
+          "onPrimaryFixedVariant": "#004e5e",
+          "secondaryFixed": "#cee7f0",
+          "secondaryFixedDim": "#b2cad3",
+          "onSecondaryFixed": "#061e25",
+          "onSecondaryFixedVariant": "#344a52",
+          "tertiaryFixed": "#ffdad8",
+          "tertiaryFixedDim": "#ffb3b0",
+          "onTertiaryFixed": "#410006",
+          "onTertiaryFixedVariant": "#930019"
         },
         "dark": {
-          "primary": "#81d5ce",
-          "onPrimary": "#003734",
-          "primaryContainer": "#00504c",
-          "onPrimaryContainer": "#9df2ea",
-          "secondary": "#b0ccc9",
-          "onSecondary": "#1c3533",
-          "secondaryContainer": "#324b49",
-          "onSecondaryContainer": "#cce8e5",
-          "tertiary": "#ffb877",
-          "onTertiary": "#4c2700",
-          "tertiaryContainer": "#6c3a00",
-          "onTertiaryContainer": "#ffdcc1",
+          "primary": "#80d2ec",
+          "onPrimary": "#003642",
+          "primaryContainer": "#004e5e",
+          "onPrimaryContainer": "#b2ebff",
+          "secondary": "#b2cad3",
+          "onSecondary": "#1d343b",
+          "secondaryContainer": "#344a52",
+          "onSecondaryContainer": "#cee7f0",
+          "tertiary": "#ffb3b0",
+          "onTertiary": "#68000f",
+          "tertiaryContainer": "#930019",
+          "onTertiaryContainer": "#ffdad8",
           "error": "#ffb4ab",
           "onError": "#690005",
           "errorContainer": "#93000a",
           "onErrorContainer": "#ffdad6",
-          "background": "#0e1514",
-          "onBackground": "#dde4e2",
-          "surface": "#0e1514",
-          "onSurface": "#dde4e2",
-          "surfaceDim": "#0e1514",
-          "surfaceBright": "#343a3a",
-          "surfaceVariant": "#3f4947",
-          "onSurfaceVariant": "#bec9c7",
-          "surfaceContainerLowest": "#090f0f",
-          "surfaceContainerLow": "#161d1c",
-          "surfaceContainer": "#1a2120",
-          "surfaceContainerHigh": "#252b2a",
-          "surfaceContainerHighest": "#2f3635",
-          "inverseSurface": "#dde4e2",
-          "inverseOnSurface": "#2b3231",
-          "inversePrimary": "#006a65",
-          "outline": "#889391",
-          "outlineVariant": "#3f4947",
-          "surfaceTint": "#81d5ce",
+          "background": "#0f1416",
+          "onBackground": "#dee3e6",
+          "surface": "#0f1416",
+          "onSurface": "#dee3e6",
+          "surfaceDim": "#0f1416",
+          "surfaceBright": "#343a3c",
+          "surfaceVariant": "#40484b",
+          "onSurfaceVariant": "#bfc8cc",
+          "surfaceContainerLowest": "#090f11",
+          "surfaceContainerLow": "#171c1e",
+          "surfaceContainer": "#1b2022",
+          "surfaceContainerHigh": "#252b2d",
+          "surfaceContainerHighest": "#303638",
+          "inverseSurface": "#dee3e6",
+          "inverseOnSurface": "#2c3133",
+          "inversePrimary": "#00677d",
+          "outline": "#899296",
+          "outlineVariant": "#40484b",
+          "surfaceTint": "#80d2ec",
           "scrim": "#000000",
           "shadow": "#000000",
-          "primaryFixed": "#9df2ea",
-          "primaryFixedDim": "#81d5ce",
-          "onPrimaryFixed": "#00201e",
-          "onPrimaryFixedVariant": "#00504c",
-          "secondaryFixed": "#cce8e5",
-          "secondaryFixedDim": "#b0ccc9",
-          "onSecondaryFixed": "#051f1e",
-          "onSecondaryFixedVariant": "#324b49",
-          "tertiaryFixed": "#ffdcc1",
-          "tertiaryFixedDim": "#ffb877",
-          "onTertiaryFixed": "#2e1500",
-          "onTertiaryFixedVariant": "#6c3a00"
+          "primaryFixed": "#b2ebff",
+          "primaryFixedDim": "#86d1e9",
+          "onPrimaryFixed": "#001f27",
+          "onPrimaryFixedVariant": "#004e5e",
+          "secondaryFixed": "#cee7f0",
+          "secondaryFixedDim": "#b2cad3",
+          "onSecondaryFixed": "#061e25",
+          "onSecondaryFixedVariant": "#344a52",
+          "tertiaryFixed": "#ffdad8",
+          "tertiaryFixedDim": "#ffb3b0",
+          "onTertiaryFixed": "#410006",
+          "onTertiaryFixedVariant": "#930019"
         }
       },
       "typography": {
@@ -125,7 +125,35 @@
         }
       },
       "logoDarkPath": "/publisher-assets/buch-nacht.png",
-      "favicon": "/publisher-assets/buch-favicon.png",
+      "shareImagePath": "/publisher-assets/westermann-512.png",
+      "seo": {
+        "de": {
+          "title": "Westermann Quiz – Live mit deiner Klasse",
+          "description": "Mach beim Quiz deiner Klasse mit. Gib deinen Code ein oder scanne den QR-Code. Stell Fragen per Q&A und gib mit Blitzlicht Feedback."
+        },
+        "en": {
+          "title": "Westermann Quiz – Live with your class",
+          "description": "Join your class quiz with a code or scan the QR code. Ask questions in Q&A and share quick feedback in a flash poll."
+        },
+        "fr": {
+          "title": "Quiz Westermann – En direct avec ta classe",
+          "description": "Participe au quiz de ta classe. Saisis ton code ou scanne le QR code. Pose tes questions et donne ton avis en direct."
+        },
+        "es": {
+          "title": "Quiz Westermann – En directo con tu clase",
+          "description": "Participa en el quiz de tu clase. Introduce tu código o escanea el código QR. Haz preguntas y comparte tu opinión en directo."
+        },
+        "it": {
+          "title": "Quiz Westermann – In diretta con la tua classe",
+          "description": "Partecipa al quiz della tua classe. Inserisci il codice o scansiona il codice QR. Fai domande e dai un riscontro in tempo reale."
+        }
+      },
+      "poweredByArsnova": true,
+      "homeBrand": {
+        "light": "/publisher-assets/westermann-grau.png",
+        "dark": "/publisher-assets/westermann-weiss.png"
+      },
+      "favicon": "/publisher-assets/westermann-favicon.png",
       "background": "/publisher-assets/heft.webp",
       "whiteLabel": true,
       "navigation": {
@@ -137,10 +165,10 @@
       "pwa": {
         "name": "Westermann Quiz (Test)",
         "shortName": "Westermann Quiz",
-        "icon192": "/publisher-assets/buch-192.png",
-        "icon512": "/publisher-assets/buch-512.png",
-        "themeColor": "#006a65",
-        "backgroundColor": "#f4fbf9"
+        "icon192": "/publisher-assets/westermann-192.png",
+        "icon512": "/publisher-assets/westermann-512.png",
+        "themeColor": "#007289",
+        "backgroundColor": "#f5fafd"
       },
       "classroom": {
         "showLogo": true,
@@ -148,22 +176,10 @@
       },
       "report": {
         "showLogo": true,
-        "accent": "#006a65"
+        "accent": "#007289"
       },
       "texts": {
         "de": {
-          "title": "Bist du bereit?",
-          "subtitle": "Gib deinen Code ein oder scanne den QR-Code.",
-          "welcome": "Live mit deiner Klasse",
-          "editorialNote": "Prüfe vor der Freigabe den Buchlink und den Startschutz.",
-          "reportHeader": "Westermann · Unterrichtsquiz",
-          "reportFooter": "Testausgabe · Nur für den Unterricht",
-          "links": [
-            {
-              "label": "Zum Verlagsportal",
-              "url": "https://www.westermann.de/"
-            }
-          ],
           "learner": {
             "joinTitle": "Mitmachen",
             "codePrompt": "Dein Code hat 6 Zeichen.",
@@ -177,21 +193,21 @@
               "quickFeedbackHeading": "Rückmeldung aus der Klasse",
               "questionLabel": "Frage aus der Klasse"
             }
-          }
-        },
-        "en": {
-          "title": "Are you ready?",
-          "subtitle": "Enter your code or scan the QR code.",
-          "welcome": "Live with your class",
-          "editorialNote": "Check the book link and launch protection before publishing.",
-          "reportHeader": "Westermann · Classroom quiz",
-          "reportFooter": "Test edition · For classroom use only",
+          },
+          "title": "Bist du bereit?",
+          "subtitle": "Gib deinen Code ein oder scanne den QR-Code.",
+          "welcome": "Live mit deiner Klasse",
+          "editorialNote": "Prüfe vor der Freigabe den Buchlink und den Startschutz.",
+          "reportHeader": "Westermann · Unterrichtsquiz",
+          "reportFooter": "Testausgabe · Nur für den Unterricht",
           "links": [
             {
-              "label": "Publisher’s portal",
+              "label": "Zum Verlagsportal",
               "url": "https://www.westermann.de/"
             }
-          ],
+          ]
+        },
+        "en": {
           "learner": {
             "joinTitle": "Join in",
             "codePrompt": "Your code has 6 characters.",
@@ -205,21 +221,21 @@
               "quickFeedbackHeading": "Class feedback",
               "questionLabel": "Question from the class"
             }
-          }
-        },
-        "fr": {
-          "title": "On commence ?",
-          "subtitle": "Entre ton code ou scanne le code QR.",
-          "welcome": "En direct avec ta classe",
-          "editorialNote": "Vérifiez le lien du manuel et la protection du lancement avant publication.",
-          "reportHeader": "Westermann · Quiz en classe",
-          "reportFooter": "Édition de test · Usage en classe uniquement",
+          },
+          "title": "Are you ready?",
+          "subtitle": "Enter your code or scan the QR code.",
+          "welcome": "Live with your class",
+          "editorialNote": "Check the book link and launch protection before publishing.",
+          "reportHeader": "Westermann · Classroom quiz",
+          "reportFooter": "Test edition · For classroom use only",
           "links": [
             {
-              "label": "Portail de l’éditeur",
+              "label": "Publisher’s portal",
               "url": "https://www.westermann.de/"
             }
-          ],
+          ]
+        },
+        "fr": {
           "learner": {
             "joinTitle": "Participer",
             "codePrompt": "Ton code contient 6 caractères.",
@@ -233,21 +249,21 @@
               "quickFeedbackHeading": "Avis de la classe",
               "questionLabel": "Question de la classe"
             }
-          }
-        },
-        "es": {
-          "title": "¿Empezamos?",
-          "subtitle": "Escribe tu código o escanea el código QR.",
-          "welcome": "En directo con tu clase",
-          "editorialNote": "Comprueba el enlace del libro y la protección de inicio antes de publicar.",
-          "reportHeader": "Westermann · Quiz en clase",
-          "reportFooter": "Edición de prueba · Solo para uso en clase",
+          },
+          "title": "On commence ?",
+          "subtitle": "Entre ton code ou scanne le code QR.",
+          "welcome": "En direct avec ta classe",
+          "editorialNote": "Vérifiez le lien du manuel et la protection du lancement avant publication.",
+          "reportHeader": "Westermann · Quiz en classe",
+          "reportFooter": "Édition de test · Usage en classe uniquement",
           "links": [
             {
-              "label": "Portal de la editorial",
+              "label": "Portail de l’éditeur",
               "url": "https://www.westermann.de/"
             }
-          ],
+          ]
+        },
+        "es": {
           "learner": {
             "joinTitle": "Participar",
             "codePrompt": "Tu código tiene 6 caracteres.",
@@ -261,21 +277,21 @@
               "quickFeedbackHeading": "Opiniones de la clase",
               "questionLabel": "Pregunta de la clase"
             }
-          }
-        },
-        "it": {
-          "title": "Ci sei?",
-          "subtitle": "Inserisci il tuo codice o scansiona il codice QR.",
-          "welcome": "In diretta con la tua classe",
-          "editorialNote": "Controlla il link del libro e la protezione di avvio prima della pubblicazione.",
-          "reportHeader": "Westermann · Quiz in classe",
-          "reportFooter": "Edizione di prova · Solo per uso didattico",
+          },
+          "title": "¿Empezamos?",
+          "subtitle": "Escribe tu código o escanea el código QR.",
+          "welcome": "En directo con tu clase",
+          "editorialNote": "Comprueba el enlace del libro y la protección de inicio antes de publicar.",
+          "reportHeader": "Westermann · Quiz en clase",
+          "reportFooter": "Edición de prueba · Solo para uso en clase",
           "links": [
             {
-              "label": "Portale dell’editore",
+              "label": "Portal de la editorial",
               "url": "https://www.westermann.de/"
             }
-          ],
+          ]
+        },
+        "it": {
           "learner": {
             "joinTitle": "Partecipa",
             "codePrompt": "Il tuo codice ha 6 caratteri.",
@@ -289,7 +305,19 @@
               "quickFeedbackHeading": "Opinioni della classe",
               "questionLabel": "Domanda della classe"
             }
-          }
+          },
+          "title": "Ci sei?",
+          "subtitle": "Inserisci il tuo codice o scansiona il codice QR.",
+          "welcome": "In diretta con la tua classe",
+          "editorialNote": "Controlla il link del libro e la protezione di avvio prima della pubblicazione.",
+          "reportHeader": "Westermann · Quiz in classe",
+          "reportFooter": "Edizione di prova · Solo per uso didattico",
+          "links": [
+            {
+              "label": "Portale dell’editore",
+              "url": "https://www.westermann.de/"
+            }
+          ]
         }
       }
     }
@@ -298,8 +326,8 @@
   "creation": "EDITORIAL",
   "modes": ["LIVE"],
   "startProtection": {
-    "default": "PASSWORD",
-    "allowed": ["PASSWORD", "OPEN", "TOKEN"]
+    "allowed": ["PASSWORD", "OPEN", "TOKEN"],
+    "default": "PASSWORD"
   },
   "reveal": "HOST",
   "features": {
@@ -318,7 +346,6 @@
   },
   "templateExport": "ACCOUNT",
   "integrations": {},
-  "appearance": "SCHOOLBOOK",
   "quizRules": {
     "switches": {
       "showLeaderboard": {
@@ -329,14 +356,15 @@
         "state": "DEFAULT",
         "value": true
       },
-      "anonymousMode": {
+      "enableSoundEffects": {
         "state": "DEFAULT",
         "value": false
       },
-      "enableSoundEffects": {
+      "anonymousMode": {
         "state": "DEFAULT",
         "value": false
       }
     }
-  }
+  },
+  "appearance": "SCHOOLBOOK"
 }

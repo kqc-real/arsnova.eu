@@ -2,7 +2,7 @@
 
 [Tabellarischer Vergleich mit arsnova.eu](0c.0-instanzprofile.md#instanzprofile-im-vergleich)
 
-**Teststand V2.** [Revision 8](../../../deploy/production/profiles/arsnova.click.json) erlaubt Passwort, Token und offenen Start je Quiz mit Passwort als Standard. Das [Schulbuchprofil](0c.1-startschutz.md) gilt für den isolierten Test. Die folgenden Angaben betreffen den früheren V1-Entwurf.
+**Teststand V2.** [Revision 9](../../../deploy/production/profiles/arsnova.click.json) erlaubt Passwort, Token und offenen Start je Quiz mit Passwort als Standard. Das [Schulbuchprofil](0c.1-startschutz.md) verwendet Petrolblau und Rot, die Wortmarke für helle und dunkle Hintergründe sowie eigene Seitentitel und Vorschaubilder. Gegenüber [Revision 8](../../../deploy/production/profiles/rollback/arsnova.click-8.json) bleibt der Funktionsumfang gleich. Die folgenden Angaben betreffen den früheren V1-Entwurf.
 
 **Entwurf vom 30. Dezember 2026 für die AMD64-Testinstanz.** Die Redaktion veröffentlicht Quizze im Arbeitsbereich »Westermann«. Lehrkräfte starten über einen freigegebenen Buchlink oder QR-Code eine eigene Klasse. Die Lehrkraft erhält den Klassenbericht beim Abschluss. Danach kann sie ihn nicht mehr vom Server abrufen.
 

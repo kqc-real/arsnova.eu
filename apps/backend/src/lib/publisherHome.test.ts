@@ -1,0 +1,80 @@
+import express from 'express';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { PublisherPresentation } from '@arsnova/shared-types';
+import { describe, expect, it, vi } from 'vitest';
+import { createPublisherHomeRouter } from './publisherHome';
+
+const copy = { title: 'Quiz & Lernen </title><script>1</script>', description: '"Test" & $&' };
+const seo = { de: copy, en: copy, es: copy, fr: copy, it: copy };
+const profile: PublisherPresentation = {
+  version: 3,
+  locales: ['de'],
+  editorialAccess: true,
+  creation: 'EDITORIAL',
+  branding: {
+    name: 'Schule & Verlag',
+    logoKey: 'schule',
+    primaryColor: '#123456',
+    design: {
+      seo,
+      whiteLabel: true,
+      shareImagePath: '/publisher-assets/quiz.png',
+    },
+  },
+};
+const template =
+  '<html><head><title i18n="demo">Start</title><meta name="description" content="Text"><meta property="og:title" content="Start"><meta property="og:image" content="icon"><meta property="og:image:width" content="512"><meta name="twitter:image" content="icon"><script id="arsnova-schema-org" type="application/ld+json">{}</script></head><body>Start</body></html>';
+
+describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
+  it.each([
+    ['https://schule.example.org', ''],
+    ['https://arsnova.click', '[TEST] '],
+    ['https://staging.arsnova.eu', '[STAGING] '],
+  ])(
+    'liefert für %s reine Textwerte und lässt den Offline-Index unverändert',
+    async (origin, prefix) => {
+      const dir = await mkdtemp(join(tmpdir(), 'publisher-home-'));
+      await mkdir(join(dir, 'de'));
+      await writeFile(join(dir, 'de/index.html'), template);
+      const load = vi.fn<() => Promise<PublisherPresentation | null>>().mockResolvedValue(profile);
+      const app = express();
+      app.use(createPublisherHomeRouter(dir, origin, load, 200));
+      app.use(express.static(dir));
+      const server = app.listen(0, '127.0.0.1');
+      try {
+        await once(server, 'listening');
+        const address = server.address();
+        if (!address || typeof address === 'string') throw new Error('Testport fehlt');
+        const root = 'http://127.0.0.1:' + address.port + '/de/';
+        expect(await (await fetch(root + 'index.html')).text()).toBe(template);
+        expect((await fetch(root + 'help')).status).toBe(404);
+        expect(load).not.toHaveBeenCalled();
+        const response = await fetch(root + '?homescreen=1');
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        const html = await response.text();
+        const title = 'Quiz &amp; Lernen &lt;/title&gt;&lt;script&gt;1&lt;/script&gt;';
+        expect(html).toContain('<title>' + prefix + title + '</title>');
+        expect(html).toContain('property="og:title" content="' + title + '"');
+        expect(html).toContain('name="description" content="&quot;Test&quot; &amp; $&amp;"');
+        expect(html).not.toContain('<script');
+        expect(html).not.toContain('og:image:width');
+        expect(html.split(origin + '/publisher-assets/quiz.png')).toHaveLength(3);
+        expect(html).toContain('<body>Start</body>');
+        load.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('offline'));
+        for (let i = 0; i < 2; i++) expect(await (await fetch(root)).text()).toBe(template);
+        expect(await (await fetch(root)).text()).toBe(html);
+        load.mockClear().mockImplementationOnce(() => new Promise(() => {}));
+        const concurrent = await Promise.all([fetch(root), fetch(root)]);
+        for (const result of concurrent) expect(await result.text()).toBe(template);
+        expect(load).toHaveBeenCalledTimes(1);
+        expect(await (await fetch(root)).text()).toBe(html);
+      } finally {
+        await new Promise<void>((done) => server.close(() => done()));
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
+  );
+});

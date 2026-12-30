@@ -6,7 +6,8 @@ import { type UrlTree, Router } from '@angular/router';
 import type { SupportedLocale } from './locale-from-path';
 import { localeIdToSupported, SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
-import { isClickTestServer, getInstanceName, getInstanceOrigin } from './instance-name';
+import { getInstanceName, getInstanceOrigin } from './instance-name';
+import { instanceTitlePrefix, publisherHomeMetadata } from '@arsnova/shared-types';
 
 import { podcasts, podcastFile } from './podcast';
 import { productFilms } from './product-film';
@@ -46,12 +47,16 @@ export class SeoService {
         : resolveSeoForPath(pathRest, this.instanceName);
 
     const staging = this.instanceName === 'staging.arsnova.eu';
-    const prefix = staging ? '[STAGING] ' : isClickTestServer(this.instanceName) ? '[TEST] ' : '';
+    const prefix = instanceTitlePrefix(this.instanceName);
+    const home =
+      pathRest === '/' ? publisherHomeMetadata(this.appearance.profile(), locale, origin) : null;
     if (this.appearance.whiteLabel()) {
       const texts = this.appearance.texts();
       payload.title = (texts?.title ? texts.title + ' · ' : '') + this.appearance.name();
       payload.description = texts?.subtitle ?? this.appearance.name();
     }
+    if (home?.title) payload.title = home.title;
+    if (home?.description) payload.description = home.description;
     this.title.setTitle(prefix + payload.title);
     if (staging) {
       for (const icon of this.doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
@@ -68,11 +73,14 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:site_name', content: this.appearance.name() });
     this.meta.updateTag({ property: 'og:locale', content: ogLocaleFor(locale) });
     this.setOgLocaleAlternates(locale);
-    if (this.appearance.whiteLabel() && this.appearance.profile()?.branding.logoPath) {
-      this.meta.updateTag({
-        property: 'og:image',
-        content: origin + this.appearance.profile()!.branding.logoPath,
-      });
+    const logo = this.appearance.whiteLabel() && this.appearance.profile()?.branding.logoPath;
+    const image = home?.image ?? (logo && origin + logo);
+    if (image) {
+      this.meta.updateTag({ property: 'og:image', content: image });
+      this.meta.updateTag({ property: 'og:image:alt', content: this.appearance.name() });
+      this.meta.updateTag({ name: 'twitter:image', content: image });
+      this.meta.removeTag('property="og:image:width"');
+      this.meta.removeTag('property="og:image:height"');
     } else this.setOgImageTags(origin, locale, video);
     this.setLanguageLinks(origin, suffix);
     if (podcast) {

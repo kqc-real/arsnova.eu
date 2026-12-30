@@ -60,6 +60,7 @@ it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen 
         logoPath: '/publisher-assets/buch-192.png',
         design: {
           logoDarkPath: '/publisher-assets/buch-nacht.png',
+          homeBrand: { light: '/publisher-assets/grau.png', dark: '/publisher-assets/weiss.png' },
           whiteLabel: true,
           typography: {
             heading: { family: 'HUMANIST', weight: 700, scale: 1.08 },
@@ -84,6 +85,7 @@ it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen 
       },
     });
     expect(appearance.logo()).toBe('/publisher-assets/buch-192.png');
+    expect(appearance.homeBrand()).toBe('/publisher-assets/grau.png');
     expect(appearance.texts()?.title).toBe('Mitmachen');
     expect(appearance.channelVisible('QUICK')).toBe(false);
     expect(document.documentElement.style.getPropertyValue('--mat-sys-title-large-font')).toContain(
@@ -94,11 +96,13 @@ it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen 
     );
     theme.setTheme('dark');
     expect(appearance.logo()).toBe('/publisher-assets/buch-nacht.png');
+    expect(appearance.homeBrand()).toBe('/publisher-assets/weiss.png');
     expect(theme.preset()).toBe(preset);
   } finally {
     appearance.apply(null);
     theme.setTheme(previous);
   }
+  expect(appearance.homeBrand()).toBeUndefined();
   expect(appearance.channelVisible('QUICK')).toBe(true);
   expect(document.documentElement.style.getPropertyValue('--mat-sys-title-large-font')).toBe('');
   expect(document.querySelector('link[rel=manifest]')?.getAttribute('href')).toBe(before);

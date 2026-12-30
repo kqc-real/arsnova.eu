@@ -485,6 +485,43 @@ describe('HomeComponent', () => {
   });
 
   describe('Host-Szenario', () => {
+    it.each(SUPPORTED_LOCALES)(
+      'verlinkt arsnova.eu in %s nur bei aktiviertem Hinweis',
+      (locale) => {
+        TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
+        const fixture = createHomeFixture();
+        const credit = () =>
+          (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+            '.home-powered-by',
+          );
+        fixture.detectChanges();
+        expect(credit()).toBeNull();
+        for (const poweredByArsnova of [true, false, undefined]) {
+          fixture.componentInstance.appearance.apply({
+            version: 9,
+            locales: [locale],
+            editorialAccess: true,
+            creation: 'EDITORIAL',
+            appearance: 'SCHOOLBOOK',
+            branding: {
+              name: 'Schule',
+              logoKey: 'schule',
+              primaryColor: '#006a65',
+              design: { whiteLabel: true, poweredByArsnova },
+            },
+          });
+          fixture.detectChanges();
+          if (poweredByArsnova) {
+            expect(credit()?.href).toBe(`https://arsnova.eu/${locale}/`);
+            expect(credit()?.textContent?.trim()).toBe('Powered by arsnova.eu');
+            expect(credit()?.querySelector('img')?.getAttribute('alt')).toBe('');
+          } else {
+            expect(credit()).toBeNull();
+          }
+        }
+      },
+    );
+
     it.each([
       [true, true],
       [true, false],
@@ -546,7 +583,18 @@ describe('HomeComponent', () => {
         expect(!!hint).toBe(qa || quickFeedback);
         expect(teacher.textContent).not.toContain('Publikum');
         expect(root.querySelector('#participant-entry')).not.toBeNull();
+        expect(root.querySelectorAll('.home-preset')).toHaveLength(1);
         teacher.open = true;
+        const presets = teacher.querySelectorAll<HTMLButtonElement>('.home-preset button');
+        expect(presets).toHaveLength(2);
+        for (const button of [presets[1]!, presets[0]!]) {
+          button.focus();
+          button.click();
+          fixture.detectChanges();
+          expect(teacher.open).toBe(true);
+          expect(document.activeElement).toBe(button);
+          expect(button.getAttribute('aria-pressed')).toBe('true');
+        }
         const ids = Array.from(
           teacher.querySelectorAll('.home-scenario__option'),
           (button) => button.id,

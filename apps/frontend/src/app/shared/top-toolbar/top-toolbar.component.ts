@@ -1,6 +1,5 @@
 import { PublisherAppearance } from '../../core/publisher-appearance';
 import { DeviceCheckService } from '../../core/device-check.service';
-import { isClickTestServer, getInstanceName } from '../../core/instance-name';
 import {
   Component,
   afterRenderEffect,
@@ -53,8 +52,6 @@ import {
 })
 export class TopToolbarComponent {
   readonly appearance = inject(PublisherAppearance);
-  readonly instanceName = getInstanceName();
-  readonly clickTestServer = isClickTestServer(this.instanceName);
   readonly brandHomeAria = computed(
     () =>
       $localize`:@@topToolbar.brandHomeAria:${this.appearance.name()}:INTERPOLATION: Startseite`,
@@ -123,6 +120,7 @@ export class TopToolbarComponent {
   @Input() scrolled = false;
 
   readonly home = input(false);
+  readonly homeBrand = input<string>();
   readonly classroom = input(false);
   protected readonly device = inject(DeviceCheckService);
   private readonly deviceCheckStarted = signal(false);

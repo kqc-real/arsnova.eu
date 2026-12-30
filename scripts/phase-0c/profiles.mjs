@@ -245,6 +245,39 @@ await withPublishers(
     const free = await publishClassroom(eu);
     assert.equal((await free.state()).requiredMode, 'NONE');
     free.room = await free.start(request(await free.preview()));
+    const previous = PublisherProfileV2Schema.parse(
+      JSON.parse(
+        readFileSync(
+          new URL(
+            '../../deploy/production/profiles/rollback/arsnova.click-8.json',
+            import.meta.url,
+          ),
+          'utf8',
+        ),
+      ),
+    );
+    for (const profile of [previous, click.profile]) {
+      const preview = click.operate({ operation: 'preview', profile });
+      assert.deepEqual(
+        preview.changes.map((change) => change.field),
+        ['branding'],
+      );
+      assert.equal(preview.disableEnabledLinks, false);
+      assert.equal(preview.affectedEnabledLinks, 0);
+      click.operate({
+        operation: 'activate',
+        profile,
+        expectedActiveVersion: preview.activeVersion,
+      });
+      for (const app of click.apps) {
+        const presentation = await app.api().presentation.query();
+        assert.equal(presentation.version, profile.version);
+        assert.deepEqual(presentation.branding, profile.branding);
+      }
+      assert.equal((await lesson.state()).linkEnabled, true);
+      await lesson.preview();
+    }
+    console.log('OK · Westermann 9 → 8 → 9 mit unverändertem Buchlink und Passwort');
     await protection(click, lesson);
     await channelAccess(click);
     assert.equal((await free.state()).linkEnabled, true);
