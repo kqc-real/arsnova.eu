@@ -1,0 +1,174 @@
+<section class="library" aria-labelledby="archive-title">
+  <div>
+    <h2
+      tabindex="-1"
+      #title
+      id="archive-title"
+      aria-describedby="archive-summary"
+      i18n="@@publisher.zipTitle"
+    >
+      Quizze auswählen
+    </h2>
+    <p class="filename">{{ file().name }}</p>
+  </div>
+  <div role="status" id="archive-summary" aria-live="polite" aria-atomic="true">
+    @if (reading()) {
+      <span i18n="@@publisher.zipLoading">ZIP-Datei wird geprüft …</span>
+    } @else if (running()) {
+      <span i18n="@@publisher.zipImporting">Entwürfe werden gespeichert …</span> {{ progress() }}
+    } @else if (rows().length) {
+      @if (message()) {
+        <p>{{ message() }}</p>
+      }
+      <div class="counters">
+        @if (saved()) {
+          <strong><span i18n="@@publisher.zipSaved">Gespeichert</span> {{ saved() }}</strong>
+        }
+        <span
+          ><span i18n="@@publisher.zipSelected">Ausgewählt</span> {{ selected().length }} /
+          {{ rows().length }}</span
+        >
+        <strong><span i18n="@@publisher.zipReady">Bereit</span> {{ eligible().length }}</strong>
+        @if (pending()) {
+          <span><span i18n="@@publisher.zipReview">Prüfen</span> {{ pending() }}</span>
+        }
+        @if (blocked()) {
+          <span><span i18n="@@publisher.zipBlocked">Gesperrt</span> {{ blocked() }}</span>
+        }
+      </div>
+    }
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (running()) {
+    <button
+      type="button"
+      matButton="outlined"
+      [disabled]="stopping()"
+      (click)="stop()"
+      i18n="@@publisher.zipStop"
+    >
+      Nach diesem Quiz stoppen
+    </button>
+  } @else {
+    @if (rows().length) {
+      <p i18n="@@publisher.zipHelp">
+        Wähle ab, was du nicht übernehmen möchtest. Nur ausgewählte, bereite Quizze werden als neue
+        Entwürfe gespeichert.
+      </p>
+    }
+    <div class="actions">
+      @if (rows().length) {
+        <button
+          type="button"
+          matButton="filled"
+          data-testid="zip-save"
+          [disabled]="!eligible().length"
+          (click)="save()"
+        >
+          {{ buttonText() }}
+        </button>
+      }
+      <button type="button" matButton="outlined" (click)="close()" i18n="@@publisher.zipBack">
+        Zurück zu den Entwürfen
+      </button>
+    </div>
+    @if (rows().length) {
+      <div class="tools">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@publisher.zipSearch">Titel oder Dateiname</mat-label>
+          <input
+            matInput
+            #search
+            type="search"
+            [value]="query()"
+            (input)="query.set(search.value)"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@publisher.zipFilter">Anzeigen</mat-label>
+          <select matNativeControl #filter [value]="mode()" (change)="mode.set(filter.value)">
+            <option value="all" i18n="@@publisher.zipAll">Alle Quizze</option>
+            <option value="issues" i18n="@@publisher.zipIssues">Nur Probleme</option>
+            <option value="off" i18n="@@publisher.zipExcluded">Aussortiert</option>
+            <option value="ready" i18n="@@publisher.zipReady">Bereit</option>
+          </select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@publisher.zipOrder">Sortieren</mat-label>
+          <select
+            matNativeControl
+            #sort
+            [value]="alphabetical() ? 'name' : 'priority'"
+            (change)="alphabetical.set(sort.value === 'name')"
+          >
+            <option value="priority" i18n="@@publisher.zipPriority">Probleme zuerst</option>
+            <option value="name" i18n="@@publisher.zipName">Titel A–Z</option>
+          </select>
+        </mat-form-field>
+      </div>
+      @if (saved() < rows().length) {
+        <p class="filename" i18n="@@publisher.zipLeave">
+          Beim Verlassen gehen offene Auswahlentscheidungen verloren.
+        </p>
+      }
+      <ul class="results">
+        @for (row of visible(); track row.path) {
+          <li
+            class="quiz"
+            [class.problem]="row.selected && !!row.problem"
+            [class.review]="row.selected && row.notes.length && !row.accepted && !row.saved"
+          >
+            <label class="choice">
+              <input
+                #choose
+                type="checkbox"
+                [checked]="row.selected"
+                [disabled]="row.saved"
+                (change)="change(row, 'selected', choose.checked)"
+              />
+              <span
+                ><strong>{{ row.name }}</strong>
+                @if (row.name !== row.path) {
+                  <span class="filename">{{ row.path }}</span>
+                }
+              </span>
+              @if (row.count !== undefined) {
+                <span class="count"
+                  ><span i18n="@@publisher.count">Fragen</span> {{ row.count }}</span
+                >
+              }
+            </label>
+            @if (row.saved) {
+              <strong i18n="@@publisher.zipSaved">Gespeichert</strong>
+            } @else if (!row.selected) {
+              <span i18n="@@publisher.zipExcluded">Aussortiert</span>
+            } @else if (row.problem) {
+              <p><strong i18n="@@publisher.zipBlocked">Gesperrt</strong> · {{ row.problem }}</p>
+            } @else if (row.notes.length) {
+              @for (note of row.notes; track $index) {
+                <p>{{ note }}</p>
+              }
+              <label class="choice">
+                <input
+                  type="checkbox"
+                  #allow
+                  [checked]="row.accepted"
+                  (change)="change(row, 'accepted', allow.checked)"
+                />
+                <span i18n="@@publisher.zipAllow">Änderungen für dieses Quiz akzeptieren</span>
+              </label>
+            }
+          </li>
+        } @empty {
+          <li>
+            <span role="status" i18n="@@publisher.zipNoMatch">
+              Keine Treffer. Ändere die Suche oder den Filter.</span
+            >
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

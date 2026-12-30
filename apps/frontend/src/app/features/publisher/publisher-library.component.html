@@ -1,200 +1,198 @@
 <section class="library">
   <h1 tabindex="-1" #heading i18n="@@publisher.drafts">Quizentwürfe</h1>
-  @if (review(); as preview) {
-    <section class="library" aria-labelledby="review-title">
-      <h2
-        id="review-title"
-        #reviewTitle
-        tabindex="-1"
-        aria-describedby="import-summary"
-        i18n="@@publisher.clickReview"
-      >
-        Import aus arsnova.click prüfen
-      </h2>
-      <div id="import-summary">
-        <p>
-          <strong>{{ preview.payload.document.quiz.name }}</strong>
-        </p>
-        <p>
-          <span i18n="@@publisher.clickCount">Anzahl importierbarer Fragen</span> ·
-          {{ preview.payload.document.quiz.questions.length }}
-        </p>
-        @if (preview.skipped) {
+  @if (zipFile(); as archive) {
+    <app-publisher-zip [file]="archive" (closed)="closeZip($event)" />
+  } @else {
+    @if (review(); as preview) {
+      <section class="library" aria-labelledby="review-title">
+        <h2
+          id="review-title"
+          #reviewTitle
+          tabindex="-1"
+          aria-describedby="import-summary"
+          i18n="@@publisher.clickReview"
+        >
+          Import aus arsnova.click prüfen
+        </h2>
+        <div id="import-summary">
           <p>
-            <strong i18n="@@publisher.clickSkipped">Übersprungene Fragen</strong> ·
-            {{ preview.skipped }}
+            <strong>{{ preview.payload.document.quiz.name }}</strong>
           </p>
-        }
-        @if (preview.mapped) {
           <p>
-            <span i18n="@@publisher.clickMapped">Fragen mit geändertem Typ</span> ·
-            {{ preview.mapped }}
+            <span i18n="@@publisher.clickCount">Anzahl importierbarer Fragen</span> ·
+            {{ preview.payload.document.quiz.questions.length }}
           </p>
-        }
-        @if (preview.confidence) {
-          <p>
-            <span i18n="@@publisher.clickConfidence">Fragen mit Selbsteinschätzung</span> ·
-            {{ preview.confidence }}
-          </p>
-        }
-        @if (preview.simplified) {
-          <p>
-            <span i18n="@@publisher.clickSimplified">Fragen mit vereinfachten Einstellungen</span> ·
-            {{ preview.simplified }}
-          </p>
-        }
-        @if (preview.punctuation) {
-          <p>
-            <span i18n="@@publisher.clickPunctuation"
-              >Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</span
-            >
-            · {{ preview.punctuation }}
-          </p>
-        }
-        @if (preview.optionsLost) {
-          <p i18n="@@publisher.clickOptions">
-            Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.
-          </p>
-        }
-      </div>
-      <div class="actions">
+          @for (note of preview.notes; track $index) {
+            <p>{{ note }}</p>
+          }
+        </div>
+        <div class="actions">
+          <button
+            matButton="filled"
+            type="button"
+            (click)="confirmImport()"
+            i18n="@@publisher.clickConfirm"
+          >
+            Als Entwurf übernehmen
+          </button>
+          <button
+            matButton="text"
+            type="button"
+            (click)="dismissImport()"
+            i18n="@@publisher.cancel"
+          >
+            Abbrechen
+          </button>
+        </div>
+      </section>
+    } @else if (canEdit) {
+      <div class="tools">
         <button
           matButton="filled"
           type="button"
-          (click)="confirmImport()"
-          i18n="@@publisher.clickConfirm"
+          [disabled]="busy()"
+          (click)="create()"
+          i18n="@@publisher.create"
         >
-          Als Entwurf übernehmen
+          Quiz anlegen
         </button>
-        <button matButton="text" type="button" (click)="dismissImport()" i18n="@@publisher.cancel">
-          Abbrechen
-        </button>
-      </div>
-    </section>
-  } @else if (canEdit) {
-    <div class="tools">
-      <button
-        matButton="filled"
-        type="button"
-        [disabled]="busy()"
-        (click)="create()"
-        i18n="@@publisher.create"
-      >
-        Quiz anlegen
-      </button>
-      <input hidden #file type="file" accept=".json,application/json" (change)="importFile(file)" />
-      <button
-        matButton="outlined"
-        type="button"
-        [disabled]="busy() || !ready()"
-        #importButton
-        (click)="file.click()"
-        i18n="@@publisher.import"
-      >
-        JSON als Kopie importieren
-      </button>
-      @if (canExportWorkspace) {
+        <input
+          hidden
+          #file
+          type="file"
+          accept=".json,application/json"
+          (change)="importFile(file)"
+        />
         <button
           matButton="outlined"
           type="button"
           [disabled]="busy() || !ready()"
-          (click)="downloadWorkspace()"
-          i18n="@@publisher.exportAll"
+          #importButton
+          (click)="file.click()"
+          i18n="@@publisher.import"
         >
-          Gesamtexport herunterladen
+          JSON als Kopie importieren
         </button>
+        <input
+          hidden
+          #archiveInput
+          type="file"
+          accept=".zip,application/zip,application/x-zip-compressed"
+          (change)="openZip(archiveInput)"
+        />
+        <button
+          matButton="outlined"
+          type="button"
+          #zipButton
+          [disabled]="busy() || !ready()"
+          (click)="archiveInput.click()"
+          i18n="@@publisher.zipOpen"
+        >
+          ZIP importieren
+        </button>
+        @if (canExportWorkspace) {
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy() || !ready()"
+            (click)="downloadWorkspace()"
+            i18n="@@publisher.exportAll"
+          >
+            Gesamtexport herunterladen
+          </button>
+        }
+      </div>
+    }
+    <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@publisher.search">Entwürfe durchsuchen</mat-label>
+        <input matInput #filter type="search" maxlength="200" [readOnly]="busy()" />
+      </mat-form-field>
+      <button matButton="tonal" type="submit" [disabled]="busy()" i18n="@@publisher.refresh">
+        Liste laden
+      </button>
+    </form>
+    <div role="status" aria-live="polite">
+      @if (running()) {
+        <span i18n="@@publisher.pending">Bitte warten …</span>
+        <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
+          Abbrechen
+        </button>
+      } @else if (info()) {
+        {{ info() }}
+      } @else if (!review() && ready() && !items().length && !error()) {
+        <span i18n="@@publisher.empty">Keine Entwürfe gefunden.</span>
       }
     </div>
-  }
-  <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label i18n="@@publisher.search">Entwürfe durchsuchen</mat-label>
-      <input matInput #filter type="search" maxlength="200" [readOnly]="busy()" />
-    </mat-form-field>
-    <button matButton="tonal" type="submit" [disabled]="busy()" i18n="@@publisher.refresh">
-      Liste laden
-    </button>
-  </form>
-  <div role="status" aria-live="polite">
-    @if (running()) {
-      <span i18n="@@publisher.pending">Bitte warten …</span>
-      <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
-        Abbrechen
-      </button>
-    } @else if (info()) {
-      {{ info() }}
-    } @else if (!review() && ready() && !items().length && !error()) {
-      <span i18n="@@publisher.empty">Keine Entwürfe gefunden.</span>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
     }
-  </div>
-  @if (error()) {
-    <p role="alert">{{ error() }}</p>
-  }
-  <ul class="results" [attr.aria-busy]="busy()">
-    @for (item of items(); track item.quizId) {
-      <li class="entry">
-        <div>
-          <h2 [id]="'name-' + item.quizId">{{ item.name }}</h2>
-          @if (item.archived) {
-            <span i18n="@@book.archived"
-              >Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</span
-            >
-          }
-          <p>
-            <span i18n="@@publisher.revision">Revision</span> {{ item.revision }} ·
-            <span i18n="@@publisher.count">Fragen</span> {{ item.questionCount }}
-          </p>
-        </div>
-        <div class="actions">
-          @if (canEdit && !item.archived) {
+    <ul class="results" [attr.aria-busy]="busy()">
+      @for (item of items(); track item.quizId) {
+        <li class="entry">
+          <div>
+            <h2 [id]="'name-' + item.quizId">{{ item.name }}</h2>
+            @if (item.archived) {
+              <span i18n="@@book.archived"
+                >Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</span
+              >
+            }
+            <p>
+              <span i18n="@@publisher.revision">Revision</span> {{ item.revision }} ·
+              <span i18n="@@publisher.count">Fragen</span> {{ item.questionCount }}
+            </p>
+          </div>
+          <div class="actions">
+            @if (canEdit && !item.archived) {
+              <a
+                matButton="tonal"
+                [attr.aria-describedby]="'name-' + item.quizId"
+                [routerLink]="busy() ? null : [item.quizId]"
+                i18n="@@publisher.edit"
+                >Bearbeiten</a
+              >
+            }
             <a
-              matButton="tonal"
+              matButton="outlined"
               [attr.aria-describedby]="'name-' + item.quizId"
-              [routerLink]="busy() ? null : [item.quizId]"
-              i18n="@@publisher.edit"
-              >Bearbeiten</a
+              [routerLink]="busy() ? null : [item.quizId, 'preview']"
+              [queryParams]="{ returnTo: 'list' }"
+              i18n="@@quiz.previewSaveAndOpen"
+              >Vorschau</a
             >
-          }
-          <a
-            matButton="outlined"
-            [attr.aria-describedby]="'name-' + item.quizId"
-            [routerLink]="busy() ? null : [item.quizId, 'preview']"
-            [queryParams]="{ returnTo: 'list' }"
-            i18n="@@quiz.previewSaveAndOpen"
-            >Vorschau</a
-          >
-          <a
-            matButton="outlined"
-            [attr.aria-describedby]="'name-' + item.quizId"
-            [routerLink]="busy() ? null : [item.quizId, 'release']"
-            i18n="@@book.title"
-            >Veröffentlichung und Buchlink</a
-          >
-          @if (canExport) {
-            <button
-              matButton="text"
-              type="button"
+            <a
+              matButton="outlined"
               [attr.aria-describedby]="'name-' + item.quizId"
-              [disabled]="busy()"
-              (click)="download(item)"
-              i18n="@@publisher.export"
+              [routerLink]="busy() ? null : [item.quizId, 'release']"
+              i18n="@@book.title"
+              >Veröffentlichung und Buchlink</a
             >
-              JSON exportieren
-            </button>
-          }
-        </div>
-      </li>
+            @if (canExport) {
+              <button
+                matButton="text"
+                type="button"
+                [attr.aria-describedby]="'name-' + item.quizId"
+                [disabled]="busy()"
+                (click)="download(item)"
+                i18n="@@publisher.export"
+              >
+                JSON exportieren
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (cursor()) {
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="busy()"
+        (click)="list('', true)"
+        i18n="@@publisher.more"
+      >
+        Weitere Entwürfe laden
+      </button>
     }
-  </ul>
-  @if (cursor()) {
-    <button
-      matButton="outlined"
-      type="button"
-      [disabled]="busy()"
-      (click)="list('', true)"
-      i18n="@@publisher.more"
-    >
-      Weitere Entwürfe laden
-    </button>
   }
 </section>

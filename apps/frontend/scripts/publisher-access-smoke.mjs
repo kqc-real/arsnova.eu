@@ -1,3 +1,4 @@
+import { ZipWriter, Uint8ArrayWriter, Uint8ArrayReader } from '@zip.js/zip.js/index-native.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -38,6 +39,123 @@ async function checkPage(page, label, selector = 'app-publisher') {
     results.violations.map((v) => v.id),
     [],
     label,
+  );
+}
+
+async function exerciseZip(page) {
+  const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
+  const name = 'Kapitel 2';
+  const single = {
+    TYPE: 'TrueFalseSingleChoiceQuestion',
+    questionText: 'Aussage',
+    answerOptionList: [
+      { answerText: 'Wahr', isCorrect: true },
+      { answerText: 'Falsch', isCorrect: false },
+    ],
+  };
+  const survey = { ...single, TYPE: 'SurveyQuestion', multipleSelectionEnabled: false };
+  const options = Array.from({ length: 10 }, (_, i) => ({
+    answerText: 'Text ' + i,
+    isCorrect: i === 0,
+  }));
+  const files = [
+    { name, questionList: [single] },
+    { name: 'Kapitel 10', questionList: [single] },
+    { name: 'Umfrage', questionList: [survey] },
+    { name: 'Lange Frage', questionList: [{ ...single, answerOptionList: options }] },
+  ];
+  for (const [i, raw] of files.entries())
+    await writer.add(
+      'Test/' + i + '-21_12_2026.json',
+      new Uint8ArrayReader(new TextEncoder().encode(JSON.stringify(raw))),
+    );
+  const file = {
+    name: 'Redaktion.zip',
+    mimeType: 'application/zip',
+    buffer: Buffer.from(await writer.close()),
+  };
+  const zip = page.locator('app-publisher-zip');
+  const open = page.locator('.library input[accept*=".zip"] + button');
+  await page.waitForFunction(
+    () => document.querySelector('.library input[accept*=".zip"] + button')?.disabled === false,
+  );
+  const chooser = page.waitForEvent('filechooser');
+  await open.press('Enter');
+  await (await chooser).setFiles(file);
+  const button = zip.locator('[data-testid="zip-save"]');
+  await button.waitFor();
+  assert.equal(await button.innerText(), '2 Entwürfe importieren');
+  assert.equal(await zip.locator('li input:checked').count(), 4);
+  await zip.locator('h2:focus').waitFor();
+  assert.match(await zip.locator('li').first().innerText(), /Frage 1 hat 10 Antwortoptionen/);
+  await checkPage(page, 'ZIP-Auswahl', 'app-publisher-zip');
+  for (const width of [600, 840, 1280, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'ZIP-Reflow ' + width,
+    );
+  }
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.evaluate(() => (document.documentElement.style.zoom = '200%'));
+  await checkPage(page, 'ZIP-Auswahl 200 %', 'app-publisher-zip');
+  await page.evaluate(() => (document.documentElement.style.zoom = ''));
+  await page.setViewportSize({ width: 320, height: 640 });
+  const rows = async (count) =>
+    page.waitForFunction(
+      (n) => document.querySelectorAll('app-publisher-zip li.quiz').length === n,
+      count,
+    );
+  const sort = zip.locator('select').last();
+  assert.deepEqual(await sort.locator('option').allTextContents(), [
+    'Probleme zuerst',
+    'Titel A–Z',
+  ]);
+  assert.equal(await zip.locator('time').count(), 0);
+  await sort.selectOption('name');
+  await zip.locator('li.quiz').first().filter({ hasText: 'Kapitel 2' }).waitFor();
+  await sort.selectOption('priority');
+  await zip.locator('li.quiz').first().filter({ hasText: 'Lange Frage' }).waitFor();
+  const filter = zip.locator('select').first();
+  await filter.selectOption('issues');
+  await rows(2);
+  assert.equal(await zip.locator('li').count(), 2);
+  await zip.locator('li.review input').last().press('Space');
+  await rows(1);
+  await zip.locator('select:focus').waitFor();
+  assert.equal(await button.innerText(), '3 Entwürfe importieren');
+  await filter.selectOption('all');
+  await rows(4);
+  const search = zip.locator('input[type=search]');
+  await search.fill('Kapitel 10');
+  await rows(1);
+  await zip.locator('li input').press('Space');
+  await search.fill('');
+  await rows(4);
+  assert.equal(await button.innerText(), '2 Entwürfe importieren');
+  const calls = [];
+  const handler = (req) => {
+    if (req.url().includes('/trpc/publisher.createQuiz')) calls.push(req);
+  };
+  page.on('request', handler);
+  await button.press('Enter');
+  await zip.getByText('Import abgeschlossen.', { exact: false }).waitFor();
+  page.off('request', handler);
+  assert.equal(calls.length, 2);
+  assert.equal(await zip.locator('li input:disabled').count(), 2);
+  assert.ok(await button.isDisabled());
+  await zip.locator('h2:focus').waitFor();
+  await zip.getByRole('button', { name: 'Zurück zu den Entwürfen' }).press('Enter');
+  await page.locator('app-publisher-library li').filter({ hasText: name }).waitFor();
+  await page.locator('app-publisher-library h1:focus').waitFor();
+  await page
+    .locator('.library input[accept*=".zip"]')
+    .setInputFiles({ ...file, buffer: Buffer.from('defekt') });
+  await zip.locator('[role=alert]').waitFor();
+  await zip.getByRole('button', { name: 'Zurück zu den Entwürfen' }).press('Enter');
+  await page.locator('.library input[accept*=".zip"] + button:focus').waitFor();
+  console.log(
+    'OK · ZIP mit Teilauswahl, Prüfbedarf, Sperre, Entwürfen, Tastatur, Fokus und Ablehnung',
   );
 }
 
@@ -151,6 +269,7 @@ async function visit(browser, publisher, locale) {
       assert.ok(await icon.evaluate((el) => el.naturalWidth > 0 && el.alt === ''));
       assert.equal(await brand.locator('.mark').count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await exerciseZip(page);
       const legacy = {
         name: 'Importtest',
         sessionConfig: { confidenceSliderEnabled: true },
@@ -160,12 +279,12 @@ async function visit(browser, publisher, locale) {
             TYPE: 'FreeTextQuestion',
             questionText: 'Ort',
             answerOptionList: [
-              { answerText: ' Rom ', configTrimWhitespaces: false, configUsePunctuation: false },
+              { answerText: ' Rom. ', configTrimWhitespaces: false, configUsePunctuation: false },
             ],
           },
         ],
       };
-      const upload = page.locator('.library input[type=file]');
+      const upload = page.locator('.library input[type=file][accept*="json"]');
       const file = {
         name: 'test.json',
         mimeType: 'application/json',
@@ -173,17 +292,19 @@ async function visit(browser, publisher, locale) {
       };
       const review = page.locator('.library section[aria-labelledby=review-title]');
       await page.waitForFunction(
-        () => document.querySelector('.library input[type=file] + button')?.disabled === false,
+        () =>
+          document.querySelector('.library input[type=file][accept*="json"] + button')?.disabled ===
+          false,
       );
       await upload.setInputFiles(file);
       await review.locator('h2:focus').waitFor();
-      assert.match(await review.innerText(), /Fragen mit Selbsteinschätzung\s*·\s*1/);
+      assert.doesNotMatch(await review.innerText(), /Fragen mit Selbsteinschätzung/);
       assert.match(await review.innerText(), /Übersprungene Fragen\s*·\s*1/);
-      assert.match(await review.innerText(), /Satzzeichen[^·]+·\s*2/);
+      assert.doesNotMatch(await review.innerText(), /Satzzeichen|vereinfachten Einstellungen/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await checkPage(page, 'Importvorschau', 'app-publisher-library');
       await review.getByRole('button', { name: 'Abbrechen' }).press('Enter');
-      await page.locator('.library input[type=file] + button:focus').waitFor();
+      await page.locator('.library input[type=file][accept*="json"] + button:focus').waitFor();
       await upload.setInputFiles(file);
       await review.locator('h2:focus').waitFor();
       const copying = page.waitForResponse('**/trpc/publisher.createQuiz*');
@@ -195,8 +316,13 @@ async function visit(browser, publisher, locale) {
       assert.equal(copy.document.quiz.questions[0].order, 0);
       assert.equal(copy.document.quiz.questions[0].confidenceEnabled, true);
       assert.equal(copy.document.quiz.questions[0].shortTextTrimWhitespace, false);
+      assert.equal(
+        copy.document.quiz.questions[0].shortTextEvaluationMode,
+        'exact_ignore_end_punctuation',
+      );
       assert.equal(copy.document.quiz.questions[0].answers[0].text, ' Rom ');
       await page.waitForURL((url) => url.pathname.endsWith('/' + copy.quizId));
+      await page.locator('.quiz-edit:not([inert])').waitFor();
       await page.getByRole('link', { name: 'Zur Redaktion' }).press('Enter');
       await signedIn(index);
       publisher.operate({ operation: 'activate', profile: publisher.profile });

@@ -16,51 +16,22 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import {
-  PublisherCreateQuizSchema,
-  publisherQuizConflicts,
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
   type PublisherCreateQuiz,
   type PublisherQuizPage,
-  type PublisherPresentation,
 } from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
-import {
-  normalizeQuizImportPayload,
-  type QuizImportWarning,
-} from '../quiz/data/quiz-import-normalizer';
+import { invalidQuiz, preparePublisherImport } from './publisher-import';
+import { PublisherZipComponent } from './publisher-zip.component';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
-import { ruleConflict } from './publisher-policy';
-import { focusVisible } from './publisher-workspace.component';
 
-// Die Zuordnung gilt nur für die gewählte Quelle. Normale V1/V2-Dateien bleiben portabel.
-export function mapPublisherFile(
-  raw: unknown,
-  fields: PublisherPresentation['importFields'],
-): unknown {
-  if (
-    !fields ||
-    !raw ||
-    typeof raw !== 'object' ||
-    !('quiz' in raw) ||
-    !raw.quiz ||
-    typeof raw.quiz !== 'object'
-  )
-    return raw;
-  const quiz: Record<string, unknown> = { ...raw.quiz };
-  for (const [to, from] of Object.entries(fields)) {
-    if (!from || !Object.hasOwn(quiz, from)) continue;
-    if (Object.hasOwn(quiz, to)) throw new Error('Ambiguous import');
-    quiz[to] = quiz[from];
-    delete quiz[from];
-  }
-  return { ...raw, quiz };
-}
+import { focusVisible } from './publisher-workspace.component';
 
 @Component({
   selector: 'app-publisher-library',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, PublisherZipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './publisher-workspace.component.scss',
   templateUrl: './publisher-library.component.html',
@@ -84,19 +55,16 @@ export class PublisherLibraryComponent {
   readonly cursor = signal<string | null>(null);
   readonly review = signal<{
     payload: PublisherCreateQuiz;
-    mapped: string;
-    simplified: string;
-    skipped: string;
-    punctuation: string;
-    confidence: number;
-    optionsLost: boolean;
+    notes: string[];
   } | null>(null);
+  readonly zipFile = signal<File | null>(null);
+  private readonly zipButton = viewChild('zipButton', { read: ElementRef<HTMLButtonElement> });
   private readonly reviewTitle = viewChild<ElementRef<HTMLElement>>('reviewTitle');
   private readonly importButton = viewChild('importButton', {
     read: ElementRef<HTMLButtonElement>,
   });
   readonly running = signal(false);
-  readonly busy = computed(() => this.running() || !!this.review());
+  readonly busy = computed(() => this.running() || !!this.review() || !!this.zipFile());
   readonly ready = signal(false);
   readonly error = signal('');
   readonly info = signal('');
@@ -202,64 +170,52 @@ export class PublisherLibraryComponent {
     input.value = '';
     if (!file || !this.canEdit || this.busy() || !this.ready()) return;
     return this.run(async (options) => {
-      const workspaceId = this.scope.workspace.workspaceId;
-      let payload: PublisherCreateQuiz;
-      let warnings: QuizImportWarning[] | undefined;
-      try {
-        if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3) throw new Error();
-        const raw: unknown = JSON.parse(await file.text());
-        // Nur alte click-Exporte konvertieren. Native Dateien behalten die strikte
-        // Prüfung von Quell-IDs, Referenzen und profilspezifischen Feldnamen.
-        const legacy =
-          raw && typeof raw === 'object' && 'questionList' in raw && !('quiz' in raw)
-            ? normalizeQuizImportPayload(raw)
-            : undefined;
-        payload = PublisherCreateQuizSchema.parse({
-          workspaceId,
-          document: legacy?.sourceQuiz
-            ? legacy.payload
-            : mapPublisherFile(raw, this.scope.profile.importFields),
-        });
-        if (legacy?.sourceQuiz) {
-          if (!payload.document.quiz.questions.length) throw new Error();
-          warnings = legacy.warnings;
-        }
-      } catch {
-        this.session.check(this.scope, options.signal);
-        this.error.set(
-          $localize`:@@publisher.fileError:Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.`,
-        );
+      if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3) {
+        this.error.set(invalidQuiz);
         return;
       }
+      const text = await file.text().catch(() => null);
       this.session.check(this.scope, options.signal);
-      const conflicts = publisherQuizConflicts(
-        payload.document.quiz,
-        this.scope.identity.quizRules,
-      );
-      if (conflicts.length) {
-        this.error.set(ruleConflict(conflicts));
+      const result =
+        text === null ? { problem: invalidQuiz } : preparePublisherImport(text, this.scope);
+      if ('problem' in result) {
+        this.error.set(result.problem);
         return;
       }
-      if (warnings) {
-        const numbers = (filter: (w: QuizImportWarning) => boolean) =>
-          [
-            ...new Set(
-              warnings.filter((w) => w.questionNumber && filter(w)).map((w) => w.questionNumber),
-            ),
-          ].join(', ');
-        this.review.set({
-          payload,
-          mapped: numbers((w) => w.kind === 'mapped_question'),
-          simplified: numbers((w) => w.kind === 'simplified_question'),
-          skipped: numbers((w) => w.kind === 'skipped_question'),
-          punctuation: numbers((w) => !!w.punctuationChanged),
-          confidence: payload.document.quiz.questions.filter((q) => q.confidenceEnabled).length,
-          optionsLost: warnings.some((w) => w.kind === 'ignored_quiz_options'),
-        });
+      const { payload, notes, legacy } = result;
+      if (legacy) {
+        this.review.set({ payload, notes });
         return;
       }
       await this.saveImport(payload, options);
     }, this.importFailure);
+  }
+
+  openZip(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (
+      !file ||
+      !this.canEdit ||
+      this.busy() ||
+      !this.ready() ||
+      this.session.scope() !== this.scope
+    )
+      return;
+    this.error.set('');
+    this.info.set('');
+    this.zipFile.set(file);
+  }
+
+  closeZip(refresh: boolean) {
+    this.zipFile.set(null);
+    if (refresh) {
+      void this.list();
+    } else {
+      afterNextRender(() => focusVisible(this.zipButton()?.nativeElement), {
+        injector: this.injector,
+      });
+    }
   }
 
   dismissImport() {

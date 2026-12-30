@@ -182,7 +182,7 @@ async function exercise(browser, instance) {
     await library.locator('ul[aria-busy=false]').waitFor({ state: 'attached' });
   }
   async function importFile(raw) {
-    await library.locator('[type=file]').setInputFiles(file(raw));
+    await library.locator('[type=file][accept*="json"]').setInputFiles(file(raw));
   }
   async function saveOrder() {
     await move.press('Enter');
@@ -369,7 +369,9 @@ async function exercise(browser, instance) {
     await secondTab
       .locator('app-publisher-library ul[aria-busy=false]')
       .waitFor({ state: 'attached' });
-    await secondTab.locator('app-publisher-library [type=file]').setInputFiles(file(fixture));
+    await secondTab
+      .locator('app-publisher-library [type=file][accept*="json"]')
+      .setInputFiles(file(fixture));
     await secondTab.locator('.quiz-edit h1').waitFor();
     await secondTab.locator('.quiz-edit__bottom-actions button').last().press('Enter');
     const preview = secondTab.locator('.quiz-preview');

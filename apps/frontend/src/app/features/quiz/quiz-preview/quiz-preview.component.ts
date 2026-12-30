@@ -31,6 +31,7 @@ import {
   createQuizHistoryAccessProof,
   DEFAULT_TIMER_SECONDS,
   SHORT_TEXT_DEFAULT_EVALUATION_MODE,
+  isExactShortTextMode,
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   questionSupportsConfidence,
   questionShufflesParticipantChoiceAnswers,
@@ -1025,7 +1026,9 @@ export class QuizPreviewComponent implements OnDestroy {
       $localize`:@@quizEdit.shortTextMaxLengthSummary:Max. ${resolveShortTextMaxLength(question.shortTextMaxLength)}:maxLength: Zeichen`,
       this.shortTextEvaluationModeLabel(question.shortTextEvaluationMode),
     ];
-    if ((question.shortTextEvaluationMode ?? SHORT_TEXT_DEFAULT_EVALUATION_MODE) !== 'exact') {
+    if (
+      !isExactShortTextMode(question.shortTextEvaluationMode ?? SHORT_TEXT_DEFAULT_EVALUATION_MODE)
+    ) {
       parts.push(
         $localize`:@@quizEdit.shortTextToleranceSummary:Toleranz: ${this.shortTextToleranceLabel(question.shortTextToleranceLevel)}:tolerance:`,
       );
@@ -1049,6 +1052,8 @@ export class QuizPreviewComponent implements OnDestroy {
 
   shortTextEvaluationModeLabel(mode: ShortAnswerEvaluationMode | null | undefined): string {
     switch (mode ?? SHORT_TEXT_DEFAULT_EVALUATION_MODE) {
+      case 'exact_ignore_end_punctuation':
+        return $localize`:@@quizEdit.shortTextModeEndLabel:Exakt ohne Satzzeichen am Ende`;
       case 'exact':
         return $localize`:@@quizEdit.shortTextModeExactLabel:Nur exakt gleich`;
       case 'hamming':

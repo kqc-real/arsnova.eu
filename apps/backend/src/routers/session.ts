@@ -1556,6 +1556,8 @@ async function withHostConfidenceResult<T>(
 function getShortTextDisplayValue(value: string, config?: ShortTextQuestionConfig): string {
   const resolved = resolveShortTextQuestionConfig(config);
   return normalizeShortTextValue(value, {
+    evaluationMode:
+      resolved.shortTextEvaluationKind === 'text' ? resolved.shortTextEvaluationMode : undefined,
     caseSensitive: true,
     trimWhitespace: resolved.shortTextTrimWhitespace,
     normalizeWhitespace: resolved.shortTextNormalizeWhitespace,

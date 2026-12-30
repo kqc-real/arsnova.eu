@@ -2,7 +2,13 @@
 
 [Tabellarischer Vergleich mit arsnova.eu](0c.0-instanzprofile.md#instanzprofile-im-vergleich)
 
-**Teststand V2.** [Revision 9](../../../deploy/production/profiles/arsnova.click.json) erlaubt Passwort, Token und offenen Start je Quiz mit Passwort als Standard. Das [Schulbuchprofil](0c.1-startschutz.md) verwendet Petrolblau und Rot, die Wortmarke für helle und dunkle Hintergründe sowie eigene Seitentitel und Vorschaubilder. Gegenüber [Revision 8](../../../deploy/production/profiles/rollback/arsnova.click-8.json) bleibt der Funktionsumfang gleich. Die folgenden Angaben betreffen den früheren V1-Entwurf.
+**Teststand V2.** [Revision 9](../../../deploy/production/profiles/arsnova.click.json) erlaubt Passwort, Token und offenen Start je Quiz mit Passwort als Standard. Das [Schulbuchprofil](0c.1-startschutz.md) verwendet Petrolblau und Rot, die Wortmarke für helle und dunkle Hintergründe sowie eigene Seitentitel und Vorschaubilder. Gegenüber [Revision 8](../../../deploy/production/profiles/rollback/arsnova.click-8.json) bleibt der Funktionsumfang gleich.
+
+## Fragetypen im Angebotsentwurf
+
+Der reduzierte Entwurf umfasst acht Fragetypen. Die zugehörige Auswahlliste für `quizRules.questionTypes` enthält Einfachauswahl (`SINGLE_CHOICE`), Mehrfachauswahl (`MULTIPLE_CHOICE`), numerische Schätzfrage (`NUMERIC_ESTIMATE`), Kurzantwort (`SHORT_TEXT`), Zuordnung (`MATCHING`), Reihenfolge (`ORDERING`), Kategorisierung (`CATEGORIZATION`) und Umfrage (`SURVEY`). Eine Umfrage innerhalb des Quiz bleibt unbewertet und funktioniert unabhängig von den Kanälen Fragenwand und Blitzlicht. Beim [Import alter Umfragen](../../examples/quiz-import/arsnova-click-compat.md) ist eine ausdrücklich auf eine Antwort beschränkte Frage zu prüfen.
+
+Revision 9 lässt bereits Umfragen zu. Die Beschränkung auf acht Typen ist ein Vorschlag für eine eigene Revision. Der folgende historische V1-Entwurf bleibt zur Einordnung erhalten.
 
 **Entwurf vom 30. Dezember 2026 für die AMD64-Testinstanz.** Die Redaktion veröffentlicht Quizze im Arbeitsbereich »Westermann«. Lehrkräfte starten über einen freigegebenen Buchlink oder QR-Code eine eigene Klasse. Die Lehrkraft erhält den Klassenbericht beim Abschluss. Danach kann sie ihn nicht mehr vom Server abrufen.
 

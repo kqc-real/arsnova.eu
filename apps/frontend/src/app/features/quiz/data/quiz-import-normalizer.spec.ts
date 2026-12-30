@@ -85,11 +85,7 @@ describe('normalizeQuizImportPayload – arsnova.click Sicherheitsgrad', () => {
       confidenceLabelLow: 'Geraten',
       confidenceLabelHigh: 'Sehr sicher',
     });
-    expect(
-      result.warnings.some((warning) =>
-        warning.message.includes('Selbsteinschätzung wurde für bewertbare Fragen übernommen'),
-      ),
-    ).toBe(true);
+    expect(result.warnings).toEqual([]);
   });
 
   it('ergänzt in nativen Altimporten opake, voneinander unabhängige Struktur-IDs', () => {
@@ -146,11 +142,19 @@ describe('normalizeQuizImportPayload – arsnova.click Sicherheitsgrad', () => {
     );
   });
 
-  it('listet confidenceSliderEnabled nicht mehr unter ignorierten Quiz-Optionen', () => {
-    const result = normalizeQuizImportPayload(buildClickExport({ confidenceSliderEnabled: true }));
-
-    const ignored = result.warnings.find((warning) => warning.kind === 'ignored_quiz_options');
-    expect(ignored?.detail ?? '').not.toContain('sessionConfig.confidenceSliderEnabled');
+  it('meldet nur tatsächlich ausgelassene Teams', () => {
+    for (const count of [2, 8, 9]) {
+      const raw = buildClickExport({ confidenceSliderEnabled: true });
+      const result = normalizeQuizImportPayload({
+        ...raw,
+        sessionConfig: {
+          ...raw.sessionConfig,
+          nicks: { memberGroups: Array.from({ length: count }, (_, i) => ({ name: 'Team ' + i })) },
+        },
+      });
+      expect(result.sourceQuiz?.teamNames).toHaveLength(Math.min(8, count));
+      expect(result.warnings.map((w) => w.kind)).toEqual(count > 8 ? ['extra_teams'] : []);
+    }
   });
 
   it('importiert das Maximalbeispiel mit aktiviertem Sicherheitsgrad an bewertbaren Fragen', () => {
@@ -168,5 +172,86 @@ describe('normalizeQuizImportPayload – arsnova.click Sicherheitsgrad', () => {
     expect(questions.find((question) => question.text === 'ABCD')?.confidenceEnabled).not.toBe(
       true,
     );
+  });
+});
+
+describe('Redaktionelle Prüfung älterer Quizze', () => {
+  function convert(answers: Record<string, unknown>[]) {
+    return normalizeQuizImportPayload({
+      name: 'Geografie',
+      state: 'INACTIVE',
+      currentQuestionIndex: 1,
+      questionCount: 1,
+      questionList: [
+        {
+          TYPE: 'FreeTextQuestion',
+          questionText: 'Region',
+          displayAnswerText: true,
+          tags: [],
+          requiredForToken: true,
+          answerOptionList: answers,
+        },
+      ],
+    });
+  }
+  it('bereinigt Endzeichen vor der Dublettenprüfung und erhält die Schreibweise', () => {
+    const result = convert(
+      [' Arktis. ', 'arktis!', 'St. Gallen…', '3,14;', 'C++'].map((answerText) => ({
+        answerText,
+        configUsePunctuation: false,
+      })),
+    );
+    expect(result.sourceQuiz?.questions[0]).toMatchObject({
+      shortTextEvaluationMode: 'exact_ignore_end_punctuation',
+      answers: ['Arktis', 'St. Gallen', '3,14', 'C++'].map((text) => ({ text, isCorrect: true })),
+    });
+    expect(result.warnings).toEqual([]);
+  });
+  it('bewahrt explizite, fehlende und widersprüchliche Regeln ohne stillen Verlust', () => {
+    for (const answer of [
+      { answerText: 'Ja!' },
+      { answerText: 'Ja!', configUsePunctuation: true },
+    ]) {
+      const result = convert([answer]);
+      expect(result.sourceQuiz?.questions[0]).toMatchObject({
+        shortTextEvaluationMode: 'exact',
+        answers: [{ text: 'Ja!' }],
+      });
+      expect(result.warnings).toEqual([]);
+    }
+    for (const answers of [
+      [
+        { answerText: 'Ja!', configUsePunctuation: true },
+        { answerText: 'Nein.', configUsePunctuation: false },
+      ],
+      [{ answerText: '...', configUsePunctuation: false }],
+    ]) {
+      const result = convert(answers);
+      expect(result.sourceQuiz?.questions[0]?.answers.map((a) => a.text)).toEqual(
+        answers.map((a) => a.answerText),
+      );
+      expect(result.warnings).toMatchObject([{ punctuationChanged: true, questionNumber: 1 }]);
+    }
+  });
+  it('erhält beide Antworttexte und die Wertung ohne Warnung', () => {
+    for (const [TYPE, labels] of [
+      ['TrueFalseSingleChoiceQuestion', ['Wahr', 'Falsch']],
+      ['YesNoSingleChoiceQuestion', ['Ja', 'Nein']],
+    ] as const) {
+      const result = normalizeQuizImportPayload({
+        name: 'Test',
+        questionList: [
+          {
+            TYPE,
+            questionText: 'Aussage',
+            answerOptionList: labels.map((answerText, i) => ({ answerText, isCorrect: i === 1 })),
+          },
+        ],
+      });
+      expect(result.sourceQuiz?.questions[0]?.answers).toEqual(
+        labels.map((text, i) => ({ text, isCorrect: i === 1 })),
+      );
+      expect(result.warnings).toEqual([]);
+    }
   });
 });

@@ -83,6 +83,7 @@ import {
   SHORT_TEXT_DEFAULT_EVALUATION_KIND,
   SHORT_TEXT_DEFAULT_MAX_LENGTH,
   SHORT_TEXT_DEFAULT_EVALUATION_MODE,
+  isExactShortTextMode,
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   SHORT_TEXT_MAX_LENGTH_LIMIT,
   SHORT_TEXT_MAX_SOLUTIONS,
@@ -561,6 +562,11 @@ export class QuizEditComponent implements OnDestroy {
       value: 'exact',
       label: $localize`:@@quizEdit.shortTextModeExactLabel:Nur exakt gleich`,
       hint: $localize`:@@quizEdit.shortTextModeExactHint:Akzeptiert nur identische Schreibweisen.`,
+    },
+    {
+      value: 'exact_ignore_end_punctuation',
+      label: $localize`:@@quizEdit.shortTextModeEndLabel:Exakt ohne Satzzeichen am Ende`,
+      hint: $localize`:@@quizEdit.shortTextModeEndHint:Am Ende zählen Punkte, Kommas, Doppelpunkte, Semikolons, Fragezeichen und Ausrufezeichen nicht. Innerhalb der Antwort bleiben sie wichtig.`,
     },
     {
       value: 'auto',
@@ -1753,7 +1759,9 @@ export class QuizEditComponent implements OnDestroy {
       $localize`:@@quizEdit.shortTextMaxLengthSummary:Max. ${resolveShortTextMaxLength(question.shortTextMaxLength)}:maxLength: Zeichen`,
       this.shortTextEvaluationModeLabel(question.shortTextEvaluationMode),
     ];
-    if ((question.shortTextEvaluationMode ?? SHORT_TEXT_DEFAULT_EVALUATION_MODE) !== 'exact') {
+    if (
+      !isExactShortTextMode(question.shortTextEvaluationMode ?? SHORT_TEXT_DEFAULT_EVALUATION_MODE)
+    ) {
       parts.push(
         $localize`:@@quizEdit.shortTextToleranceSummary:Toleranz: ${this.shortTextToleranceLabel(question.shortTextToleranceLevel)}:tolerance:`,
       );
@@ -4321,12 +4329,13 @@ export class QuizEditComponent implements OnDestroy {
         }
 
         const normalized = normalizeShortTextValue(answer.text, {
+          evaluationMode: shortTextSettings.shortTextEvaluationMode ?? undefined,
           caseSensitive: shortTextSettings.shortTextCaseSensitive ?? false,
           maxLength: shortTextSettings.shortTextMaxLength,
           trimWhitespace: shortTextSettings.shortTextTrimWhitespace ?? true,
           normalizeWhitespace: shortTextSettings.shortTextNormalizeWhitespace ?? true,
         });
-        if (seenSolutions.has(normalized)) {
+        if (!normalized || seenSolutions.has(normalized)) {
           return false;
         }
         seenSolutions.add(normalized);

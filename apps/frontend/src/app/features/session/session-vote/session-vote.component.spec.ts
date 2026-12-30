@@ -3885,55 +3885,72 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
-  it('setzt bei strenger SHORT_TEXT-Laengenpruefung weiterhin eine native maxlength-Grenze', async () => {
-    getInfoQueryMock.mockResolvedValue({
-      id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
-      serverTime: MOCK_SERVER_TIME,
-      code: 'ABC123',
-      type: 'QUIZ',
-      status: 'ACTIVE',
-      quizName: 'Q',
-      title: null,
-      participantCount: 2,
-      teamMode: false,
-      enableRewardEffects: false,
-      preset: 'SERIOUS',
-      enableEmojiReactions: false,
-      channels: {
-        quiz: { enabled: true },
-        qa: { enabled: false, open: false, title: null, moderationMode: false },
-        quickFeedback: { enabled: false, open: false },
-      },
-    });
-    currentQuestionQueryMock.mockResolvedValue({
-      id: 'short-text-question-native-maxlength',
-      text: 'Nenne den Fachbegriff.',
-      type: 'SHORT_TEXT',
-      difficulty: 'MEDIUM' as const,
-      order: 0,
-      totalQuestions: 1,
-      answers: [],
-      currentRound: 1,
-      shortTextMaxLength: 3,
-      shortTextCaseSensitive: false,
-      shortTextTrimWhitespace: false,
-      shortTextNormalizeWhitespace: false,
-      totalVotes: 0,
-      participantCount: 2,
-    });
+  it.each(['exact', 'exact_ignore_end_punctuation'] as const)(
+    'achtet beim Längenlimit auf die Kurzantwort-Regel %s',
+    async (mode) => {
+      getInfoQueryMock.mockResolvedValue({
+        id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+        serverTime: MOCK_SERVER_TIME,
+        code: 'ABC123',
+        type: 'QUIZ',
+        status: 'ACTIVE',
+        quizName: 'Q',
+        title: null,
+        participantCount: 2,
+        teamMode: false,
+        enableRewardEffects: false,
+        preset: 'SERIOUS',
+        enableEmojiReactions: false,
+        channels: {
+          quiz: { enabled: true },
+          qa: { enabled: false, open: false, title: null, moderationMode: false },
+          quickFeedback: { enabled: false, open: false },
+        },
+      });
+      currentQuestionQueryMock.mockResolvedValue({
+        id: 'short-text-question-native-maxlength',
+        text: 'Nenne den Fachbegriff.',
+        type: 'SHORT_TEXT',
+        difficulty: 'MEDIUM' as const,
+        order: 0,
+        totalQuestions: 1,
+        answers: [],
+        currentRound: 1,
+        shortTextMaxLength: 3,
+        shortTextEvaluationMode: mode,
+        shortTextCaseSensitive: false,
+        shortTextTrimWhitespace: false,
+        shortTextNormalizeWhitespace: false,
+        totalVotes: 0,
+        participantCount: 2,
+      });
 
-    const fixture = TestBed.createComponent(SessionVoteComponent);
-    fixture.detectChanges();
-    await flushComponentAfterStable(fixture, 50);
-    fixture.detectChanges();
+      const fixture = TestBed.createComponent(SessionVoteComponent);
+      fixture.detectChanges();
+      await flushComponentAfterStable(fixture, 50);
+      fixture.detectChanges();
 
-    const input = (fixture.nativeElement as HTMLElement).querySelector(
-      '.vote-freetext__input--short',
-    );
+      const input = (fixture.nativeElement as HTMLElement).querySelector(
+        '.vote-freetext__input--short',
+      );
 
-    expect(input?.getAttribute('maxlength')).toBe('3');
-    fixture.destroy();
-  });
+      const component = fixture.componentInstance;
+      component.onTextVoteInput('Rom.');
+      if (mode === 'exact') {
+        expect(input?.getAttribute('maxlength')).toBe('3');
+        expect(component.shortTextValidationError()).not.toBeNull();
+      } else {
+        expect(input?.getAttribute('maxlength')).toBeNull();
+        expect(component.shortTextNormalizedValue()).toBe('Rom');
+        expect(component.shortTextValidationError()).toBeNull();
+        expect(component.voteAnswerReady()).toBe(true);
+        component.onTextVoteInput('!?');
+        expect(component.voteAnswerReady()).toBe(false);
+        expect(component.voteSubmitDisabled()).toBe(true);
+      }
+      fixture.destroy();
+    },
+  );
 
   it('zeigt in RESULTS bei SHORT_TEXT die Musterlösungen statt Antwort-Buttons', async () => {
     getInfoQueryMock.mockResolvedValue({

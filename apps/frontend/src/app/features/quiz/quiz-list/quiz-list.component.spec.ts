@@ -2257,7 +2257,7 @@ Viel Erfolg beim Import.`);
     expect(fixture.nativeElement.textContent).toContain('Datei Import');
   });
 
-  it('zeigt beim Import angepasste Hinweise wie Selbsteinschaetzung', async () => {
+  it('zeigt beim Import die geänderte Auswahlregel einer Umfrage', async () => {
     const fixture = TestBed.createComponent(QuizListComponent);
     const component = fixture.componentInstance;
     mockStore.importQuiz.mockImplementation(() => {
@@ -2282,8 +2282,9 @@ Viel Erfolg beim Import.`);
         },
         warnings: [
           {
-            kind: 'mapped_question',
-            message: 'Die Selbsteinschätzung wurde für bewertbare Fragen übernommen.',
+            kind: 'survey_multiple_selection',
+            questionNumber: 1,
+            message: 'Prüfe die Umfrage. Jetzt sind mehrere Antworten möglich, bisher nur eine.',
           },
         ],
       };
@@ -2321,7 +2322,7 @@ Viel Erfolg beim Import.`);
     const infoText = fixture.nativeElement.querySelector('.quiz-list__info')?.textContent as string;
     expect(infoText).toContain('Beim Import angepasst:');
     expect(infoText).toContain(
-      'Quiz: Die Selbsteinschätzung wurde für bewertbare Fragen übernommen.',
+      'Frage 1: Prüfe die Umfrage. Jetzt sind mehrere Antworten möglich, bisher nur eine.',
     );
     expect(component.actionError()).toBeNull();
   });

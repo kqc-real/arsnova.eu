@@ -5,6 +5,7 @@ import {
   calculateVoteScore,
   getStreakMultiplier,
   isExactCorrectSelection,
+  isFullyCorrectShortTextVote,
   questionAffectsStreak,
   questionCountsTowardsTotalQuestions,
 } from '../lib/quizScoring';
@@ -239,6 +240,29 @@ describe('quizScoring', () => {
         toleranceBand: { left: 1700, right: 1900 },
       }),
     ).toBe(1);
+  });
+
+  it('wertet Endzeichen bei Punktzahl und Volltreffer identisch', async () => {
+    const rules = {
+      shortTextEvaluationMode: 'exact_ignore_end_punctuation',
+      shortTextToleranceLevel: 'none',
+      shortTextAllowPartialCredit: false,
+      shortTextMaxLength: 6,
+    } as const;
+    const question = { ...rules, answers: [{ text: 'Arktis', isCorrect: true }] };
+    expect(
+      calculateVoteScore({
+        ...rules,
+        type: 'SHORT_TEXT',
+        difficulty: 'MEDIUM',
+        selectedAnswerIds: [],
+        correctAnswerIds: [],
+        freeText: 'Arktis.',
+        correctShortTextAnswers: ['Arktis'],
+      }),
+    ).toBe(2000);
+    expect(await isFullyCorrectShortTextVote('Arktis.', question)).toBe(true);
+    expect(await isFullyCorrectShortTextVote('Arktix.', question)).toBe(false);
   });
 
   it('bewertet SHORT_TEXT nach gemeinsamer Normalisierung', () => {

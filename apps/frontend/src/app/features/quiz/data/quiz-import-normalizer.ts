@@ -4,6 +4,7 @@ import {
   SHORT_TEXT_DEFAULT_MAX_LENGTH,
   SHORT_TEXT_MAX_LENGTH_LIMIT,
   normalizeShortTextValue,
+  stripShortTextEndPunctuation,
   questionSupportsConfidence,
   type Difficulty,
   type QuizExport,
@@ -38,7 +39,7 @@ interface ResolvedClickBooleanSetting {
 }
 
 export type QuizImportWarningKind =
-  'skipped_question' | 'mapped_question' | 'simplified_question' | 'ignored_quiz_options';
+  'skipped_question' | 'survey_multiple_selection' | 'simplified_question' | 'extra_teams';
 
 export interface QuizImportWarning {
   kind: QuizImportWarningKind;
@@ -152,13 +153,15 @@ function convertArsnovaClickExport(source: JsonRecord): NormalizedQuizImportPayl
   }
 
   const warnings: QuizImportWarning[] = [];
-  const ignoredQuizOptionLabels = collectIgnoredQuizOptionLabels(source);
-  if (ignoredQuizOptionLabels.length > 0) {
+  // Session progress, layout and other runtime defaults require no editorial decision.
+  const nicks = isRecord(sessionConfig?.['nicks']) ? sessionConfig['nicks'] : null;
+  if (
+    Array.isArray(nicks?.['memberGroups']) &&
+    nicks['memberGroups'].length > CLICK_TEAM_NAME_LIMIT
+  ) {
     warnings.push({
-      kind: 'ignored_quiz_options',
-      message:
-        'Einige Quiz-Einstellungen wie Musik, Anzeige oder Namensvorgaben wurden nicht übernommen.',
-      detail: `Nicht übernommene Felder: ${ignoredQuizOptionLabels.join(', ')}`,
+      kind: 'extra_teams',
+      message: $localize`:@@publisher.clickExtraTeams:Prüfe die Teams. Nur die ersten acht Gruppen werden übernommen.`,
     });
   }
 
@@ -186,7 +189,7 @@ function convertArsnovaClickExport(source: JsonRecord): NormalizedQuizImportPayl
     }
   }
 
-  applyClickConfidenceSettings(questions, confidenceSliderEnabled, sessionConfig, warnings);
+  applyClickConfidenceSettings(questions, confidenceSliderEnabled, sessionConfig);
 
   const sourceQuiz: ImportedQuiz = {
     name,
@@ -226,28 +229,6 @@ function convertArsnovaClickExport(source: JsonRecord): NormalizedQuizImportPayl
   };
 }
 
-function collectIgnoredQuizOptionLabels(source: JsonRecord): string[] {
-  const ignored = new Set<string>();
-  const sessionConfig = isRecord(source['sessionConfig']) ? source['sessionConfig'] : null;
-  const nicks = isRecord(sessionConfig?.['nicks']) ? sessionConfig['nicks'] : null;
-
-  addIfPresent(source, ignored, 'origin');
-  addIfPresent(source, ignored, 'state');
-  addIfPresent(source, ignored, 'currentQuestionIndex');
-  addIfPresent(source, ignored, 'currentStartTimestamp');
-  addIfPresent(source, ignored, 'sentQuestionIndex');
-  addIfPresent(source, ignored, 'readingConfirmationRequested');
-  addIfPresent(source, ignored, 'questionCount');
-  addIfPresent(sessionConfig, ignored, 'sessionConfig.showResponseProgress');
-  addIfPresent(sessionConfig, ignored, 'sessionConfig.theme');
-  addIfPresent(sessionConfig, ignored, 'sessionConfig.leaderboardAlgorithm');
-  addIfPresent(sessionConfig, ignored, 'sessionConfig.music');
-  addIfPresent(nicks, ignored, 'sessionConfig.nicks.maxMembersPerGroup');
-  addIfPresent(nicks, ignored, 'sessionConfig.nicks.selectedNicks');
-
-  return [...ignored];
-}
-
 function mapTeamSettings(
   sessionConfig: JsonRecord | null,
 ): Pick<ImportedQuiz, 'teamMode' | 'teamCount' | 'teamAssignment' | 'teamNames'> {
@@ -277,7 +258,6 @@ function applyClickConfidenceSettings(
   questions: ImportedQuestion[],
   confidenceSliderEnabled: boolean,
   sessionConfig: JsonRecord | null,
-  warnings: QuizImportWarning[],
 ): void {
   if (!confidenceSliderEnabled) {
     return;
@@ -292,7 +272,6 @@ function applyClickConfidenceSettings(
     readOptionalConfidenceLabel(sessionConfig?.['confidenceHighLabel']) ??
     readOptionalConfidenceLabel(sessionConfig?.['confidenceSliderLabelHigh']);
 
-  let enabledCount = 0;
   for (let index = 0; index < questions.length; index += 1) {
     const question = questions[index];
     if (!question || !questionSupportsConfidence(question.type)) {
@@ -304,33 +283,7 @@ function applyClickConfidenceSettings(
       ...(labelLow ? { confidenceLabelLow: labelLow } : {}),
       ...(labelHigh ? { confidenceLabelHigh: labelHigh } : {}),
     };
-    enabledCount += 1;
   }
-
-  if (enabledCount > 0) {
-    warnings.push({
-      kind: 'mapped_question',
-      message: $localize`:@@quizImport.confidenceMappedMessage:Die Selbsteinschätzung wurde für bewertbare Fragen übernommen.`,
-      detail: buildConfidenceImportMappedDetail(enabledCount, labelLow, labelHigh),
-    });
-  }
-}
-
-function buildConfidenceImportMappedDetail(
-  count: number,
-  labelLow?: string,
-  labelHigh?: string,
-): string {
-  if (labelLow && labelHigh) {
-    return $localize`:@@quizImport.confidenceMappedDetailBoth:Aktiviert für ${count}:count: Frage(n) · niedrig: ${labelLow}:low: · hoch: ${labelHigh}:high:`;
-  }
-  if (labelLow) {
-    return $localize`:@@quizImport.confidenceMappedDetailLow:Aktiviert für ${count}:count: Frage(n) · niedrig: ${labelLow}:low:`;
-  }
-  if (labelHigh) {
-    return $localize`:@@quizImport.confidenceMappedDetailHigh:Aktiviert für ${count}:count: Frage(n) · hoch: ${labelHigh}:high:`;
-  }
-  return $localize`:@@quizImport.confidenceMappedDetail:Aktiviert für ${count}:count: Frage(n)`;
 }
 
 function readOptionalConfidenceLabel(value: unknown): string | undefined {
@@ -355,31 +308,12 @@ function mapQuestion(value: unknown, index: number): MappedQuestionResult {
   const text = readRequiredString(value['questionText'], `Frage ${questionNumber}`);
   const timer = normalizeTimer(value['timer']);
   const difficulty = mapDifficulty(value['difficulty']);
-  const warnings = collectQuestionWarnings(value, questionNumber, questionText);
+  const warnings: QuizImportWarning[] = [];
 
   switch (sourceType) {
-    case 'SingleChoiceQuestion':
-      return {
-        question: {
-          text,
-          type: 'SINGLE_CHOICE',
-          difficulty,
-          order: index,
-          ...(timer === undefined ? {} : { timer }),
-          answers: mapChoiceAnswers(value, 'SINGLE_CHOICE'),
-          enabled: true,
-        },
-        warnings,
-      };
     case 'YesNoSingleChoiceQuestion':
     case 'TrueFalseSingleChoiceQuestion':
-      warnings.push({
-        kind: 'mapped_question',
-        questionNumber,
-        questionText,
-        message: 'Wurde als normale Single-Choice-Frage importiert.',
-        detail: sourceType,
-      });
+    case 'SingleChoiceQuestion':
       return {
         question: {
           text,
@@ -406,26 +340,15 @@ function mapQuestion(value: unknown, index: number): MappedQuestionResult {
         warnings,
       };
     case 'SurveyQuestion':
-      return {
-        question: {
-          text,
-          type: 'SURVEY',
-          difficulty,
-          order: index,
-          ...(timer === undefined ? {} : { timer }),
-          answers: mapSurveyAnswers(value, false),
-          enabled: true,
-        },
-        warnings,
-      };
     case 'ABCDSurveyQuestion':
-      warnings.push({
-        kind: 'mapped_question',
-        questionNumber,
-        questionText,
-        message: 'Wurde als normale Umfrage importiert.',
-        detail: sourceType,
-      });
+      if (value['multipleSelectionEnabled'] === false) {
+        warnings.push({
+          kind: 'survey_multiple_selection',
+          questionNumber,
+          questionText,
+          message: $localize`:@@quizImport.surveyMultiple:Prüfe die Umfrage. Jetzt sind mehrere Antworten möglich, bisher nur eine.`,
+        });
+      }
       return {
         question: {
           text,
@@ -433,7 +356,7 @@ function mapQuestion(value: unknown, index: number): MappedQuestionResult {
           difficulty,
           order: index,
           ...(timer === undefined ? {} : { timer }),
-          answers: mapSurveyAnswers(value, true),
+          answers: mapSurveyAnswers(value, sourceType === 'ABCDSurveyQuestion'),
           enabled: true,
         },
         warnings,
@@ -465,33 +388,6 @@ function mapQuestion(value: unknown, index: number): MappedQuestionResult {
         $localize`:@@quizImport.unsupportedQuestionType:Dieser Fragetyp wird in ${getInstanceName()}:INSTANCE_NAME: noch nicht unterstützt.`,
       );
   }
-}
-
-function collectQuestionWarnings(
-  question: JsonRecord,
-  questionNumber: number,
-  questionText?: string,
-): QuizImportWarning[] {
-  const ignored = new Set<string>();
-
-  addIfPresent(question, ignored, 'displayAnswerText');
-  addIfPresent(question, ignored, 'showOneAnswerPerRow');
-  addIfPresent(question, ignored, 'multipleSelectionEnabled');
-  addIfPresent(question, ignored, 'tags');
-  addIfPresent(question, ignored, 'requiredForToken');
-
-  const warnings: QuizImportWarning[] = [];
-  if (ignored.size > 0) {
-    warnings.push({
-      kind: 'simplified_question',
-      questionNumber,
-      questionText,
-      message: 'Zusatzoptionen dieser Frage wurden nicht übernommen.',
-      detail: [...ignored].join(', '),
-    });
-  }
-
-  return warnings;
 }
 
 function mapFreeTextQuestion(params: {
@@ -579,7 +475,16 @@ function mapFreeTextQuestion(params: {
   if (hasAnyFlagValue(parsedAnswers.answers, 'configUseKeywords', true)) {
     unsupportedSettings.add('configUseKeywords');
   }
-  if (hasAnyFlagValue(parsedAnswers.answers, 'configUsePunctuation', false)) {
+  // A single evaluation rule applies to the whole question. Keep ambiguous solutions intact.
+  const ignoreEndPunctuation = parsedAnswers.answers.every(
+    (answer) =>
+      answer.configUsePunctuation === false &&
+      stripShortTextEndPunctuation(answer.text).trim().length > 0,
+  );
+  if (
+    !ignoreEndPunctuation &&
+    hasAnyFlagValue(parsedAnswers.answers, 'configUsePunctuation', false)
+  ) {
     unsupportedSettings.add('configUsePunctuation');
   }
   if (unsupportedSettings.size > 0) {
@@ -600,32 +505,21 @@ function mapFreeTextQuestion(params: {
   };
   const answers: ImportedAnswer[] = [];
   const seenNormalizedAnswers = new Set<string>();
-  let mergedAnswerCount = 0;
 
   for (const answer of parsedAnswers.answers) {
-    const text = trimWhitespace.value ? answer.text.trim() : answer.text;
+    const solution = ignoreEndPunctuation ? stripShortTextEndPunctuation(answer.text) : answer.text;
+    const text = trimWhitespace.value ? solution.trim() : solution;
     const normalizedAnswer = normalizeShortTextValue(text, normalizationOptions);
     if (!normalizedAnswer) {
       continue;
     }
     if (seenNormalizedAnswers.has(normalizedAnswer)) {
-      mergedAnswerCount += 1;
       continue;
     }
     seenNormalizedAnswers.add(normalizedAnswer);
     answers.push({
       text,
       isCorrect: true,
-    });
-  }
-
-  if (mergedAnswerCount > 0) {
-    warnings.push({
-      kind: 'simplified_question',
-      questionNumber,
-      questionText,
-      message: 'Doppelte Kurzantwort-Musterlösungen wurden zusammengeführt.',
-      detail: `${mergedAnswerCount} Eintrag/Einträge`,
     });
   }
 
@@ -667,7 +561,7 @@ function mapFreeTextQuestion(params: {
       shortTextEvaluationKind: 'text',
       ...(shortTextMaxLength === undefined ? {} : { shortTextMaxLength }),
       shortTextCaseSensitive: caseSensitive.value,
-      shortTextEvaluationMode: 'exact',
+      shortTextEvaluationMode: ignoreEndPunctuation ? 'exact_ignore_end_punctuation' : 'exact',
       shortTextToleranceLevel: 'none',
       shortTextAllowPartialCredit: false,
       shortTextTrimWhitespace: trimWhitespace.value,
@@ -749,15 +643,6 @@ function mapRangedQuestion(params: {
   }
 
   const numericInputType = decimalPlaces === 0 ? 'INTEGER' : 'DECIMAL';
-  warnings.push({
-    kind: 'mapped_question',
-    questionNumber,
-    questionText,
-    message: 'Wurde als numerische Schätzfrage importiert.',
-    detail:
-      'rangeMin/rangeMax wurden als absolutes Toleranzband übernommen; correctValue wurde als Referenzwert übernommen.',
-  });
-
   return {
     question: {
       text,
@@ -967,12 +852,6 @@ function readOptionalString(value: unknown): string | undefined {
 
 function readBoolean(value: unknown): boolean | undefined {
   return typeof value === 'boolean' ? value : undefined;
-}
-
-function addIfPresent(value: JsonRecord | null, target: Set<string>, key: string): void {
-  if (value && Object.hasOwn(value, key)) {
-    target.add(key);
-  }
 }
 
 function isRecord(value: unknown): value is JsonRecord {

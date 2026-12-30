@@ -1229,7 +1229,7 @@
     },
     "vote.submit": {
       "kind": "mutation",
-      "fingerprint": "sha256:cc60dafb6dbf2e31b4c560c2b9b0d6e5d81ac0c684f8e31d8888b6d476af31a6",
+      "fingerprint": "sha256:5974f2b8ad203dd476d3c2e40177aebf1184798255778d95011f1d02b0f09a7b",
       "missing": []
     },
     "wordCloud.analyze": {

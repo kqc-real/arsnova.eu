@@ -220,7 +220,13 @@ export function previewMaxCorrectScoreAtElapsedSeconds(input: {
 export const SHORT_TEXT_DEFAULT_MAX_LENGTH = 120;
 export const SHORT_TEXT_MAX_LENGTH_LIMIT = 500;
 
-export const ShortAnswerEvaluationModeEnum = z.enum(['exact', 'hamming', 'levenshtein', 'auto']);
+export const ShortAnswerEvaluationModeEnum = z.enum([
+  'exact',
+  'exact_ignore_end_punctuation',
+  'hamming',
+  'levenshtein',
+  'auto',
+]);
 export type ShortAnswerEvaluationMode = z.infer<typeof ShortAnswerEvaluationModeEnum>;
 
 export const ToleranceLevelEnum = z.enum(['none', 'low', 'medium', 'high']);
@@ -256,7 +262,12 @@ export const NUMERIC_DEFAULT_INPUT_KIND: NumericInputKind = 'decimal';
 export const NUMERIC_DEFAULT_TOLERANCE_MODE: NumericToleranceMode = 'exact';
 export const NUMERIC_DEFAULT_UNIT_FAMILY: NumericUnitFamily = 'none';
 
+export function isExactShortTextMode(mode: ShortAnswerEvaluationMode): boolean {
+  return mode === 'exact' || mode === 'exact_ignore_end_punctuation';
+}
+
 type ShortTextNormalizationOptions = {
+  evaluationMode?: ShortAnswerEvaluationMode;
   caseSensitive?: boolean;
   maxLength?: number | null;
   trimWhitespace?: boolean;
@@ -264,7 +275,6 @@ type ShortTextNormalizationOptions = {
 };
 
 export type ShortTextEvaluationOptions = ShortTextNormalizationOptions & {
-  evaluationMode?: ShortAnswerEvaluationMode;
   toleranceLevel?: ToleranceLevel;
   allowPartialCredit?: boolean;
 };
@@ -481,6 +491,22 @@ export function resolveShortTextMaxLength(maxLength: number | null | undefined):
   return Math.min(Math.trunc(maxLength), SHORT_TEXT_MAX_LENGTH_LIMIT);
 }
 
+export function stripShortTextEndPunctuation(value: string): string {
+  // Keep whitespace for questions that explicitly require it. Symbols such as C++ stay intact.
+  const end = value.trimEnd().length;
+  let start = end;
+  // A second pass (e.g. scoring an already stored answer) must produce the same result.
+  for (let i = end - 1; i >= 0; i--) {
+    const char = value.charAt(i);
+    if ('.,;:!?…。！？'.includes(char)) {
+      start = i;
+    } else if (char.trim()) {
+      break;
+    }
+  }
+  return value.slice(0, start) + value.slice(end);
+}
+
 export function normalizeShortTextValue(
   value: string,
   options?: ShortTextNormalizationOptions,
@@ -488,7 +514,11 @@ export function normalizeShortTextValue(
   const trimWhitespace = options?.trimWhitespace ?? true;
   const normalizeWhitespace = options?.normalizeWhitespace ?? true;
 
-  let normalizedValue = trimWhitespace ? value.trim() : value;
+  const text =
+    options?.evaluationMode === 'exact_ignore_end_punctuation'
+      ? stripShortTextEndPunctuation(value)
+      : value;
+  let normalizedValue = trimWhitespace ? text.trim() : text;
   if (normalizeWhitespace) {
     normalizedValue = normalizedValue.replace(/\s+/g, ' ');
   }
@@ -631,6 +661,7 @@ function resolveShortAnswerEvaluationMethods(
   }
 
   switch (evaluationMode) {
+    case 'exact_ignore_end_punctuation':
     case 'exact':
       return ['exact'];
     case 'hamming':
@@ -789,6 +820,7 @@ export function evaluateShortAnswer(input: EvaluateShortAnswerInput): EvaluateSh
   const maxPoints = Math.max(0, input.maxPoints);
   const settings = resolveShortAnswerEvaluationSettings(input.settings);
   const normalizationOptions: ShortTextNormalizationOptions = {
+    evaluationMode: settings.evaluationMode,
     caseSensitive: settings.caseSensitive,
     maxLength: input.maxLength,
     trimWhitespace: settings.trimWhitespace,
@@ -2520,6 +2552,7 @@ export const AddQuestionInputSchema = z
       }
 
       const normalizedAnswer = normalizeShortTextValue(answer.text, {
+        evaluationMode: value.shortTextEvaluationMode,
         caseSensitive: value.shortTextCaseSensitive,
         trimWhitespace: value.shortTextTrimWhitespace,
         normalizeWhitespace: value.shortTextNormalizeWhitespace,

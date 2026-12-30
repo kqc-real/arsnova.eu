@@ -3,6 +3,8 @@
 Dieses Dokument haelt das aktuell ermittelte `arsnova.click`-Exportformat fest und beschreibt,
 wie `arsnova.eu` es derzeit importiert.
 
+Mehrere Dateien können in der Redaktion als [ZIP mit Auswahlliste](../../implementation/phase-0b/0b.3-editor-und-import.md#mehrere-entwürfe-aus-einer-zip-datei) geprüft werden.
+
 ## Referenzen
 
 - Formales Snapshot-Schema: `docs/examples/quiz-import/arsnova-click-export.schema.json`
@@ -21,11 +23,11 @@ wie `arsnova.eu` es derzeit importiert.
 | arsnova.click                   | arsnova.eu         | Status     | Bemerkung                                                                       |
 | ------------------------------- | ------------------ | ---------- | ------------------------------------------------------------------------------- |
 | `SingleChoiceQuestion`          | `SINGLE_CHOICE`    | importiert | direktes Mapping                                                                |
-| `YesNoSingleChoiceQuestion`     | `SINGLE_CHOICE`    | importiert | Spezialisierung geht verloren                                                   |
-| `TrueFalseSingleChoiceQuestion` | `SINGLE_CHOICE`    | importiert | Spezialisierung geht verloren                                                   |
+| `YesNoSingleChoiceQuestion`     | `SINGLE_CHOICE`    | importiert | Antworttexte und Wertung bleiben erhalten                                       |
+| `TrueFalseSingleChoiceQuestion` | `SINGLE_CHOICE`    | importiert | Antworttexte und Wertung bleiben erhalten                                       |
 | `MultipleChoiceQuestion`        | `MULTIPLE_CHOICE`  | importiert | direktes Mapping                                                                |
-| `SurveyQuestion`                | `SURVEY`           | importiert | alle Antworten werden als nicht-korrekt normalisiert                            |
-| `ABCDSurveyQuestion`            | `SURVEY`           | importiert | Spezialtyp geht verloren                                                        |
+| `SurveyQuestion`                | `SURVEY`           | importiert | unbewertet, Mehrfachauswahl möglich                                             |
+| `ABCDSurveyQuestion`            | `SURVEY`           | importiert | Antworttexte bleiben erhalten, fehlende Liste ergibt A bis D                    |
 | `FreeTextQuestion`              | `SHORT_TEXT`       | importiert | Musterloesungen, Gross-/Kleinschreibung und Trim werden best effort uebernommen |
 | `RangedQuestion`                | `NUMERIC_ESTIMATE` | importiert | `rangeMin/rangeMax` als absolutes Toleranzband, `correctValue` als Referenzwert |
 
@@ -38,7 +40,15 @@ Beim Import nach `arsnova.eu` gilt:
 1. Ist `confidenceSliderEnabled: true`, wird `confidenceEnabled: true` für alle bewertbaren Fragen gesetzt (`SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `SHORT_TEXT`, `NUMERIC_ESTIMATE`).
 2. Umfragen (`SURVEY`), offener Freitext (`FREETEXT`) und andere nicht bewertbare Typen bleiben ohne Selbsteinschätzung.
 3. Optionale Labels aus `sessionConfig.confidenceLabelLow` / `confidenceLabelHigh` werden übernommen (Fallback-Feldnamen: `confidenceLowLabel`, `confidenceHighLabel`, `confidenceSliderLabelLow`, `confidenceSliderLabelHigh`).
-4. Der Import meldet einen Hinweis: _Die Selbsteinschätzung wurde für bewertbare Fragen übernommen._
+4. Die Übernahme allein erzeugt keinen Prüfhinweis.
+
+## Was muss die Redaktion prüfen?
+
+Die Vorschau nennt die ursprüngliche Fragenummer, wenn eine Frage übersprungen wird oder sich ihre Beantwortung oder Auswertung ändern kann. Bei Umfragen erlaubt das neue System mehrere Antworten. Nur ein ausdrückliches `multipleSelectionEnabled=false` löst hierzu eine Rückfrage aus. Eine Umfrage im Quiz funktioniert auch bei abgeschaltetem Blitzlicht. Die Übernahme von Ja/Nein, Wahr/Falsch, ABCD-Antworten und gültigen Schätzintervallen erfordert keine Bearbeitung. Alte Sitzungsstände, Anzeigeoptionen und technische Metadaten lösen keinen Hinweis aus.
+
+Bei Kurzantworten mit durchgängigem `configUsePunctuation=false` entfernt der Import abschließende Punkte, Kommas, Semikolons, Doppelpunkte, Frage- und Ausrufezeichen einschließlich Auslassungspunkten. Er fasst gleichwertige Lösungen zusammen. Die Frage speichert `shortTextEvaluationMode=exact_ignore_end_punctuation`. Längenprüfung, Vergleich und Punktevergabe verwenden dieselbe Regel. So ist »Arktis.« richtig für »Arktis«. »St. Gallen«, »3,14« und »C++« behalten ihre Bedeutung. Die übrigen Einstellungen für Schreibweise und Leerzeichen bleiben wirksam.
+
+Bei fehlender oder aktivierter Option bleibt der exakte Vergleich erhalten. Uneinheitliche Regeln und Lösungen, die sonst vollständig verschwinden würden, bleiben zur Prüfung erhalten. Diese Sonderregel verändert weder numerische Eingaben noch vorhandene Quizze mit exaktem Vergleich.
 
 Tests: `apps/frontend/src/app/features/quiz/data/quiz-import-normalizer.spec.ts`
 
@@ -77,11 +87,10 @@ Tests: `apps/frontend/src/app/features/quiz/data/quiz-import-normalizer.spec.ts`
 - `questionList[].tags` (bewusst nicht unterstuetzt, nicht ausgewertet)
 - `questionList[].requiredForToken`
 - `FreeTextAnswerOption.configUseKeywords` (bewusst nicht als arsnova.eu-Schluesselwortbewertung uebernommen)
-- `FreeTextAnswerOption.configUsePunctuation`
 - `RangedQuestion`-spezifische Plausibilitätsgrenzen, da `rangeMin/rangeMax` als Toleranzband importiert werden
 
 ## Offene Folgearbeiten fuer spaetere Angleichung
 
 1. `FreeTextQuestion.configUseKeywords`, `questionList[].tags` und vergleichbare keywordartige click-Metadaten bleiben bewusst ohne arsnova.eu-Entsprechung; der Import darf sie nur ignorieren bzw. als Best-Effort-Abweichung melden.
-2. Klaeren, ob `ABCDSurveyQuestion`, `YesNoSingleChoiceQuestion` und `TrueFalseSingleChoiceQuestion` als eigene UI-Varianten sichtbar bleiben sollen.
+2. Für Umfragen mit genau einer zulässigen Antwort bleibt die technische Begrenzung auf eine Auswahl offen.
 3. Festlegen, ob Musik-, Theme- und Nickname-Presets in `arsnova.eu` ueberhaupt eine fachliche Entsprechung bekommen sollen.

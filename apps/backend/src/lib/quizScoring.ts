@@ -6,6 +6,7 @@ import {
   STREAK_MULTIPLIER,
   STREAK_MULTIPLIER_MAX,
   SHORT_TEXT_DEFAULT_EVALUATION_MODE,
+  isExactShortTextMode,
   SHORT_TEXT_DEFAULT_TOLERANCE_LEVEL,
   evaluateNumericAnswer,
   evaluateShortAnswer,
@@ -155,11 +156,14 @@ export async function isFullyCorrectShortTextVote(
   }
 
   const config = resolveShortTextQuestionConfig(question);
-  if (!usesNumericShortTextEvaluation(config.shortTextEvaluationKind)) {
+  if (
+    !usesNumericShortTextEvaluation(config.shortTextEvaluationKind) &&
+    !isExactShortTextMode(config.shortTextEvaluationMode)
+  ) {
     if (config.shortTextAllowPartialCredit || config.shortTextToleranceLevel === 'none') {
       // Bei aktivierten Teilpunkten gibt es die volle Wertung nur für identische normalisierte Texte.
       config.shortTextEvaluationMode = 'exact';
-    } else if (config.shortTextEvaluationMode !== 'exact') {
+    } else {
       // Ohne Teilpunkte kennzeichnet die gespeicherte Korrektheit auch tolerierte Volltreffer.
       if (typeof storedCorrectness === 'boolean') {
         return storedCorrectness;

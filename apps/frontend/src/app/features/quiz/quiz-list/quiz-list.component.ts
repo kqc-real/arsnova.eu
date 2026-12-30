@@ -307,7 +307,7 @@ export class QuizListComponent implements OnInit {
     this.actionInfoWarnings().filter((warning) => warning.kind === 'skipped_question'),
   );
   readonly importMappedWarnings = computed(() =>
-    this.actionInfoWarnings().filter((warning) => warning.kind === 'mapped_question'),
+    this.actionInfoWarnings().filter((warning) => warning.kind === 'survey_multiple_selection'),
   );
   readonly actionError = signal<string | null>(null);
   readonly activeLiveQuizParticipants = signal<Map<string, number>>(new Map());
@@ -1403,7 +1403,8 @@ export class QuizListComponent implements OnInit {
   private buildImportInfoMessage(result: QuizImportResult): string {
     this.actionInfoWarnings.set(
       result.warnings.filter(
-        (warning) => warning.kind === 'skipped_question' || warning.kind === 'mapped_question',
+        (warning) =>
+          warning.kind === 'skipped_question' || warning.kind === 'survey_multiple_selection',
       ),
     );
     return `»${result.quiz.name}« wurde importiert.`;

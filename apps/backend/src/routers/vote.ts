@@ -338,6 +338,8 @@ export const voteRouter = router({
       });
       const normalizedShortText = input.freeText
         ? normalizeShortTextValue(input.freeText, {
+            evaluationMode:
+              shortTextEvaluationKind === 'text' ? shortTextSettings.evaluationMode : undefined,
             caseSensitive: true,
             trimWhitespace: shortTextSettings.trimWhitespace,
             normalizeWhitespace: shortTextSettings.normalizeWhitespace,
