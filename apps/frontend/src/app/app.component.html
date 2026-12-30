@@ -164,7 +164,9 @@
               ><span i18n="@@click.title">Du bist auf dem Testserver</span></strong
             >
             @if (appearance.schoolbook() || appearance.whiteLabel()) {
-              <p i18n="@@school.test">Verwende hier nur Testdaten.</p>
+              <p class="app-test-server__hint" i18n="@@school.test">
+                Für den regulären Unterricht nutze <a [href]="productionHome">arsnova.eu</a>.
+              </p>
             } @else {
               <p i18n="@@click.copy">
                 Für Kurse und Veranstaltungen nutze bitte arsnova.eu. Um deine Quizze mitzunehmen,
@@ -172,7 +174,7 @@
               </p>
             }
           </div>
-          @if (!appearance.whiteLabel()) {
+          @if (!appearance.schoolbook() && !appearance.whiteLabel()) {
             <a [href]="productionHome"
               ><span i18n="@@click.link">Zur Hauptseite arsnova.eu</span
               ><mat-icon aria-hidden="true">arrow_forward</mat-icon></a

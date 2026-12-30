@@ -64,7 +64,7 @@
   }
 
   strong,
-  a {
+  > a {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -83,7 +83,26 @@
     margin: 0.25rem 0 0;
   }
 
-  a {
+  p.app-test-server__hint {
+    margin: 0;
+    text-align: center;
+
+    a {
+      display: inline-block;
+      min-height: 1.5rem;
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  > a {
     background: var(--app-test-fg);
     color: var(--app-test-bg);
     padding: 0.625rem 1rem;
@@ -1052,9 +1071,6 @@
       align-items: center;
       justify-content: center;
       column-gap: 0.65rem;
-    }
-    p {
-      margin: 0;
     }
     background: var(--mat-sys-tertiary-container);
     color: var(--mat-sys-on-tertiary-container);

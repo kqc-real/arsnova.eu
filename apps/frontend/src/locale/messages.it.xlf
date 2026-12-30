@@ -59,8 +59,8 @@
         <target>Apri il link del quiz nel materiale didattico per avviare una nuova classe.</target>
       </trans-unit>
       <trans-unit id="school.test" datatype="html">
-        <source>Verwende hier nur Testdaten.</source>
-        <target>Usa solo dati di prova.</target>
+        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+        <target>Per le lezioni ordinarie, usa <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
       </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>

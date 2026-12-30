@@ -118,6 +118,12 @@ async function browserCheck(browser, instance, lesson, school) {
         const copy = design.texts[locale];
         assert.equal(await page.locator('.top-toolbar__brand-title').innerText(), branding.name);
         assert.ok(await page.locator('.top-toolbar__test').isVisible());
+        const homeLink = page.locator('.app-test-server a');
+        assert.equal(await homeLink.count(), 1);
+        assert.equal(await homeLink.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
+        assert.equal(await homeLink.innerText(), 'arsnova.eu');
+        await homeLink.focus();
+        assert.ok(await homeLink.evaluate((link) => document.activeElement === link));
         assert.equal(await page.locator('#home-hero-title').innerText(), copy.title);
         assert.equal(await page.locator('.home-host-chooser').isVisible(), false);
         assert.equal(

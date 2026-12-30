@@ -45,7 +45,7 @@
         <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
       </trans-unit>
       <trans-unit id="school.test" datatype="html">
-        <source>Verwende hier nur Testdaten.</source>
+        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
       </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
