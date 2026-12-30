@@ -296,11 +296,11 @@ Eine Lehrerin öffnet den im Buch gedruckten QR-Code. Die Redaktion hat inzwisch
 
 Persönliche Konten öffnen den gemeinsamen Arbeitsbereich des Verlags. Die Administration vergibt Rechte für Bearbeitung, Veröffentlichung, Linkfreigabe und Export. Bei einem Personalwechsel bleiben die Vorlagen und Links im Verlag.
 
-| Aktion                       | Folge für den Unterricht                                                                                                                                       |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Einen Entwurf speichern      | Die Redaktion kann weiterarbeiten. Das Lehrwerk führt weiterhin zur freigegebenen Fassung.                                                                     |
-| Eine Fassung veröffentlichen | Die Adresse ist für den Druck kopierbar. Erst nach separater Aktivierung starten Klassen die veröffentlichte Fassung. Laufende Klassen behalten ihre Aufgaben. |
-| Den Startschutz ändern       | Ein neues Passwort oder Token gilt sofort für neue Starts, auch wenn die Redaktion gerade einen Entwurf bearbeitet.                                            |
+| Aktion                       | Folge für den Unterricht                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Einen Entwurf speichern      | Die Redaktion kann weiterarbeiten. Das Lehrwerk führt weiterhin zur freigegebenen Fassung.                                          |
+| Eine Fassung veröffentlichen | Erst die separate Linkfreigabe macht Adresse und QR-Code sichtbar und erlaubt neue Starts. Laufende Klassen behalten ihre Aufgaben. |
+| Den Startschutz ändern       | Ein neues Passwort oder Token gilt sofort für neue Starts, auch wenn die Redaktion gerade einen Entwurf bearbeitet.                 |
 
 ### Was die Lehrkraft entscheidet
 

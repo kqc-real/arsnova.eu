@@ -49,7 +49,11 @@
     <ol class="results">
       @for (q of questions(); track q.id; let i = $index) {
         <li class="entry">
-          <div class="question" [id]="'task-' + i" [innerHTML]="q.html"></div>
+          <div
+            class="question quiz-preview-question__text markdown-body"
+            [id]="'task-' + i"
+            [innerHTML]="q.html"
+          ></div>
           @if (view.adjustments.selection) {
             <mat-checkbox
               [checked]="selected().includes(q.id)"
