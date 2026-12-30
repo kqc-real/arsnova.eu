@@ -197,6 +197,7 @@ services:
       - wordcloud_encoder_socket:/run/wordcloud-encoder:ro
       - open_weight_llm_socket:/run/open-weight-llm:ro
       - ../arsnova-videos:/app/videos:ro
+      - ../arsnova-publisher-assets:/app/publisher-assets:ro
     env_file:
       - .env.production
       - path: .env.contact.local

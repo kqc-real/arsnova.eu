@@ -2919,6 +2919,8 @@ Die Stories 11.1–11.4 bleiben offen, bis ihre jeweiligen Kriterien erfüllt si
 
 ### Phase 0c · Offene Entscheidungen für Westermann
 
+**0c.0 und 0c.1 im Repository.** [Instanzprofile V2 und Startschutz je Quiz](docs/implementation/phase-0c/0c.1-startschutz.md) setzen die Testauswahl um. Offen sind die fachlichen Entscheidungen für eine spätere Auslieferung.
+
 **0c.0 · Auswahl für Westermann.** Die [sieben Pakete](ROADMAP.md#phase-0c) sind ein Vorschlag. Im [Einstellungskatalog](docs/implementation/phase-0c/0c.0-instanzprofile.md#auswahl-je-instanz) für jede Regel Quelle, verantwortliche Ebene, Standard, erlaubte Abweichungen, Wirksamkeit, Zustand und Prüffall mit Zuständigkeit festhalten. Je Entscheidung die Nachweise aus [0b](docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) prüfen und den vereinbarten Lieferumfang getrennt abnehmen. Ohne Bestätigung bleibt der Punkt offen. Die beiden fiktiven Verlagsprofile nehmen keine Entscheidung für Westermann vorweg.
 
 | Entscheidung                    | Bisheriger Referenzfall                                                                                                              | Mit Westermann zu klären                                                                                                                                                                                                                          |

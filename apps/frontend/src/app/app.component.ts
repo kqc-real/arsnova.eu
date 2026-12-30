@@ -1,3 +1,4 @@
+import { PublisherAppearance } from './core/publisher-appearance';
 import { compactFooter } from './core/compact-footer';
 import { isClickTestServer, getInstanceName } from './core/instance-name';
 import {
@@ -109,6 +110,7 @@ class ConnectionBannerHostDirective {
   styleUrls: ['./app.component.scss'],
 })
 export class AppComponent implements OnInit, OnDestroy {
+  readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
   readonly clickTestServer = isClickTestServer(this.instanceName);
   readonly staging = this.instanceName === 'staging.arsnova.eu';
@@ -227,6 +229,7 @@ export class AppComponent implements OnInit, OnDestroy {
     typeof window !== 'undefined' && isContentOverlayPath(window.location.pathname),
   );
   /** Startseite: Skip-Link zielt auf die Code-Eingabe statt auf den gesamten Hauptbereich. */
+  readonly isClassroomRoute = signal(false);
   isHomeRoute = signal(
     typeof window !== 'undefined' &&
       (AppComponent.withoutLocalePath(window.location.pathname) || '/') === '/',
@@ -291,9 +294,27 @@ export class AppComponent implements OnInit, OnDestroy {
     resolveFooterStatusDotCssColor(this.footerStatusColor()),
   );
 
+  private async loadAppearance() {
+    this.appearance.begin();
+    try {
+      const profile = await trpc.publisher.presentation.query(undefined, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!this.destroyed) {
+        this.appearance.apply(profile);
+        if (profile) this.seo.applyFromRouter();
+      }
+    } catch {
+      // Lokale Sammlung und Offline-Start bleiben ohne Profil erreichbar.
+    } finally {
+      this.appearance.end();
+    }
+  }
+
   ngOnInit(): void {
     this.seo.applyFromRouter();
     if (isPlatformBrowser(this.platformId)) {
+      void this.loadAppearance();
       // Vor Router-Events: kein veralteter Footer-Fokus nach Reload/Locale-Redirect.
       clearStaleContentPageFocusReturn();
       // Capture: Flag setzen bevor Material das Menü schließt (HostListener wäre zu spät).
@@ -530,6 +551,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (isPlatformBrowser(this.platformId)) this.appearance.apply(null);
     this.destroyed = true;
     this.routerSub?.unsubscribe();
     this.presetSub?.unsubscribe();
@@ -1150,6 +1172,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.isContentOverlayRoute.set(
       isContentOverlayPath(fromRouter) || isContentOverlayPath(fromWindow),
     );
+    this.isClassroomRoute.set(/^\/(session|join)\//.test(fromRouter || fromWindow));
     this.isHomeRoute.set((fromRouter || fromWindow || '/') === '/');
     if (this.matchesVoteRoute(fromRouter) || this.matchesVoteRoute(fromWindow)) {
       this.dismissPresetSettingsChrome();

@@ -1,3 +1,4 @@
+import { PublisherAppearance } from '../../core/publisher-appearance';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -46,6 +47,7 @@ function errorCode(error: unknown) {
   templateUrl: './publisher-book.component.html',
 })
 export class PublisherBookComponent {
+  readonly appearance = inject(PublisherAppearance);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);

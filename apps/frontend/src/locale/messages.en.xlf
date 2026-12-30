@@ -2,6 +2,66 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en-GB" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="protection.open" datatype="html">
+        <source>Offener Start</source>
+        <target>Open access</target>
+      </trans-unit>
+      <trans-unit id="protection.explicit" datatype="html">
+        <source>Für dieses Quiz gewählt</source>
+        <target>Selected for this quiz</target>
+      </trans-unit>
+      <trans-unit id="protection.fixed" datatype="html">
+        <source>Von der Instanz festgelegt</source>
+        <target>Required by this site</target>
+      </trans-unit>
+      <trans-unit id="protection.inherited" datatype="html">
+        <source>Instanzstandard</source>
+        <target>Site default</target>
+      </trans-unit>
+      <trans-unit id="protection.forbidden" datatype="html">
+        <source>Die bisherige Wahl ist gesperrt. Wähle einen zulässigen Startschutz.</source>
+        <target>The previous setting is no longer allowed. Choose an available access option.</target>
+      </trans-unit>
+      <trans-unit id="protection.conflicts" datatype="html">
+        <source>Diese Felder widersprechen den Vorgaben der Instanz.</source>
+        <target>These fields conflict with the site settings.</target>
+      </trans-unit>
+      <trans-unit id="protection.review" datatype="html">
+        <source>Prüfe die Instanzvorgaben im Editor und lade den Stand neu.</source>
+        <target>Check the site settings in the editor and reload.</target>
+      </trans-unit>
+      <trans-unit id="protection.inherit" datatype="html">
+        <source>Instanzstandard übernehmen</source>
+        <target>Use the site default</target>
+      </trans-unit>
+      <trans-unit id="protection.change" datatype="html">
+        <source>Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut frei.</source>
+        <target>Saving disables the book link. Enable it again afterwards.</target>
+      </trans-unit>
+      <trans-unit id="protection.same" datatype="html">
+        <source>Die Schutzart bleibt gleich. Speichere die neue Auswahl.</source>
+        <target>Access protection stays the same. Save your new selection.</target>
+      </trans-unit>
+      <trans-unit id="school.terms" datatype="html">
+        <source>Nutzungsbedingungen</source>
+        <target>Terms of use</target>
+      </trans-unit>
+      <trans-unit id="school.title" datatype="html">
+        <source>Quiz zum Schulbuch</source>
+        <target>Textbook quiz</target>
+      </trans-unit>
+      <trans-unit id="school.join" datatype="html">
+        <source>Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.</source>
+        <target>Enter the code from your teacher or scan the QR code in class.</target>
+      </trans-unit>
+      <trans-unit id="school.teacher" datatype="html">
+        <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
+        <target>Open the quiz link in your teaching materials to start a new class.</target>
+      </trans-unit>
+      <trans-unit id="school.test" datatype="html">
+        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+        <target>For regular classes, use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
+      </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
         <target>Download full export</target>

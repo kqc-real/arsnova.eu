@@ -1,3 +1,4 @@
+import { PublisherAppearance } from '../../core/publisher-appearance';
 import { DeviceCheckService } from '../../core/device-check.service';
 import { isClickTestServer, getInstanceName } from '../../core/instance-name';
 import {
@@ -51,9 +52,13 @@ import {
   styleUrls: ['./top-toolbar.component.scss'],
 })
 export class TopToolbarComponent {
+  readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
   readonly clickTestServer = isClickTestServer(this.instanceName);
-  readonly brandHomeAria = $localize`:@@topToolbar.brandHomeAria:${this.instanceName}:INTERPOLATION: Startseite`;
+  readonly brandHomeAria = computed(
+    () =>
+      $localize`:@@topToolbar.brandHomeAria:${this.appearance.name()}:INTERPOLATION: Startseite`,
+  );
   /** Ab diesem Breakpoint: volle Desktop-Steuerung; darunter nur Hamburger-Menü. */
   static readonly DESKTOP_CONTROLS_MEDIA_QUERY = '(min-width: 840px)';
 
@@ -118,6 +123,7 @@ export class TopToolbarComponent {
   @Input() scrolled = false;
 
   readonly home = input(false);
+  readonly classroom = input(false);
   protected readonly device = inject(DeviceCheckService);
   private readonly deviceCheckStarted = signal(false);
   protected readonly deviceStatus = computed<'limited' | 'participation' | 'unknown' | null>(() => {

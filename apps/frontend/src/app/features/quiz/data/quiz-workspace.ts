@@ -47,6 +47,8 @@ export interface QuizWorkspaceAdapter {
 
 export type QuizWorkspaceDraft = {
   editor: QuizDraftEditor;
+  policySummary?: string;
+  ruleNotice?: () => string;
   readOnly?: boolean;
   editorial?: boolean;
 } & (
@@ -184,6 +186,8 @@ export class QuizWorkspaceFacade {
   readonly dirty = this.modified.asReadonly();
   readonly previewEditing = signal(false);
   readonly status = this.state.asReadonly();
+  readonly policySummary = computed(() => this.current()?.policySummary);
+  readonly ruleNotice = computed(() => this.current()?.ruleNotice?.());
   readonly readOnly = computed(() => !!this.current()?.readOnly);
   readonly editorial = computed(() => this.current()?.editorial ?? !!this.adapter.editorial);
   readonly busy = computed(() => this.status() === 'saving' || this.status() === 'loading');

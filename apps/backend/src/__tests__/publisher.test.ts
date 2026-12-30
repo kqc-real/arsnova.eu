@@ -497,6 +497,41 @@ describe('Publisher', () => {
       editorialAccess: true,
     });
   });
+  it('zeigt für arsnova.click gegenüber Testrevision 2 nur die geänderte Ergebnisregel', async () => {
+    const request = JSON.parse(
+      readFileSync('../../docs/implementation/phase-0c/arsnova.click.preview.json', 'utf8'),
+    );
+    vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://arsnova.eu');
+    await expect(runPublisherOperation(request)).rejects.toThrow('Publisher domain mismatch');
+
+    vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://arsnova.click');
+    const previous: PublisherProfile = {
+      ...profile,
+      version: 2,
+      domain: 'arsnova.click',
+      branding: { name: 'Westermann (Test)', logoKey: 'westermann', primaryColor: '#2255aa' },
+      locales: ['de', 'en', 'fr', 'es', 'it'],
+      results: { retention: '24H', laterExport: true },
+    };
+    db.publisherProfile.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue({ version: previous.version, configuration: previous });
+    await expect(runPublisherOperation(request)).resolves.toEqual({
+      domain: previous.domain,
+      activeVersion: 2,
+      proposedVersion: 3,
+      disableEnabledLinks: false,
+      changes: [
+        {
+          field: 'results',
+          before: previous.results,
+          after: { retention: 'NONE', laterExport: false },
+        },
+      ],
+    });
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+  });
   it('prüft Ziel, unveränderliche Revision und aktive Daten auch für die Vorschau', async () => {
     for (const patch of [{ domain: 'b.example.test' }, { creation: 'LOCAL_AND_EDITORIAL' }]) {
       await expect(
@@ -837,6 +872,165 @@ describe('Publisher', () => {
         expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
       },
     );
+    describe('0c.1 · Wahl und Herkunft des Startschutzes', () => {
+      const rule = { default: 'PASSWORD', allowed: ['PASSWORD', 'OPEN'] };
+      const useRule = (startProtection = rule) =>
+        db.publisherProfile.findUnique.mockResolvedValue({
+          version: 1,
+          configuration: { ...profile, schemaVersion: 2, startProtection },
+        });
+      beforeEach(() => {
+        useRule();
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          linkEnabled: true,
+          launchOverride: null,
+        });
+      });
+      it('trennt eine ausdrückliche Passwortwahl von der geerbten Vorgabe ohne das Geheimnis zu ersetzen', async () => {
+        expect((await caller.listPublications(target)).startProtection).toEqual({
+          rule,
+          choice: null,
+          blocked: false,
+        });
+        await caller.updateLaunchPolicy({ ...protect, choice: 'PASSWORD' });
+        const data = db.publisherQuiz.update.mock.calls[0][0].data;
+        expect(data.launchOverride).toBe('PASSWORD');
+        expect(data).not.toHaveProperty('launchSecretHash');
+        expect(data).not.toHaveProperty('linkEnabled');
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          launchOverride: 'PASSWORD',
+          linkEnabled: true,
+        });
+        useRule({ ...rule, default: 'OPEN' });
+        expect(await caller.listPublications(target)).toMatchObject({
+          requiredMode: 'PASSWORD',
+          protectionReady: true,
+          startProtection: { choice: 'PASSWORD' },
+        });
+        expect(await caller.getLaunchInfo({ slug })).toMatchObject({ mode: 'PASSWORD' });
+        await caller.updateLaunchPolicy({ ...protect, choice: null });
+        expect(db.publisherQuiz.update.mock.calls[1][0].data).toMatchObject({
+          launchOverride: null,
+          launchAccessMode: 'NONE',
+          launchSecretHash: null,
+          linkEnabled: false,
+        });
+      });
+      it('behält Link und Passwort bei gleichbleibendem Schutz im festen Profil', async () => {
+        useRule({ default: 'PASSWORD', allowed: ['PASSWORD'] });
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          launchOverride: 'PASSWORD',
+          linkEnabled: true,
+        });
+        await caller.updateLaunchPolicy({ ...protect, choice: null });
+        const data = db.publisherQuiz.update.mock.calls[0][0].data;
+        expect(data.launchOverride).toBeNull();
+        expect(data).not.toHaveProperty('launchSecretHash');
+        expect(data).not.toHaveProperty('linkEnabled');
+      });
+      it('trennt Rechte und verlangt eine eigene Freigabe nach offenem Start', async () => {
+        const open = { ...protect, choice: 'OPEN' as const, protection: { mode: 'NONE' as const } };
+        db.publisherMembership.findFirst.mockResolvedValue({
+          ...membership,
+          role: 'EDITOR',
+          grants: ['MANAGE_LINK'],
+        });
+        await expect(caller.updateLaunchPolicy(open)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        db.publisherMembership.findFirst.mockResolvedValue({
+          ...membership,
+          role: 'EDITOR',
+          grants: ['CHANGE_PROTECTION'],
+        });
+        await expect(caller.setLinkEnabled(enable)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await caller.updateLaunchPolicy(open);
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).toMatchObject({
+          launchOverride: 'NONE',
+          launchAccessMode: 'NONE',
+          launchSecretHash: null,
+          linkEnabled: false,
+        });
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          launchAccessMode: 'NONE',
+          launchOverride: 'NONE',
+          launchSecretHash: null,
+          linkEnabled: true,
+        });
+        expect(await caller.getLaunchInfo({ slug })).toMatchObject({ mode: 'NONE' });
+        await expect(caller.updateLaunchPolicy({ ...protect, choice: null })).rejects.toMatchObject(
+          { code: 'CONFLICT' },
+        );
+        await caller.updateLaunchPolicy({
+          ...protect,
+          choice: null,
+          protection: { mode: 'PASSWORD', secret: randomUUID() },
+        });
+        expect(db.publisherQuiz.update.mock.calls[1][0].data).toMatchObject({
+          launchOverride: null,
+          launchAccessMode: 'PASSWORD',
+          launchSecretHash: expect.any(String),
+          linkEnabled: false,
+        });
+      });
+      it('weist gesperrte Modi und widersprüchliche Änderungen auch direkt ab', async () => {
+        for (const patch of [
+          { choice: 'TOKEN' as const },
+          { choice: 'OPEN' as const, protection: { mode: 'REVOKE' as const } },
+          {
+            choice: 'OPEN' as const,
+            protection: { mode: 'PASSWORD' as const, secret: randomUUID() },
+          },
+        ]) {
+          await expect(caller.updateLaunchPolicy({ ...protect, ...patch })).rejects.toMatchObject({
+            code: 'CONFLICT',
+          });
+        }
+        useRule({ allowed: ['PASSWORD'], default: 'PASSWORD' });
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          launchOverride: 'NONE',
+          launchAccessMode: 'NONE',
+          launchSecretHash: null,
+          linkEnabled: true,
+        });
+        expect(await caller.getLaunchInfo({ slug })).toBeNull();
+        await expect(caller.setLinkEnabled(enable)).rejects.toMatchObject({ code: 'CONFLICT' });
+        await expect(
+          caller.updateLaunchPolicy({ ...protect, choice: 'PASSWORD' }),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+        expect(db.publisherQuiz.update).not.toHaveBeenCalled();
+      });
+      it('sperrt unzulässige Fragetypen bei Anlage, Speichern und Veröffentlichung', async () => {
+        db.publisherProfile.findUnique.mockResolvedValue({
+          version: 1,
+          configuration: {
+            ...profile,
+            schemaVersion: 2,
+            startProtection: rule,
+            quizRules: { questionTypes: ['RATING'] },
+          },
+        });
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...row,
+          sourceQuizId: document.quiz.sourceQuizId,
+        });
+        await expect(caller.createQuiz({ workspaceId, document })).rejects.toThrow(
+          'quiz.questions',
+        );
+        await expect(caller.saveQuiz({ ...target, document, expectedRevision: 2 })).rejects.toThrow(
+          'quiz.questions',
+        );
+        await expect(caller.publishQuiz({ ...current, requestId })).rejects.toThrow(
+          'quiz.questions',
+        );
+        expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+        expect(db.publisherPublication.create).not.toHaveBeenCalled();
+      });
+    });
+
     it('T76 kann einen offenen Link ohne Geheimnis nicht über Widerruf sperren', async () => {
       db.publisherMembership.findFirst.mockResolvedValue({
         ...membership,

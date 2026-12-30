@@ -1,4 +1,12 @@
 <section class="l-page l-section library">
+  @if (appearance.design()) {
+    <div class="brand" style="--publisher-accent: var(--mat-sys-primary)">
+      @if (appearance.logo(); as logo) {
+        <img [src]="logo" alt="" width="44" height="44" />
+      }
+      <strong>{{ appearance.name() }}</strong>
+    </div>
+  }
   <h1 i18n="@@book.link">Buchlink</h1>
   <p #notice role="status" aria-live="polite" tabindex="-1">
     @if (busy()) {

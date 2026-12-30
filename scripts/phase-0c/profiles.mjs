@@ -1,0 +1,254 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { checkProfileUI } from '../../apps/frontend/scripts/publisher-profiles-smoke.mjs';
+import { PublisherProfileV2Schema } from '@arsnova/shared-types';
+import { withPublishers } from '../phase-0b/publishers.mjs';
+import { classroom, publishClassroom, request, all } from '../phase-0b/classroom.mjs';
+
+function activate(instance, profile, count) {
+  const preview = instance.operate({ operation: 'preview', profile });
+  assert.equal(preview.affectedEnabledLinks, count);
+  assert.equal(preview.disableEnabledLinks, count > 0);
+  instance.operate({
+    operation: 'activate',
+    profile,
+    expectedActiveVersion: preview.activeVersion,
+  });
+}
+function profileFor(name) {
+  const file = new URL('../../deploy/production/profiles/' + name + '.json', import.meta.url);
+  const desired = PublisherProfileV2Schema.parse(JSON.parse(readFileSync(file, 'utf8')));
+  assert.equal(desired.domain, name);
+  return desired;
+}
+
+async function protection(instance, lesson) {
+  const [first, second] = instance.apps;
+  const { admin, draft, target, slug, secret } = lesson;
+  const token = (await first.api().login.mutate(lesson.login)).token;
+  const other = first.api(token);
+  const sibling = await other.createQuiz.mutate({
+    workspaceId: target.workspaceId,
+    document: draft.document,
+  });
+  const quiz = { ...target, quizId: sibling.quizId };
+  await other.publishQuiz.mutate({
+    ...quiz,
+    expectedRevision: sibling.revision,
+    expectedPublishedVersionId: null,
+    requestId: randomUUID(),
+  });
+  const state = () => admin.listPublications.query(quiz);
+  const policy = async () => {
+    const row = await state();
+    return {
+      ...quiz,
+      expectedProfileVersion: row.profileVersion,
+      expectedPolicyRevision: row.policyRevision,
+    };
+  };
+  const siblingSecret = randomUUID();
+  await other.updateLaunchPolicy.mutate({
+    ...(await policy()),
+    choice: 'PASSWORD',
+    protection: { mode: 'PASSWORD', secret: siblingSecret },
+    adjustments: all,
+  });
+  const enable = async () =>
+    other.setLinkEnabled.mutate({
+      ...(await policy()),
+      enabled: true,
+      expectedPublishedVersionId: (await state()).publishedVersionId,
+    });
+  await enable();
+  const address = (await state()).address;
+  const otherSlug = new URL(address).pathname.split('/').at(-1);
+  const preview = (access = siblingSecret) =>
+    second.api().previewLaunch.mutate({ slug: otherSlug, secret: access });
+  const rejected = (op, code) => assert.rejects(op, (err) => err.data?.code === code);
+  async function check(enabled, mode) {
+    for (const app of instance.apps) {
+      const api = app.api(token);
+      const a = await api.listPublications.query(target);
+      const b = await api.listPublications.query(quiz);
+      assert.equal(a.startProtection.choice, null);
+      assert.equal(a.requiredMode, mode);
+      assert.equal(a.linkEnabled, enabled);
+      assert.equal(b.startProtection.choice, 'PASSWORD');
+      assert.equal(b.address, address);
+      assert.equal(b.linkEnabled, true);
+      assert.equal(
+        (await app.api().getLaunchInfo.query({ slug }))?.mode,
+        enabled ? mode : undefined,
+      );
+      assert.equal((await app.api().getLaunchInfo.query({ slug: otherSlug })).mode, 'PASSWORD');
+      await rejected(app.api().previewLaunch.mutate({ slug: otherSlug }), 'UNAUTHORIZED');
+      assert.equal(
+        (await app.api().previewLaunch.mutate({ slug: otherSlug, secret: siblingSecret })).name,
+        'Farben',
+      );
+    }
+  }
+  await check(true, 'PASSWORD');
+  const before = await lesson.preview();
+  const room = await lesson.start(request(await lesson.preview()));
+  lesson.room = room;
+  const binding = lesson.binding(room);
+  const open = {
+    ...instance.profile,
+    version: instance.profile.version + 1,
+    startProtection: { ...instance.profile.startProtection, default: 'OPEN' },
+  };
+  activate(instance, open, 1);
+  await check(false, 'NONE');
+  await rejected(lesson.start(request(before), second), 'CONFLICT');
+  await lesson.enable();
+  await check(true, 'NONE');
+  const [openRoom, protectedRoom] = await Promise.all([
+    lesson.start(request(await second.api().previewLaunch.mutate({ slug }))),
+    lesson.start(request(await preview()), second),
+  ]);
+  assert.notEqual(openRoom.quizRunId, protectedRoom.quizRunId);
+  activate(instance, instance.profile, 1);
+  await check(false, 'PASSWORD');
+  await rejected(lesson.enable(), 'CONFLICT');
+  assert.equal((await lesson.state()).protectionReady, false);
+  await lesson.configure({ mode: 'PASSWORD', secret: randomUUID() });
+  await lesson.enable();
+  await rejected(lesson.preview(secret, second), 'UNAUTHORIZED');
+  await check(true, 'PASSWORD');
+  const stale = await preview();
+  const access = randomUUID();
+  await other.updateLaunchPolicy.mutate({
+    ...(await policy()),
+    choice: 'TOKEN',
+    protection: { mode: 'TOKEN', secret: access },
+    adjustments: all,
+  });
+  assert.equal((await state()).linkEnabled, false);
+  await enable();
+  await rejected(lesson.start(request(stale), second), 'CONFLICT');
+  await rejected(preview(), 'UNAUTHORIZED');
+  await preview(access);
+  const fixed = {
+    ...instance.profile,
+    version: open.version + 1,
+    startProtection: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+  };
+  let currentToken = access;
+  for (const deactivate of [false, true]) {
+    if (deactivate) {
+      instance.operate({
+        operation: 'deactivate',
+        expectedActiveVersion: instance.profile.version,
+      });
+    }
+    activate(instance, fixed, deactivate ? 0 : 1);
+    assert.equal((await state()).startProtection.blocked, true);
+    assert.equal((await lesson.state()).linkEnabled, !deactivate);
+    await rejected(enable(), 'CONFLICT');
+    activate(instance, instance.profile, 0);
+    assert.equal((await state()).protectionReady, false);
+    await rejected(enable(), 'CONFLICT');
+    const replacement = randomUUID();
+    await other.updateLaunchPolicy.mutate({
+      ...(await policy()),
+      protection: { mode: 'TOKEN', secret: replacement },
+      adjustments: all,
+    });
+    await enable();
+    await rejected(preview(currentToken), 'UNAUTHORIZED');
+    await preview(replacement);
+    currentToken = replacement;
+  }
+  await lesson.configure({ mode: 'PASSWORD', secret: randomUUID() });
+  await lesson.enable();
+  const confirmed = await preview(currentToken);
+  await other.updateLaunchPolicy.mutate({
+    ...(await policy()),
+    protection: { mode: 'REVOKE' },
+    adjustments: all,
+  });
+  await rejected(lesson.start(request(confirmed), second), 'CONFLICT');
+  await rejected(enable(), 'CONFLICT');
+  assert.equal((await lesson.state()).address, lesson.address);
+  assert.deepEqual(lesson.binding(room), binding);
+  console.log(
+    'OK · Vererbung, Wahl, Wechsel mit und ohne Deaktivierung, Rücknahme, paralleler Start, Widerruf, laufende Klasse',
+  );
+}
+
+async function channelAccess(instance) {
+  const [one, two] = instance.apps;
+  const gate = (await classroom(one).instance.unlockCreates.mutate({ secret: instance.gate }))
+    .token;
+  const create = (app, input) => classroom(app, null, null, gate).session.create.mutate(input);
+  const denied = (operation) =>
+    assert.rejects(operation, (error) => error.data?.code === 'FORBIDDEN');
+  const original = instance.profile;
+  const set = async (version, qa, quickFeedback) => {
+    const channels = { qa, quickFeedback };
+    activate(
+      instance,
+      {
+        ...original,
+        version: original.version + version,
+        features: { ...original.features, ...channels },
+      },
+      0,
+    );
+    for (const app of instance.apps) {
+      assert.deepEqual((await app.api().presentation.query()).liveChannels, channels);
+    }
+  };
+
+  await set(4, true, false);
+  await denied(create(two, { quickFeedbackEnabled: true }));
+  await denied(create(one, { qaEnabled: true, quickFeedbackEnabled: true }));
+  const qa = await create(one, { qaEnabled: true });
+  const host = classroom(two, qa.hostToken).session;
+  const room = { code: qa.code };
+  await denied(host.enableQuickFeedbackChannel.mutate(room));
+  await set(5, false, true);
+  await denied(create(one, { qaEnabled: true }));
+  await denied(create(two, { type: 'Q_AND_A' }));
+  const feedback = await create(two, { quickFeedbackEnabled: true });
+  assert.equal(feedback.status, 'LOBBY');
+  assert.equal((await host.enableQuickFeedbackChannel.mutate(room)).quickFeedback.open, true);
+  await set(6, false, false);
+  await denied(create(one, { quickFeedbackEnabled: true }));
+  await denied(create(two, { qaEnabled: true }));
+  // Nach dem Profilwechsel sind die vorhandenen Kanäle noch schließbar.
+  assert.equal((await host.closeQuickFeedbackChannel.mutate(room)).quickFeedback.open, false);
+  await denied(host.reopenQuickFeedbackChannel.mutate(room));
+  await denied(
+    classroom(one, qa.hostToken).quickFeedback.create.mutate({
+      sessionCode: qa.code,
+      type: 'MOOD',
+    }),
+  );
+  assert.equal((await host.closeQaChannel.mutate(room)).qa.open, false);
+  await denied(host.reopenQaChannel.mutate(room));
+  await set(7, true, true);
+  assert.equal((await host.reopenQaChannel.mutate(room)).qa.open, true);
+  assert.equal((await host.reopenQuickFeedbackChannel.mutate(room)).quickFeedback.open, true);
+  activate(instance, original, 0);
+  console.log('OK · Kanalwahl, Instanzcode, Direktstart, Erweiterung, Wiederöffnen und Rücknahme');
+}
+
+await withPublishers(
+  async (click, eu) => {
+    click.checkSchema();
+    eu.checkSchema();
+    const lesson = await publishClassroom(click);
+    const free = await publishClassroom(eu);
+    assert.equal((await free.state()).requiredMode, 'NONE');
+    free.room = await free.start(request(await free.preview()));
+    await protection(click, lesson);
+    await channelAccess(click);
+    assert.equal((await free.state()).linkEnabled, true);
+    await checkProfileUI(click, eu, lesson, free);
+  },
+  { runs: true, profiles: { a: profileFor('arsnova.click'), b: profileFor('arsnova.eu') } },
+);

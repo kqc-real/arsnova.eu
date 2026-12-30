@@ -22,7 +22,11 @@ npm run setup:dev
 npm run dev
 ```
 
-Für den Einstieg ist Node 24.18.0 LTS aus `.nvmrc` der Standardweg; Node 22.22.3+ bleibt als CI-geprüfter Kompatibilitätspfad unterstützt. Windows-Nutzer:innen verwenden bitte WSL2/Ubuntu wie im Onboarding beschrieben. Die optionale lokale Text-KI (Qwen3-4B in Docker) ist in [docs/onboarding.md](docs/onboarding.md#optional-lokale-text-ki-qwen3-4b) beschrieben; `npm run dev` funktioniert ohne sie.
+Für die [Installation auf einem neuen Rechner](docs/SETUP.md) empfiehlt das Projekt Node 24.18.0 aus `.nvmrc`. Die zulässigen Versionen stehen in [package.json](package.json). Unter Windows verwende WSL2 mit Ubuntu. Die [lokale Text-KI](docs/onboarding.md#optional-lokale-text-ki-qwen3-4b) ist optional.
+
+### Redaktionsbackend im isolierten Setup
+
+Nach `npm ci` mit laufendem Docker `npm run setup:profiles` ausführen. Das [Redaktionsbackend](docs/SETUP.md#redaktionsbackend) läuft im vorhandenen App-Server. Der Test richtet für beide Profile getrennte Datenbanken, Arbeitsbereiche und Zugangsdaten ein. Er prüft die Anmeldung sowie Veröffentlichung, Schutzwahl, Linkfreigabe und Unterrichtsstart. Der reguläre Entwicklungsserver braucht dafür keine Änderungen. Hinweise zu den [Werkzeugen](docs/SETUP.md#entwicklungswerkzeuge) und [Prüfergebnissen](docs/TESTING.md#instanzprofile-v2) stehen im Setup und in der Testanleitung.
 
 ---
 

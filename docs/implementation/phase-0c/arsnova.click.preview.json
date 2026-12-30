@@ -1,0 +1,19 @@
+{
+  "operation": "preview",
+  "profile": {
+    "schemaVersion": 1,
+    "version": 3,
+    "domain": "arsnova.click",
+    "branding": { "name": "Westermann (Test)", "logoKey": "westermann", "primaryColor": "#2255aa" },
+    "locales": ["de", "en", "fr", "es", "it"],
+    "creation": "EDITORIAL",
+    "modes": ["LIVE"],
+    "startProtection": "PASSWORD",
+    "reveal": "HOST",
+    "features": { "editorialAccess": true, "peerInstruction": true },
+    "results": { "retention": "NONE", "laterExport": false },
+    "resumeAfterClose": { "teacher": false, "participant": false },
+    "templateExport": "ACCOUNT",
+    "integrations": {}
+  }
+}

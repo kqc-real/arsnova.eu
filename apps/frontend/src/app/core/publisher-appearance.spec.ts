@@ -1,0 +1,105 @@
+import { ThemePresetService } from './theme-preset.service';
+import { TestBed } from '@angular/core/testing';
+import { expect, it } from 'vitest';
+import { PublisherAppearance } from './publisher-appearance';
+
+it('0c.1 · wechselt Schulbuchmarke, Symbol und Preset unabhängig voneinander', () => {
+  const appearance = TestBed.inject(PublisherAppearance);
+  const root = document.documentElement;
+  const preset = root.classList.contains('preset-playful');
+  const profile = {
+    version: 4,
+    appearance: 'SCHOOLBOOK',
+    locales: ['de'],
+    creation: 'EDITORIAL',
+    editorialAccess: true,
+    branding: { name: 'Beispiel', logoKey: 'schoolbook', primaryColor: '#00645f' },
+  } as const;
+  const icon = () => document.querySelectorAll('link[rel=icon][href$="schoolbook.svg"]');
+  try {
+    for (let i = 0; i < 2; i++) appearance.apply({ ...profile, locales: ['de'] });
+    expect(appearance.schoolbook()).toBe(true);
+    expect(root.classList.contains('schoolbook')).toBe(true);
+    expect(icon()).toHaveLength(1);
+    const de = {
+      operator: 'Team',
+      support: 'Schulservice',
+      legal: 'https://example.test/legal',
+      privacy: 'https://example.test/privacy',
+      terms: 'https://example.test/terms',
+    };
+    appearance.apply({ ...profile, locales: ['de'], operatorTexts: { de } });
+    expect(appearance.operator()).toEqual(de);
+    appearance.apply({ ...profile, locales: ['de'], appearance: 'STANDARD' });
+    expect(appearance.operator()).toBeUndefined();
+    expect(root.classList.contains('schoolbook')).toBe(false);
+    expect(root.classList.contains('preset-playful')).toBe(preset);
+    expect(icon()).toHaveLength(0);
+  } finally {
+    appearance.apply(null);
+  }
+});
+
+it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen Presets aus', () => {
+  const appearance = TestBed.inject(PublisherAppearance);
+  const theme = TestBed.inject(ThemePresetService);
+  const preset = theme.preset();
+  const previous = theme.theme();
+  const before = document.querySelector('link[rel=manifest]')?.getAttribute('href');
+  try {
+    theme.setTheme('light');
+    appearance.apply({
+      version: 5,
+      locales: ['de'],
+      creation: 'EDITORIAL',
+      editorialAccess: true,
+      branding: {
+        name: 'Schule',
+        logoKey: 'demo',
+        primaryColor: '#006a65',
+        logoPath: '/publisher-assets/buch-192.png',
+        design: {
+          logoDarkPath: '/publisher-assets/buch-nacht.png',
+          whiteLabel: true,
+          typography: {
+            heading: { family: 'HUMANIST', weight: 700, scale: 1.08 },
+            body: { family: 'SANS', weight: 400, scale: 1 },
+          },
+          pwa: {
+            name: 'Schulquiz',
+            shortName: 'Quiz',
+            icon192: '/publisher-assets/buch-192.png',
+            icon512: '/publisher-assets/buch-512.png',
+            themeColor: '#006a65',
+            backgroundColor: '#ffffff',
+          },
+          texts: { de: { title: 'Mitmachen', subtitle: 'Code eingeben' } },
+          navigation: {
+            channels: ['CLASSROOM'],
+            announcements: false,
+            feedback: false,
+            productInfo: false,
+          },
+        },
+      },
+    });
+    expect(appearance.logo()).toBe('/publisher-assets/buch-192.png');
+    expect(appearance.texts()?.title).toBe('Mitmachen');
+    expect(appearance.channelVisible('QUICK')).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-title-large-font')).toContain(
+      'Trebuchet MS',
+    );
+    expect(document.querySelector('link[rel=manifest]')?.getAttribute('href')).toContain(
+      '/publisher-assets/',
+    );
+    theme.setTheme('dark');
+    expect(appearance.logo()).toBe('/publisher-assets/buch-nacht.png');
+    expect(theme.preset()).toBe(preset);
+  } finally {
+    appearance.apply(null);
+    theme.setTheme(previous);
+  }
+  expect(appearance.channelVisible('QUICK')).toBe(true);
+  expect(document.documentElement.style.getPropertyValue('--mat-sys-title-large-font')).toBe('');
+  expect(document.querySelector('link[rel=manifest]')?.getAttribute('href')).toBe(before);
+});

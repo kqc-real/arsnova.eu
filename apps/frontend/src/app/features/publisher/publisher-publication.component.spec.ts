@@ -89,6 +89,110 @@ describe('0b.4 · Veröffentlichung', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+  it('0c.1 · kennzeichnet den Standard, trennt eine gleiche Wahl und bestätigt den Wechsel', async () => {
+    const status = {
+      rule: { default: 'PASSWORD', allowed: ['PASSWORD', 'OPEN', 'TOKEN'] },
+      choice: null,
+      blocked: false,
+    };
+    const current = { ...enabled, startProtection: status };
+    api.listPublications.query.mockResolvedValue(current);
+    const { component, root, fixture } = await setup('CHANGE_PROTECTION');
+    expect(root.querySelector('.protection-summary')?.textContent).toContain('Instanzstandard');
+    expect(root.querySelector('.toggle')).toBeNull();
+    const radio = (index: number) =>
+      root.querySelectorAll<HTMLInputElement>('input[type=radio]')[index]!;
+    expect(radio(0).checked).toBe(true);
+    radio(1).click();
+    fixture.detectChanges();
+    const input = root.querySelector<HTMLInputElement>('input[type=password]')!;
+    await component.saveRules(component.data()!, current.adjustments, input);
+    fixture.detectChanges();
+    expect(api.updateLaunchPolicy.mutate.mock.calls[0][0]).toMatchObject({ choice: 'PASSWORD' });
+    expect(api.updateLaunchPolicy.mutate.mock.calls[0][0].protection).toBeUndefined();
+    const nextSecret = root.querySelector<HTMLInputElement>('input[type=password]')!;
+    nextSecret.value = 'unused-value';
+    radio(2).click();
+    fixture.detectChanges();
+    expect(nextSecret.value).toBe('');
+    expect(nextSecret.closest('[hidden]')).toBeTruthy();
+    expect(root.textContent).toContain('erneut frei');
+    api.listPublications.query.mockResolvedValue({
+      ...current,
+      linkEnabled: false,
+      requiredMode: 'NONE',
+      startProtection: { ...status, choice: 'OPEN' },
+    });
+    await component.saveRules(component.data()!, current.adjustments, nextSecret);
+    fixture.detectChanges();
+    expect(api.updateLaunchPolicy.mutate.mock.calls[1][0]).toMatchObject({
+      choice: 'OPEN',
+      protection: { mode: 'NONE' },
+    });
+    expectHidden(root, component);
+    expect(root.querySelector('.protection-summary')?.textContent).toContain(
+      'Für dieses Quiz gewählt',
+    );
+    radio(0).click();
+    fixture.detectChanges();
+    const password = root.querySelector<HTMLInputElement>('input[type=password]')!;
+    component.saveRules(component.data()!, current.adjustments, password);
+    fixture.detectChanges();
+    expect(password.getAttribute('aria-invalid')).toBe('true');
+    expect(api.updateLaunchPolicy.mutate).toHaveBeenCalledTimes(2);
+    password.value = 'password-for-test';
+    await component.saveRules(component.data()!, current.adjustments, password);
+    expect(api.updateLaunchPolicy.mutate.mock.calls[2][0]).toMatchObject({
+      choice: null,
+      protection: { mode: 'PASSWORD' },
+    });
+  });
+  it('0c.1 · übernimmt im festen Profil den Standard und behält den freigegebenen Passwortlink', async () => {
+    const status = {
+      rule: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+      choice: 'PASSWORD',
+      blocked: false,
+    };
+    api.listPublications.query
+      .mockResolvedValueOnce({ ...enabled, startProtection: status })
+      .mockResolvedValue({ ...enabled, startProtection: { ...status, choice: null } });
+    const { fixture, component, root } = await setup('CHANGE_PROTECTION');
+    const radios = root.querySelectorAll<HTMLInputElement>('input[type=radio]');
+    expect(radios).toHaveLength(2);
+    expect(radios[1].checked).toBe(true);
+    expect(root.textContent).toContain('Instanzstandard übernehmen');
+    radios[0].click();
+    fixture.detectChanges();
+    expect(component.changedMode()).toBe(false);
+    expect(root.textContent).toContain('Die Schutzart bleibt gleich');
+    await component.saveRules(
+      component.data()!,
+      enabled.adjustments,
+      root.querySelector<HTMLInputElement>('input[type=password]')!,
+    );
+    fixture.detectChanges();
+    const [request] = api.updateLaunchPolicy.mutate.mock.calls[0];
+    expect(request.choice).toBeNull();
+    expect(request.protection).toBeUndefined();
+    expect(api.setLinkEnabled.mutate).not.toHaveBeenCalled();
+    expect(component.releasedAddress()).toBe(address);
+    expect(root.querySelector('input[type=radio]')).toBeNull();
+    expect(root.textContent).toContain('Von der Instanz festgelegt');
+  });
+  it('0c.1 · Linkrecht allein zeigt die Vorgabe ohne Schutzwahl', async () => {
+    api.listPublications.query.mockResolvedValue({
+      ...ready,
+      startProtection: {
+        rule: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+        choice: null,
+        blocked: false,
+      },
+    });
+    const { root } = await setup('MANAGE_LINK');
+    expect(root.textContent).toContain('Von der Instanz festgelegt');
+    expect(root.querySelector('form')).toBeNull();
+    expect(root.querySelector('.toggle')).toBeTruthy();
+  });
   it('T93 gibt vor Veröffentlichung keine Adresse aus und trennt das Publizieren vom Aktivieren', async () => {
     const { component, root, fixture } = await setup('PUBLISH');
     expect(root.querySelector('.publish')).toBeTruthy();

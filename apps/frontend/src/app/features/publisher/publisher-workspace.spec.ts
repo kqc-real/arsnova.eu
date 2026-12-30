@@ -418,6 +418,41 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(session.scope()).toBeNull();
   });
 
+  it('0c.1 · verwendet Vorgaben nur beim Erstellen und sperrt Konflikte vor dem Schreiben', async () => {
+    child.snapshot.data.create = true;
+    api.whoami.query.mockResolvedValue({
+      ...identity(),
+      protectionRule: { default: 'PASSWORD', allowed: ['PASSWORD', 'OPEN'] },
+      quizRules: {
+        switches: {
+          showLeaderboard: { state: 'DEFAULT', value: false },
+          enableSoundEffects: { state: 'BLOCKED' },
+          allowCustomNicknames: { state: 'REQUIRED', value: true },
+        },
+      },
+    });
+    await session.connect(a);
+    await workspace.open(id);
+    expect(workspace.policySummary()).toContain('Instanzstandard');
+    expect(workspace.quiz()?.settings).toMatchObject({
+      showLeaderboard: false,
+      enableSoundEffects: false,
+      allowCustomNicknames: true,
+    });
+    workspace.change(id, (editor) =>
+      editor.addQuestion(id, { type: 'FREETEXT', text: 'Titel?', difficulty: 'EASY', answers: [] }),
+    );
+    workspace.change(id, (editor) =>
+      editor.updateQuizSettings(id, { enableSoundEffects: true, showLeaderboard: true }),
+    );
+    expect(workspace.ruleNotice()).toContain('quiz.enableSoundEffects');
+    expect(workspace.ruleNotice()).not.toContain('quiz.showLeaderboard');
+    expect(await workspace.save()).toBe(false);
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    workspace.change(id, (editor) => editor.updateQuizSettings(id, { enableSoundEffects: false }));
+    expect(workspace.ruleNotice()).toBe('');
+  });
+
   it('T115 erzeugt erst mit einer Frage eine Kopie und wiederholt bei Antwortverlust nicht', async () => {
     child.snapshot.data.create = true;
     await workspace.open(id);

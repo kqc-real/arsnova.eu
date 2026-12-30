@@ -914,6 +914,23 @@ describe('quickFeedback.vote und Session-Status', () => {
     });
   });
 
+  it('verweigert auch einem Host den direkten Rundenstart im geschlossenen Kanal', async () => {
+    prismaMock.session.findUnique.mockResolvedValue({
+      id: SESSION_ID,
+      status: 'ACTIVE',
+      quickFeedbackEnabled: true,
+      quickFeedbackOpen: false,
+      endedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      _count: { participants: 0 },
+    });
+    await expect(hostCaller.create({ sessionCode: 'ABC123', type: 'MOOD' })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'Der Blitzlicht-Kanal ist aktuell geschlossen.',
+    });
+    expect(redisMock.eval).not.toHaveBeenCalled();
+  });
+
   it('lehnt ab, wenn der Blitzlicht-Kanal für Teilnehmende geschlossen ist', async () => {
     redisMock.get.mockResolvedValue(
       JSON.stringify({

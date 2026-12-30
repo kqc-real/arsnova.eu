@@ -74,9 +74,9 @@ export function createLocalizedFrontendRouter(distBrowser) {
 
 const app = express();
 
-app.use('/trpc', express.raw({ type: '*/*' }), async (req, res) => {
+app.use(['/trpc', '/publisher-assets'], express.raw({ type: '*/*' }), async (req, res) => {
   const pathAndQuery = req.url?.startsWith('/') ? req.url : `/${req.url ?? ''}`;
-  const target = `${BACKEND_URL}/trpc${pathAndQuery}`;
+  const target = `${BACKEND_URL}${req.baseUrl}${pathAndQuery}`;
   try {
     const opts = {
       method: req.method,
@@ -85,6 +85,7 @@ app.use('/trpc', express.raw({ type: '*/*' }), async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.body?.length) opts.body = req.body;
     const backendRes = await fetch(target, opts);
     const headers = Object.fromEntries(backendRes.headers.entries());
+    if (headers['content-encoding']) delete headers['content-length'];
     delete headers['content-encoding'];
     delete headers['transfer-encoding'];
     res.status(backendRes.status).set(headers);

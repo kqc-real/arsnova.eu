@@ -38,6 +38,10 @@ export async function publisherIdentity(ctx: PublisherContext): Promise<Publishe
     displayName: ctx.account.displayName,
     publisher: ctx.profile.branding.name,
     profileVersion: ctx.profile.version,
+    ...(ctx.profile.schemaVersion === 2 && {
+      protectionRule: ctx.profile.startProtection,
+      quizRules: ctx.profile.quizRules,
+    }),
     expiresAt: ctx.expiresAt,
     workspaces: memberships.map((row) => ({
       workspaceId: row.workspaceId,

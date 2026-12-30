@@ -42,8 +42,10 @@ vi.mock('../routers/session', () => ({
   chargeRoomCreation: controls.charge,
   createRoom: controls.room,
 }));
-vi.mock('../lib/publisherProfile', () => ({
+vi.mock('../lib/publisherProfile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/publisherProfile')>()),
   activePublisherProfile: async () => ({
+    schemaVersion: 1,
     version: 1,
     startProtection: 'OPEN',
     creation: 'EDITORIAL',

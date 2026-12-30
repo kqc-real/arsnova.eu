@@ -1,4 +1,7 @@
+import { PublisherDesignSchema } from './publisher-branding';
+export * from './publisher-branding';
 import { z } from 'zod';
+import { QuestionTypeEnum } from './question-type';
 import { APP_LOCALES } from './app-locale';
 
 const label = z.string().trim().min(1).max(100);
@@ -13,7 +16,41 @@ const importFields = z
 
 // Profilrevision und Schemaformat sind unabhängig. V1 beschreibt die beiden
 // synchronen Referenzfälle. Weitere Varianten erst mit ihrer Umsetzung zulassen.
-export const PublisherProfileSchema = z.strictObject({
+export const PublisherProtectionSchema = z.enum(['OPEN', 'PASSWORD', 'TOKEN']);
+export type PublisherProtection = z.infer<typeof PublisherProtectionSchema>;
+export const PublisherProtectionRuleSchema = z
+  .strictObject({
+    allowed: z.array(PublisherProtectionSchema).min(1).max(3).refine(unique),
+    default: PublisherProtectionSchema,
+  })
+  .refine((rule) => rule.allowed.includes(rule.default), { path: ['default'] });
+export type PublisherProtectionRule = z.infer<typeof PublisherProtectionRuleSchema>;
+
+const switchRule = z.discriminatedUnion('state', [
+  z.strictObject({ state: z.literal('BLOCKED') }),
+  z.strictObject({ state: z.literal('DEFAULT'), value: z.boolean() }),
+  z.strictObject({ state: z.literal('REQUIRED'), value: z.boolean() }),
+]);
+export const PublisherQuizRulesSchema = z.strictObject({
+  questionTypes: z.array(QuestionTypeEnum).nonempty().refine(unique).optional(),
+  switches: z
+    .strictObject({
+      showLeaderboard: switchRule.optional(),
+      allowCustomNicknames: switchRule.optional(),
+      enableSoundEffects: switchRule.optional(),
+      enableRewardEffects: switchRule.optional(),
+      enableMotivationMessages: switchRule.optional(),
+      enableEmojiReactions: switchRule.optional(),
+      anonymousMode: switchRule.optional(),
+      teamMode: switchRule.optional(),
+    })
+    .optional(),
+  backgroundMusic: z.literal('BLOCKED').optional(),
+  bonusTokenCount: z.literal('BLOCKED').optional(),
+});
+export type PublisherQuizRules = z.infer<typeof PublisherQuizRulesSchema>;
+
+export const PublisherProfileV1Schema = z.strictObject({
   schemaVersion: z.literal(1),
   version: z.int().positive(),
   domain: z.hostname().toLowerCase(),
@@ -30,7 +67,7 @@ export const PublisherProfileSchema = z.strictObject({
   locales: z.array(z.enum(APP_LOCALES)).nonempty().refine(unique),
   creation: z.enum(['EDITORIAL', 'LOCAL_AND_EDITORIAL']),
   modes: z.tuple([z.literal('LIVE')]),
-  startProtection: z.enum(['OPEN', 'PASSWORD', 'TOKEN']),
+  startProtection: PublisherProtectionSchema,
   reveal: z.literal('HOST'),
   features: z.strictObject({ editorialAccess: z.boolean(), peerInstruction: z.boolean() }),
   results: z.discriminatedUnion('retention', [
@@ -41,27 +78,126 @@ export const PublisherProfileSchema = z.strictObject({
   templateExport: z.enum(['ACCOUNT', 'WORKSPACE']),
   integrations: z.strictObject({ importFields: importFields.optional() }),
 });
+const operatorTexts = z.partialRecord(
+  z.enum(APP_LOCALES),
+  z.strictObject({
+    operator: z.string().trim().min(1).max(200),
+    support: z.string().trim().min(1).max(250),
+    legal: z.url({ protocol: /^https$/ }),
+    privacy: z.url({ protocol: /^https$/ }),
+    terms: z.url({ protocol: /^https$/ }),
+  }),
+);
+// Die Betreiberfreigabe gilt auch im Raum, unabhängig von der Menüauswahl.
+const liveChannels = z.strictObject({ qa: z.boolean(), quickFeedback: z.boolean() });
+export type PublisherLiveChannels = z.infer<typeof liveChannels>;
+export const PublisherProfileV2Schema = PublisherProfileV1Schema.extend({
+  schemaVersion: z.literal(2),
+  branding: PublisherProfileV1Schema.shape.branding.extend({
+    design: PublisherDesignSchema.optional(),
+  }),
+  features: PublisherProfileV1Schema.shape.features.extend(liveChannels.partial().shape),
+  startProtection: PublisherProtectionRuleSchema,
+  quizRules: PublisherQuizRulesSchema.optional(),
+  operatorTexts: operatorTexts.optional(),
+  appearance: z.enum(['STANDARD', 'SCHOOLBOOK']).optional(),
+})
+  .refine(
+    (p) =>
+      !p.branding.design?.texts || p.locales.every((locale) => p.branding.design?.texts?.[locale]),
+    { path: ['branding', 'design', 'texts'] },
+  )
+  .refine(
+    (p) => {
+      const design = p.branding.design;
+      if (!design?.texts || !Object.values(design.texts).some((t) => t?.learner)) return true;
+      return (
+        p.creation === 'EDITORIAL' &&
+        design.navigation?.channels.includes('CLASSROOM') === true &&
+        p.locales.every((locale) => design.texts?.[locale]?.learner) &&
+        (!Object.values(design.texts).some((t) => t?.learner?.live) ||
+          p.locales.every((locale) => design.texts?.[locale]?.learner?.live))
+      );
+    },
+    { path: ['branding', 'design', 'texts'] },
+  )
+  .refine(
+    (p) => {
+      const menu = p.branding.design?.navigation;
+      return (
+        !menu ||
+        menu.channels.some(
+          (id) =>
+            id === 'CLASSROOM' ||
+            (id === 'EVENT' ? p.features.qa : p.features.quickFeedback) !== false,
+        )
+      );
+    },
+    { path: ['branding', 'design', 'navigation', 'channels'] },
+  )
+  .refine((p) => !p.branding.design?.logoDarkPath || !!p.branding.logoPath, {
+    path: ['branding', 'logoPath'],
+  })
+  .refine(
+    (p) =>
+      !p.branding.design?.colors ||
+      p.branding.primaryColor.toLowerCase() ===
+        p.branding.design.colors.light.primary.toLowerCase(),
+    { path: ['branding', 'primaryColor'] },
+  )
+  .refine((p) => !p.operatorTexts || p.locales.every((locale) => p.operatorTexts?.[locale]), {
+    path: ['operatorTexts'],
+  });
+export const PublisherProfileSchema = z.discriminatedUnion('schemaVersion', [
+  PublisherProfileV1Schema,
+  PublisherProfileV2Schema,
+]);
 export type PublisherProfile = z.infer<typeof PublisherProfileSchema>;
+
+export function publisherLiveChannels(profile: PublisherProfile | null): PublisherLiveChannels {
+  const features = profile?.schemaVersion === 2 ? profile.features : undefined;
+  return { qa: features?.qa ?? true, quickFeedback: features?.quickFeedback ?? true };
+}
+
+export function publisherProtectionRule(profile: PublisherProfile): PublisherProtectionRule {
+  return profile.schemaVersion === 1
+    ? { allowed: [profile.startProtection], default: profile.startProtection }
+    : profile.startProtection;
+}
+export function publisherLaunchMode(value: PublisherProtection) {
+  return value === 'OPEN' ? ('NONE' as const) : value;
+}
+
+export const PublisherProtectionStatusSchema = z.strictObject({
+  rule: PublisherProtectionRuleSchema,
+  choice: PublisherProtectionSchema.nullable(),
+  blocked: z.boolean(),
+});
+export type PublisherProtectionStatus = z.infer<typeof PublisherProtectionStatusSchema>;
 
 export const PublisherIdentitySchema = z.strictObject({
   name: label,
-  domain: PublisherProfileSchema.shape.domain,
+  domain: PublisherProfileV1Schema.shape.domain,
 });
 export const PublisherResultWindowSchema = z.strictObject({
-  policy: PublisherProfileSchema.shape.results,
+  policy: PublisherProfileV1Schema.shape.results,
   endsAt: z.iso.datetime().nullable(),
 });
 export type PublisherResultWindow = z.infer<typeof PublisherResultWindowSchema>;
 
 // Öffentliche Oberfläche ohne Zugangsdaten, interne Regeln oder Rechte.
-export const PublisherPresentationSchema = PublisherProfileSchema.pick({
+export const PublisherPresentationSchema = PublisherProfileV1Schema.pick({
   version: true,
   branding: true,
   locales: true,
   creation: true,
 })
   .extend({
+    branding: PublisherProfileV2Schema.shape.branding,
     editorialAccess: z.boolean(),
+    liveChannels: liveChannels.optional(),
+    operatorTexts: operatorTexts.optional(),
+    appearance: PublisherProfileV2Schema.shape.appearance,
     importFields: importFields.optional(),
   })
   .nullable();
@@ -140,6 +276,8 @@ export const PublisherWhoAmISchema = z.strictObject({
   displayName: label,
   publisher: label,
   profileVersion: z.int().positive(),
+  quizRules: PublisherQuizRulesSchema.optional(),
+  protectionRule: PublisherProtectionRuleSchema.optional(),
   expiresAt: z.iso.datetime(),
   workspaces: z.array(PublisherWorkspaceSchema),
 });
@@ -182,13 +320,13 @@ export const PublisherOperationSchema = z.discriminatedUnion('operation', [
   z.strictObject({ operation: z.literal('status') }),
   z.strictObject({
     operation: z.literal('deactivate'),
-    expectedActiveVersion: PublisherProfileSchema.shape.version,
+    expectedActiveVersion: PublisherProfileV1Schema.shape.version,
   }),
   z.strictObject({
     operation: z.literal('activate'),
     profile: PublisherProfileSchema,
     // null bestätigt die erstmalige Einrichtung. Alte Betriebsaufträge haben keine Vorbedingung.
-    expectedActiveVersion: PublisherProfileSchema.shape.version.nullable().optional(),
+    expectedActiveVersion: PublisherProfileV1Schema.shape.version.nullable().optional(),
   }),
   PublisherProvisionSchema.extend({ operation: z.literal('provision') }),
   account.extend({ operation: z.literal('resetPassword'), newPassword: newPublisherPassword }),

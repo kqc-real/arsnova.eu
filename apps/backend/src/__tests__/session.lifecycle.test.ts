@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const { prismaMock, hostAuthMocks } = vi.hoisted(() => ({
   prismaMock: {
+    publisherProfile: { findUnique: vi.fn().mockResolvedValue(null) },
     session: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -466,6 +468,45 @@ describe('session absolute lifecycle', () => {
       ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     },
   );
+
+  it('prüft beim Bestätigen auch eine nach der Vorschau gesetzte Q&A-Sperre', async () => {
+    prismaMock.session.findUnique.mockResolvedValue(qaConfigurationRow());
+    const profile = JSON.parse(
+      readFileSync('../../deploy/production/profiles/arsnova.click.json', 'utf8'),
+    );
+    profile.features.qa = false;
+    const selection = { kind: 'DURATION_DAYS' as const, days: 1 };
+    const preview = await caller.previewQaConfiguration({
+      code: 'ABC123',
+      mode: 'INITIAL',
+      selection,
+    });
+    vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://arsnova.click');
+    prismaMock.publisherProfile.findUnique.mockResolvedValueOnce({
+      version: profile.version,
+      configuration: profile,
+    });
+    try {
+      await expect(
+        caller.configureQaChannel({
+          code: 'ABC123',
+          mode: 'INITIAL',
+          selection,
+          expectedLifecycleRevision: 2,
+          previewServerNow: preview.serverNow,
+          confirmedQaClosesAt: '2026-09-16T07:00:00.000Z',
+          confirmedExpiresAt: '2026-09-16T07:00:00.000Z',
+          confirmSessionExtension: true,
+          qaTitle: 'Fragen',
+          moderationMode: true,
+          participationProfile: { identityMode: 'PRESET_PSEUDONYM', nicknameTheme: 'HIGH_SCHOOL' },
+        }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'Live channel disabled' });
+      expect(prismaMock.session.update).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   trpcDodIt(
     {

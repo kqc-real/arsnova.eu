@@ -2,6 +2,51 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="protection.open" datatype="html">
+        <source>Offener Start</source>
+      </trans-unit>
+      <trans-unit id="protection.explicit" datatype="html">
+        <source>Für dieses Quiz gewählt</source>
+      </trans-unit>
+      <trans-unit id="protection.fixed" datatype="html">
+        <source>Von der Instanz festgelegt</source>
+      </trans-unit>
+      <trans-unit id="protection.inherited" datatype="html">
+        <source>Instanzstandard</source>
+      </trans-unit>
+      <trans-unit id="protection.forbidden" datatype="html">
+        <source>Die bisherige Wahl ist gesperrt. Wähle einen zulässigen Startschutz.</source>
+      </trans-unit>
+      <trans-unit id="protection.conflicts" datatype="html">
+        <source>Diese Felder widersprechen den Vorgaben der Instanz.</source>
+      </trans-unit>
+      <trans-unit id="protection.review" datatype="html">
+        <source>Prüfe die Instanzvorgaben im Editor und lade den Stand neu.</source>
+      </trans-unit>
+      <trans-unit id="protection.inherit" datatype="html">
+        <source>Instanzstandard übernehmen</source>
+      </trans-unit>
+      <trans-unit id="protection.change" datatype="html">
+        <source>Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut frei.</source>
+      </trans-unit>
+      <trans-unit id="protection.same" datatype="html">
+        <source>Die Schutzart bleibt gleich. Speichere die neue Auswahl.</source>
+      </trans-unit>
+      <trans-unit id="school.terms" datatype="html">
+        <source>Nutzungsbedingungen</source>
+      </trans-unit>
+      <trans-unit id="school.title" datatype="html">
+        <source>Quiz zum Schulbuch</source>
+      </trans-unit>
+      <trans-unit id="school.join" datatype="html">
+        <source>Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.</source>
+      </trans-unit>
+      <trans-unit id="school.teacher" datatype="html">
+        <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
+      </trans-unit>
+      <trans-unit id="school.test" datatype="html">
+        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+      </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
       </trans-unit>

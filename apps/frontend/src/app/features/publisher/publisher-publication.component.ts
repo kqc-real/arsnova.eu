@@ -16,10 +16,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatRadioModule } from '@angular/material/radio';
+import { protectionLabel, protectionSummary } from './publisher-policy';
 import { MatInputModule } from '@angular/material/input';
 import qrcode from 'qrcode-generator';
 import {
   PublisherLaunchPolicySchema,
+  publisherLaunchMode,
+  type PublisherProtection,
   type PublisherAction,
   type PublisherLaunchPolicy,
   type PublisherPublications,
@@ -37,7 +41,14 @@ type State = PublisherPublications;
 
 @Component({
   selector: 'app-publisher-publication',
-  imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    RouterLink,
+    MatRadioModule,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./publisher-workspace.component.scss', './publisher-publication.component.scss'],
   templateUrl: './publisher-publication.component.html',
@@ -57,6 +68,38 @@ export class PublisherPublicationComponent {
   private quizId = '';
   readonly data = signal<State | null>(null);
   readonly busy = signal(false);
+  readonly choice = signal<PublisherProtection | null>(null);
+  readonly protectionLabel = protectionLabel;
+  readonly protectionSummary = protectionSummary;
+  readonly selectedMode = computed(() => {
+    const row = this.data();
+    return row?.startProtection
+      ? publisherLaunchMode(this.choice() ?? row.startProtection.rule.default)
+      : row?.requiredMode;
+  });
+  readonly changedMode = computed(() => this.selectedMode() !== this.data()?.requiredMode);
+  readonly changedChoice = computed(() => {
+    const current = this.data()?.startProtection;
+    return !!current && current.choice !== this.choice();
+  });
+  readonly secretInvalid = signal(false);
+
+  selectMode(choice: PublisherProtection | null, secret: HTMLInputElement) {
+    const row = this.data();
+    if (
+      !row ||
+      !this.valid(row, 'CHANGE_PROTECTION') ||
+      !row.startProtection ||
+      row.archived ||
+      (choice !== null && !row.startProtection.rule.allowed.includes(choice))
+    )
+      return;
+    this.choice.set(choice);
+    secret.value = '';
+    this.secretInvalid.set(false);
+    this.error.set('');
+    this.info.set('');
+  }
   readonly error = signal('');
   readonly info = signal('');
   readonly retry = signal<Order | null>(null);
@@ -168,6 +211,8 @@ export class PublisherPublicationComponent {
         this.session.deny(this.scope);
         return;
       }
+      this.choice.set(row.startProtection?.blocked ? null : (row.startProtection?.choice ?? null));
+      this.secretInvalid.set(false);
       this.data.set(row);
       if (task)
         this.info.set($localize`:@@book.saved:Änderung bestätigt. Du siehst den aktuellen Stand.`);
@@ -186,6 +231,10 @@ export class PublisherPublicationComponent {
       if (order && codeOf(e) === 'PRECONDITION_FAILED') {
         this.error.set(
           $localize`:@@book.checkQuestions:Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.`,
+        );
+      } else if (codeOf(e) === 'BAD_REQUEST') {
+        this.error.set(
+          $localize`:@@protection.review:Prüfe die Instanzvorgaben im Editor und lade den Stand neu.`,
         );
       } else if (codeOf(e) === 'CONFLICT') {
         this.error.set(
@@ -249,7 +298,7 @@ export class PublisherPublicationComponent {
       !this.valid(row, 'MANAGE_LINK') ||
       row.archived ||
       !row.publishedVersionId ||
-      (!row.linkEnabled && !row.protectionReady)
+      (!row.linkEnabled && (!row.protectionReady || this.changedChoice()))
     )
       return;
     const input = {
@@ -286,19 +335,23 @@ export class PublisherPublicationComponent {
     revoke = false,
   ) {
     if (!this.valid(row, 'CHANGE_PROTECTION') || row.archived) return;
-    const mode = row.requiredMode;
+    const mode = this.selectedMode();
+    if (!mode) return;
     let protection: PublisherLaunchPolicy['protection'];
     if (revoke) protection = { mode: 'REVOKE' };
     else if (mode === 'NONE') protection = { mode };
-    else if (secret.value || !row.protectionReady) protection = { mode, secret: secret.value };
+    else if (secret.value || this.changedMode() || !row.protectionReady)
+      protection = { mode, secret: secret.value };
     const input = PublisherLaunchPolicySchema.safeParse({
       ...this.policy(row),
+      ...(!revoke && this.changedChoice() && { choice: this.choice() }),
       protection,
       adjustments,
     });
     if (!input.success) {
       this.info.set('');
       this.error.set($localize`:@@book.invalid:Prüfe Länge und Zeichen des Startschutzes.`);
+      this.secretInvalid.set(true);
       this.focus(secret);
       return;
     }

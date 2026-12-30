@@ -32,6 +32,12 @@ die für die Laufzeitbarrieren dokumentierten Redis-Befehle erlauben.
 
 ---
 
+## Isolierter Profiltest und Redaktionsbackend
+
+`npm run setup:profiles` erzeugt lokale Testumgebungen mit eigener Konfiguration. Für diesen Lauf ist keine `.env` erforderlich. Pro Instanz setzt das Testskript `PUBLIC_FRONTEND_URL`, `DATABASE_URL` und `REDIS_URL` für die Container. Der Aufbau legt die Redaktion über den [Betriebsauftrag](implementation/phase-0b/0b.1-zugang-und-labor.md#profil-und-konten-im-isolierten-betrieb) an. `PUBLISHER_SCREENSHOTS` kann ein anderes lokales Verzeichnis für die Startseitenbilder angeben. Ohne Vorgabe verwendet der Setup-Befehl `tmp/phase-0c/`.
+
+Das [Redaktionsbackend](SETUP.md#redaktionsbackend) verwendet im regulären Betrieb den App-Server. Entscheidend für die Anmeldung sind die zur ersten HTTPS-Adresse passende aktive Profilrevision, die Freigabe für die Redaktion und die persönliche Mitgliedschaft. `ADMIN_SECRET` gehört zur allgemeinen Verwaltung. Der Startschutz eines Quiz wird getrennt von den persönlichen Kennwörtern und außerhalb der Profil-JSON verwaltet.
+
 ## Backend (Lokal / Standard-Dev)
 
 Variablen, die der Node-Backend-Prozess unter `apps/backend` typischerweise liest:

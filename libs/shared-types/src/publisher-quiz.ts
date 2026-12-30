@@ -1,6 +1,11 @@
 import { Marked } from 'marked';
 import { z } from 'zod';
-import { PublisherWorkspaceInputSchema, PublisherIdentitySchema } from './publisher';
+import {
+  PublisherWorkspaceInputSchema,
+  PublisherIdentitySchema,
+  PublisherProtectionStatusSchema,
+  type PublisherQuizRules,
+} from './publisher';
 import {
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
   QUIZ_UPLOAD_MAX_QUESTIONS,
@@ -171,6 +176,7 @@ export const PublisherQuizPageSchema = z.strictObject({
 });
 export const PublisherQuizDetailSchema = PublisherQuizSummarySchema.extend({
   document: QuizExportV2Schema,
+  startProtection: PublisherProtectionStatusSchema.optional(),
 });
 
 export type PublisherListQuizzes = z.infer<typeof PublisherListQuizzesSchema>;
@@ -179,3 +185,34 @@ export type PublisherCreateQuiz = z.infer<typeof PublisherCreateQuizSchema>;
 export type PublisherSaveQuiz = z.infer<typeof PublisherSaveQuizSchema>;
 export type PublisherQuizDetail = z.infer<typeof PublisherQuizDetailSchema>;
 export type PublisherQuizPage = z.infer<typeof PublisherQuizPageSchema>;
+
+// Dieselben Feldpfade bei Dateiübernahme, Bearbeitung, Veröffentlichung und Buchstart.
+export function publisherQuizConflicts(
+  quiz: Pick<
+    QuizExport['quiz'],
+    keyof NonNullable<PublisherQuizRules['switches']> | 'bonusTokenCount' | 'backgroundMusic'
+  > & { questions: readonly { type: string }[] },
+  rules?: PublisherQuizRules,
+) {
+  const conflicts: string[] = [];
+  if (!rules) return conflicts;
+  const types = rules.questionTypes;
+  if (types)
+    quiz.questions.forEach((question, index) => {
+      if (!types.some((type) => type === question.type))
+        conflicts.push('quiz.questions[' + index + '].type');
+    });
+  for (const [field, rule] of Object.entries(rules.switches ?? {})) {
+    if (
+      rule &&
+      rule.state !== 'DEFAULT' &&
+      quiz[field as keyof typeof quiz] !== (rule.state === 'BLOCKED' ? false : rule.value)
+    )
+      conflicts.push('quiz.' + field);
+  }
+  for (const field of ['backgroundMusic', 'bonusTokenCount'] as const) {
+    if (rules[field] === 'BLOCKED' && quiz[field] !== undefined && quiz[field] !== null)
+      conflicts.push('quiz.' + field);
+  }
+  return conflicts;
+}

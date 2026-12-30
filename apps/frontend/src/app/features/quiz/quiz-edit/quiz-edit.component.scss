@@ -1,3 +1,11 @@
+.policy-summary {
+  font: var(--mat-sys-body-medium);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  &[role='alert'] {
+    color: var(--mat-sys-error);
+  }
+}
 .quiz-edit {
   --quiz-edit-inline-padding: 1rem;
   --quiz-edit-bottom-action-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);

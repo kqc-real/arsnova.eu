@@ -2,6 +2,66 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="es" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="protection.open" datatype="html">
+        <source>Offener Start</source>
+        <target>Inicio abierto</target>
+      </trans-unit>
+      <trans-unit id="protection.explicit" datatype="html">
+        <source>Für dieses Quiz gewählt</source>
+        <target>Elegido para este cuestionario</target>
+      </trans-unit>
+      <trans-unit id="protection.fixed" datatype="html">
+        <source>Von der Instanz festgelegt</source>
+        <target>Fijado por la instancia</target>
+      </trans-unit>
+      <trans-unit id="protection.inherited" datatype="html">
+        <source>Instanzstandard</source>
+        <target>Predeterminado de la instancia</target>
+      </trans-unit>
+      <trans-unit id="protection.forbidden" datatype="html">
+        <source>Die bisherige Wahl ist gesperrt. Wähle einen zulässigen Startschutz.</source>
+        <target>La opción anterior está bloqueada. Elige una protección permitida.</target>
+      </trans-unit>
+      <trans-unit id="protection.conflicts" datatype="html">
+        <source>Diese Felder widersprechen den Vorgaben der Instanz.</source>
+        <target>Estos campos no cumplen las reglas de la instancia.</target>
+      </trans-unit>
+      <trans-unit id="protection.review" datatype="html">
+        <source>Prüfe die Instanzvorgaben im Editor und lade den Stand neu.</source>
+        <target>Revisa los ajustes de la instancia en el editor y vuelve a cargar los datos.</target>
+      </trans-unit>
+      <trans-unit id="protection.inherit" datatype="html">
+        <source>Instanzstandard übernehmen</source>
+        <target>Usar el valor predeterminado de la instancia</target>
+      </trans-unit>
+      <trans-unit id="protection.change" datatype="html">
+        <source>Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut frei.</source>
+        <target>Al guardar se desactiva el enlace del libro. Vuelve a activarlo después.</target>
+      </trans-unit>
+      <trans-unit id="protection.same" datatype="html">
+        <source>Die Schutzart bleibt gleich. Speichere die neue Auswahl.</source>
+        <target>La protección sigue igual. Guarda la nueva selección.</target>
+      </trans-unit>
+      <trans-unit id="school.terms" datatype="html">
+        <source>Nutzungsbedingungen</source>
+        <target>Condiciones de uso</target>
+      </trans-unit>
+      <trans-unit id="school.title" datatype="html">
+        <source>Quiz zum Schulbuch</source>
+        <target>Cuestionario del libro</target>
+      </trans-unit>
+      <trans-unit id="school.join" datatype="html">
+        <source>Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.</source>
+        <target>Introduce el código de tu docente o escanea el código QR en clase.</target>
+      </trans-unit>
+      <trans-unit id="school.teacher" datatype="html">
+        <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
+        <target>Abre el enlace del cuestionario en el material didáctico para iniciar una nueva clase.</target>
+      </trans-unit>
+      <trans-unit id="school.test" datatype="html">
+        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+        <target>Para tus clases habituales, usa <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
+      </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
         <target>Descargar la exportación completa</target>

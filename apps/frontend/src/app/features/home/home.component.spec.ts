@@ -485,6 +485,111 @@ describe('HomeComponent', () => {
   });
 
   describe('Host-Szenario', () => {
+    it.each([
+      [true, true],
+      [true, false],
+      [false, true],
+      [false, false],
+    ])(
+      'zeigt nur freigegebene Kanäle bei den Lehrkräften (Q&A %s, Blitzlicht %s)',
+      async (qa, quickFeedback) => {
+        const fixture = createHomeFixture();
+        const home = fixture.componentInstance;
+        home.appearance.apply({
+          version: 7,
+          locales: ['de'],
+          editorialAccess: true,
+          creation: 'EDITORIAL',
+          appearance: 'SCHOOLBOOK',
+          liveChannels: { qa, quickFeedback },
+          branding: {
+            name: 'Schule',
+            logoKey: 'schule',
+            primaryColor: '#006a65',
+            design: {
+              navigation: {
+                channels: ['CLASSROOM', 'EVENT', 'QUICK'],
+                productInfo: false,
+                feedback: false,
+                announcements: false,
+              },
+              texts: {
+                de: {
+                  title: 'Bereit?',
+                  subtitle: 'Gib deinen Code ein.',
+                  learner: {
+                    joinTitle: 'Mitmachen',
+                    codePrompt: 'Code',
+                    teacherTitle: 'Lehrkräfte',
+                    teacherHint: 'Quicklink öffnen',
+                    live: {
+                      bothHint: 'Q&A und Blitzlicht im Unterricht',
+                      qaHint: 'Q&A im Unterricht',
+                      quickFeedbackHint: 'Blitzlicht im Unterricht',
+                      qaHeading: 'Fragen aus der Klasse',
+                      quickFeedbackHeading: 'Rückmeldung aus der Klasse',
+                      questionLabel: 'Frage aus der Klasse',
+                    },
+                  },
+                },
+              },
+            },
+          },
+        });
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const teacher = root.querySelector('details')!;
+        expect(teacher.open).toBe(false);
+        const hint = teacher.querySelector('.school-teacher__hint')?.textContent?.trim() ?? '';
+        expect(hint.includes('Q&A')).toBe(qa);
+        expect(hint.includes('Blitzlicht')).toBe(quickFeedback);
+        expect(!!hint).toBe(qa || quickFeedback);
+        expect(teacher.textContent).not.toContain('Publikum');
+        expect(root.querySelector('#participant-entry')).not.toBeNull();
+        teacher.open = true;
+        const ids = Array.from(
+          teacher.querySelectorAll('.home-scenario__option'),
+          (button) => button.id,
+        );
+        expect(ids).toEqual([
+          ...(qa ? ['home-host-tab-qa'] : []),
+          ...(quickFeedback ? ['home-host-tab-feedback'] : []),
+        ]);
+        expect(teacher.querySelector('a[href*="publisher/login"]')).not.toBeNull();
+        if (!qa) home.selectHostPanel('EVENT');
+        if (!quickFeedback) home.selectHostPanel('QUICK');
+        expect(home.activeHostPanel()).toBeNull();
+        if (ids.length) {
+          teacher.querySelector<HTMLButtonElement>('.home-scenario__option')!.click();
+          fixture.detectChanges();
+          expect(home.visibleHostPanel()).toBe(qa ? 'EVENT' : 'QUICK');
+          teacher.open = false;
+          teacher.dispatchEvent(new Event('toggle'));
+          expect(home.visibleHostPanel()).toBeNull();
+        }
+      },
+    );
+
+    it('zeigt im Standardprofil gesperrte Kanäle weder in der Überschrift noch im Startmenü', () => {
+      const fixture = createHomeFixture();
+      const home = fixture.componentInstance;
+      home.appearance.apply({
+        version: 3,
+        locales: ['de'],
+        creation: 'LOCAL_AND_EDITORIAL',
+        editorialAccess: true,
+        liveChannels: { qa: false, quickFeedback: true },
+        branding: { name: 'A', logoKey: 'a', primaryColor: '#006a65' },
+      });
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('.home-hero-channels')?.textContent?.replace(/\s/g, '')).toBe(
+        'Quiz·Blitzlicht',
+      );
+      expect(root.querySelector('#home-host-tab-qa')).toBeNull();
+      expect(root.querySelector('#home-host-tab-feedback')).not.toBeNull();
+    });
+
     it('wechselt die Gestaltung unter der Überschrift unabhängig von der Bereichswahl', () => {
       const fixture = createHomeFixture();
       fixture.detectChanges();

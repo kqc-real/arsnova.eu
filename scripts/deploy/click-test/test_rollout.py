@@ -1,5 +1,6 @@
 """Lokale Vertragstests ohne Netzwerk, Docker oder Verlagszugang."""
 
+import hashlib
 import io
 import json
 import os
@@ -8,7 +9,7 @@ import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import rollout as r
 
@@ -18,6 +19,16 @@ TARGET = r.Release("a" * 40, r.REGISTRY + "b" * 64)
 
 def line(release):
     return f"STAGING_IMAGE={release.image}\n".encode()
+
+
+def profile_change():
+    profile = {"domain": "arsnova.click", "version": 8, "schemaVersion": 2}
+    preview = {
+        "domain": profile["domain"], "proposedVersion": 8, "activeVersion": 2,
+        "affectedEnabledLinks": 0, "disableEnabledLinks": False,
+        "changes": [{"field": "startProtection", "before": "PASSWORD", "after": {"default": "PASSWORD"}}],
+    }
+    return profile, preview
 
 
 class PlanTest(unittest.TestCase):
@@ -33,10 +44,15 @@ class PlanTest(unittest.TestCase):
         }
         with patch.dict(os.environ, env, clear=True):
             with patch.dict(os.environ, DEPLOY_SHA=BEFORE.sha, DEPLOY_IMAGE=BEFORE.image), patch.object(r, "command") as git:
-                self.assertEqual(r.requested(), BEFORE)
+                self.assertEqual(r.requested(), (BEFORE, False))
                 git.assert_not_called()
             with patch.object(r, "command", side_effect=r.CONTRACT.values()):
-                self.assertEqual(r.requested(), TARGET)
+                self.assertEqual(r.requested(), (TARGET, False))
+            sql = r.CONTRACT["scripts/deploy/publisher-runs.sql"]
+            with patch.object(r, "command", side_effect=[r.QUIZ_TREE, sql]):
+                self.assertEqual(r.requested(), (TARGET, True))
+            with patch.object(r, "command", side_effect=[r.QUIZ_TREE, "other"]), self.assertRaises(RuntimeError):
+                r.requested()
             with patch.object(r, "command", return_value="unknown"), self.assertRaises(RuntimeError):
                 r.requested()
             for field, value in (
@@ -46,6 +62,57 @@ class PlanTest(unittest.TestCase):
             ):
                 with self.subTest(field=field), patch.dict(os.environ, {field: value}), self.assertRaises(RuntimeError):
                     r.requested()
+
+    def test_migration_contract_and_profile_match_repository(self):
+        root = Path(__file__).resolve().parents[3]
+        self.assertEqual(hashlib.sha256((root / r.PROFILE_FILE).read_bytes()).hexdigest(), r.PROFILE_SHA256)
+        versions = sorted((root / "prisma/migrations").glob("*/migration.sql"))
+        lines = [p.parent.name + "|" + hashlib.sha256(p.read_bytes()).hexdigest() for p in versions]
+        self.assertEqual(versions[-1].parent.name, "20261230130000_publisher_quiz_protection")
+        for state, history, ready in (("before", lines[:-1], False), ("after", lines, True)):
+            with patch.object(r, "database_status", return_value="\n".join([state, *history])):
+                self.assertEqual(r.quiz_ready("db"), ready)
+        for invalid in (["before", *lines], ["after", *lines[:-1]], ["after", *lines, "unknown"]):
+            with patch.object(r, "database_status", return_value="\n".join(invalid)), self.assertRaises(RuntimeError):
+                r.quiz_ready("db")
+
+    def test_only_migrate_matching_staging_target_once(self):
+        service = {
+            "image": TARGET.image,
+            "entrypoint": ["/app/node_modules/.bin/prisma", "migrate", "deploy", "--schema", "/app/prisma/schema.prisma"],
+            "environment": {"DATABASE_URL": "postgresql://arsnova_staging:test@postgres:5432/arsnova_staging"},
+        }
+        cfg = {"services": {"migrate": service}}
+        with patch.object(r, "quiz_ready", side_effect=[False, True, True]), patch.object(
+            r, "compose", return_value=json.dumps(cfg)
+        ) as compose:
+            r.migrate_quiz("db", TARGET.image)
+            compose.assert_called_with("run", "--rm", "-T", "--no-deps", "--pull", "never", "migrate",
+                                       image=TARGET.image, timeout=90)
+            compose.reset_mock()
+            r.migrate_quiz("db", TARGET.image)
+            compose.assert_not_called()
+        service["environment"]["DATABASE_URL"] = "postgresql://other:test@postgres:5432/production"
+        with patch.object(r, "quiz_ready", return_value=False), patch.object(
+            r, "compose", return_value=json.dumps(cfg)
+        ) as compose, self.assertRaises(RuntimeError):
+            r.migrate_quiz("db", TARGET.image)
+        self.assertEqual(compose.call_count, 1)
+
+    def test_profile_requires_clean_preview_and_live_revision(self):
+        profile, preview = profile_change()
+        ids = {"app-a": "a"}
+        with patch.object(r, "profile_request", return_value=preview) as op:
+            r.switch_profile("profile-preview", TARGET, ids, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+        for bad in ({"activeVersion": 1}, {"affectedEnabledLinks": 1}, {"disableEnabledLinks": True}):
+            with patch.object(r, "profile_request", return_value={**preview, **bad}) as op, self.assertRaises(RuntimeError):
+                r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+        done = {**preview, "activeVersion": 8, "changes": []}
+        with patch.object(r, "profile_request", return_value=done) as op, patch.object(r, "public", return_value=8):
+            r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
 
     def test_existing_release_requires_unique_immutable_reference(self):
         for release in (BEFORE, TARGET):
@@ -309,7 +376,7 @@ class SwitchTest(unittest.TestCase):
         self.addCleanup(ctx.close)
         ctx.enter_context(redirect_stdout(io.StringIO()))
         ctx.enter_context(patch.dict(os.environ, {"CLICK_ROLLBACK_FROM": ""}))
-        self.requested = ctx.enter_context(patch.object(r, "requested", return_value=TARGET))
+        self.requested = ctx.enter_context(patch.object(r, "requested", return_value=(TARGET, False)))
         self.deployed = ctx.enter_context(patch.object(r, "deployed", return_value=BEFORE))
         for name in (
             "local_image",
@@ -326,7 +393,8 @@ class SwitchTest(unittest.TestCase):
         ):
             setattr(self, name, ctx.enter_context(patch.object(r, name)))
         self.fixed_files.return_value = "gateway-id"
-        self.services.return_value = {"app-a": "a"}
+        self.public.return_value = 2
+        self.services.return_value = {"app-a": "a", "postgres": "db"}
         self.read_env.return_value = line(BEFORE)
         self.inspect.side_effect = [True, False]
         ctx.enter_context(patch.object(r.time, "sleep"))
@@ -334,7 +402,7 @@ class SwitchTest(unittest.TestCase):
     def run_approved(self, action="activate"):
         if action == "rollback":
             self.deployed.return_value = TARGET
-            self.requested.return_value = BEFORE
+            self.requested.return_value = (BEFORE, False)
             os.environ["CLICK_ROLLBACK_FROM"] = TARGET.sha
         r.operate(action)
 
@@ -383,6 +451,54 @@ class SwitchTest(unittest.TestCase):
         self.command.assert_called_once_with("docker", "pull", "--platform", "linux/amd64", TARGET.image, timeout=600)
         self.replace_services.assert_not_called()
 
+    def test_profile_activation_only_behind_closed_gateway(self):
+        profile, preview = profile_change()
+        ids = self.services.return_value
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.public.return_value = 8
+        self.command.side_effect = [json.dumps(preview), "", '{"version":8}', ""]
+        r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
+        self.assertEqual(self.idle.call_args_list, [call(ids), call(ids)])
+        self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
+        self.inspect.assert_called_once_with("gateway-id", "State.Running")
+        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
+                         {"operation": "activate", "profile": profile, "expectedActiveVersion": 2})
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_once_with(TARGET)
+
+    def test_class_started_between_profile_checks(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.idle.side_effect = [None, RuntimeError("busy")]
+        with patch.object(r, "profile_request", return_value=preview) as op, self.assertRaisesRegex(RuntimeError, "busy"):
+            r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        op.assert_called_once_with("a", "preview", profile)
+        self.assertEqual(self.command.call_args_list, [
+            call("docker", "stop", "-t", "15", "gateway-id"), call("docker", "start", "gateway-id")
+        ])
+        self.public.assert_called_once_with(TARGET)
+
+    def test_profile_change_with_open_gateway_is_rejected(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [True]
+        with patch.object(r, "profile_request", return_value=preview) as op, self.assertRaisesRegex(RuntimeError, "offen"):
+            r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        op.assert_called_once_with("a", "preview", profile)
+        self.idle.assert_called_once()
+        self.command.assert_called_with("docker", "start", "gateway-id")
+
+    def test_profile_operator_error_reopens_unchanged_gateway(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        with patch.object(r, "profile_request", side_effect=[preview, RuntimeError("conflict")]), self.assertRaisesRegex(RuntimeError, "conflict"):
+            r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_once_with(TARGET)
+
     def test_class_started_between_checks(self):
         self.idle.side_effect = [None, RuntimeError("busy")]
         with self.assertRaises(RuntimeError):
@@ -413,6 +529,24 @@ class SwitchTest(unittest.TestCase):
         self.persist.assert_called_once_with(line(BEFORE), line(TARGET))
         self.public.assert_called_with(TARGET)
 
+    def test_migration_failure_reopens_unchanged_source(self):
+        self.requested.return_value = (TARGET, True)
+        with patch.object(r, "quiz_ready", return_value=False), patch.object(
+            r, "migrate_quiz", side_effect=RuntimeError("migration")
+        ) as migrate, self.assertRaisesRegex(RuntimeError, "migration"):
+            self.run_approved()
+        migrate.assert_called_once_with("db", TARGET.image)
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.replace_services.assert_not_called()
+        self.persist.assert_not_called()
+
+    def test_no_old_app_on_profile_8(self):
+        self.public.return_value = 8
+        self.read_env.return_value = line(TARGET)
+        with self.assertRaisesRegex(RuntimeError, "Altstand"):
+            self.run_approved("rollback")
+        self.command.assert_not_called()
+
     def test_approved_offline_rollback(self):
         self.read_env.return_value = line(TARGET)
         self.run_approved("rollback")
@@ -438,7 +572,7 @@ class SwitchTest(unittest.TestCase):
         self.command.assert_called_with("docker", "stop", "-t", "15", "gateway-id")
 
     def test_no_automatic_switch_after_reopening(self):
-        self.public.side_effect = [None, RuntimeError("https")]
+        self.public.side_effect = [2, RuntimeError("https")]
         with self.assertRaisesRegex(RuntimeError, "https"):
             self.run_approved()
         self.replace_services.assert_called_once()

@@ -1,3 +1,4 @@
+import { PublisherAppearance } from './publisher-appearance';
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, LOCALE_ID } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
@@ -15,6 +16,7 @@ const JSON_LD_SCRIPT_ID = 'arsnova-schema-org';
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly instanceName = getInstanceName();
+  private readonly appearance = inject(PublisherAppearance);
   private readonly doc = inject(DOCUMENT);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
@@ -45,6 +47,11 @@ export class SeoService {
 
     const staging = this.instanceName === 'staging.arsnova.eu';
     const prefix = staging ? '[STAGING] ' : isClickTestServer(this.instanceName) ? '[TEST] ' : '';
+    if (this.appearance.whiteLabel()) {
+      const texts = this.appearance.texts();
+      payload.title = (texts?.title ? texts.title + ' · ' : '') + this.appearance.name();
+      payload.description = texts?.subtitle ?? this.appearance.name();
+    }
     this.title.setTitle(prefix + payload.title);
     if (staging) {
       for (const icon of this.doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
@@ -58,10 +65,15 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:title', content: payload.title });
     this.meta.updateTag({ property: 'og:description', content: payload.description });
     this.meta.updateTag({ property: 'og:url', content: absoluteUrl });
-    this.meta.updateTag({ property: 'og:site_name', content: this.instanceName });
+    this.meta.updateTag({ property: 'og:site_name', content: this.appearance.name() });
     this.meta.updateTag({ property: 'og:locale', content: ogLocaleFor(locale) });
     this.setOgLocaleAlternates(locale);
-    this.setOgImageTags(origin, locale, video);
+    if (this.appearance.whiteLabel() && this.appearance.profile()?.branding.logoPath) {
+      this.meta.updateTag({
+        property: 'og:image',
+        content: origin + this.appearance.profile()!.branding.logoPath,
+      });
+    } else this.setOgImageTags(origin, locale, video);
     this.setLanguageLinks(origin, suffix);
     if (podcast) {
       this.meta.updateTag({
@@ -105,7 +117,11 @@ export class SeoService {
     const head = this.doc.head;
     if (!head) return;
     head.querySelector(`#${JSON_LD_SCRIPT_ID}`)?.remove();
-    if (payload.noindex || !['/', '/video', '/podcast'].includes(pathRest)) {
+    if (
+      this.appearance.whiteLabel() ||
+      payload.noindex ||
+      !['/', '/video', '/podcast'].includes(pathRest)
+    ) {
       return;
     }
     const orgId = `${origin}/#organization`;

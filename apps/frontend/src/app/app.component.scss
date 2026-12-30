@@ -64,7 +64,7 @@
   }
 
   strong,
-  a {
+  > a {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -83,7 +83,26 @@
     margin: 0.25rem 0 0;
   }
 
-  a {
+  p.app-test-server__hint {
+    margin: 0;
+    text-align: center;
+
+    a {
+      display: inline-block;
+      min-height: 1.5rem;
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  > a {
     background: var(--app-test-fg);
     color: var(--app-test-bg);
     padding: 0.625rem 1rem;
@@ -513,6 +532,12 @@
   margin-inline: 0;
   min-width: 0;
   overflow: visible;
+}
+
+.app-footer__links:has(> .app-footer__primary:nth-child(2)):not(
+    :has(> .app-footer__primary:nth-child(3))
+  ) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .app-footer__links > .app-footer__primary {
@@ -1034,5 +1059,20 @@
     min-height: 2.75rem;
     height: auto;
     padding-block: 0.4rem;
+  }
+}
+
+:host-context(html.schoolbook) {
+  .app-test-server {
+    padding-block: 0.625rem;
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      column-gap: 0.65rem;
+    }
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
   }
 }

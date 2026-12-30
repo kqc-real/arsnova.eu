@@ -380,7 +380,7 @@ import {
   issueProductFeedbackInvitesAfterFinishAwait,
 } from '../lib/productFeedbackInvite';
 import { checkSessionCreateRate, shouldBypassSessionCreateRate } from '../lib/rateLimit';
-import { requireFreeQuizCreation } from '../lib/publisherProfile';
+import { requireFreeQuizCreation, requireLiveChannels } from '../lib/publisherProfile';
 import { chargeFreeQuizStorage, writeFreeQuiz } from '../lib/freeQuiz';
 import {
   rememberFreeQuizStart,
@@ -4272,9 +4272,11 @@ function sessionAllowsFollowUpLiveChannel(
     qaClosesAt?: Date | string | null;
     expiresAt?: Date | null;
     endedAt?: Date | null;
+    hostEnded: boolean;
   },
   now = new Date(),
 ): boolean {
+  if (session.hostEnded) return false;
   const finished = session.status === 'FINISHED' || session.endedAt instanceof Date;
   if (!finished) {
     return true;
@@ -4329,6 +4331,78 @@ function assertSessionAllowsFollowUpLiveChannel(
     code: 'BAD_REQUEST',
     message: 'Beendete Sessions können nicht mehr verändert werden.',
   });
+}
+
+async function openQuickFeedbackChannel(code: string, action: 'enable' | 'reopen') {
+  const identity = await prisma.session.findUnique({ where: { code }, select: { id: true } });
+  if (!identity) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
+  }
+  const channels = await prisma.$transaction(async (tx) => {
+    await lockSessionRow(tx, identity.id);
+    const session = await tx.session.findUnique({
+      where: { id: identity.id },
+      select: {
+        id: true,
+        status: true,
+        type: true,
+        quizId: true,
+        qaEnabled: true,
+        qaOpen: true,
+        qaClosesAt: true,
+        endedAt: true,
+        hostEnded: true,
+        expiresAt: true,
+        qaTitle: true,
+        qaModerationMode: true,
+        title: true,
+        moderationMode: true,
+        quickFeedbackEnabled: true,
+        quickFeedbackOpen: true,
+      },
+    });
+    if (!session) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
+    }
+    assertSessionAllowsFollowUpLiveChannel(session);
+    const reopenFinished = session.status === 'FINISHED' || session.endedAt instanceof Date;
+
+    if (action === 'reopen' && session.quickFeedbackEnabled !== true) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: 'Blitzlicht-Kanal ist nicht aktiviert.',
+      });
+    }
+    const unchanged =
+      action === 'enable'
+        ? session.quickFeedbackEnabled === true
+        : session.quickFeedbackOpen !== false;
+    if (unchanged && !reopenFinished) return buildSessionChannels(session);
+    await requireLiveChannels(tx, { quickFeedback: true });
+    const updated = await tx.session.update({
+      where: { id: session.id },
+      data: {
+        ...(action === 'enable' && { quickFeedbackEnabled: true }),
+        quickFeedbackOpen: true,
+        ...(reopenFinished ? finishedSessionReopenData() : {}),
+      },
+      select: {
+        type: true,
+        quizId: true,
+        qaEnabled: true,
+        qaOpen: true,
+        qaTitle: true,
+        qaModerationMode: true,
+        title: true,
+        moderationMode: true,
+        quickFeedbackEnabled: true,
+        quickFeedbackOpen: true,
+      },
+    });
+    return buildSessionChannels(updated);
+  });
+  invalidateSessionStatusCachesForCode(code);
+  return channels;
 }
 
 function finishedSessionReopenData() {
@@ -6197,6 +6271,10 @@ export async function createRoom(
   input: ReturnType<typeof RoomCreateInputSchema.parse>,
   source: 'ROOM' | 'FREE_QUIZ' | 'PUBLISHER',
 ) {
+  await requireLiveChannels(tx, {
+    qa: input.type === 'Q_AND_A' || input.qaEnabled,
+    quickFeedback: input.quickFeedbackEnabled,
+  });
   const code = await ensureUniqueSessionCode(tx);
   const quiz =
     input.quizId !== undefined
@@ -7072,6 +7150,9 @@ const sessionCoreRouter = router({
               }
             : {};
           const reopenFinished = session.status === 'FINISHED' || session.endedAt instanceof Date;
+          if (input.mode === 'INITIAL' || input.reopenQa || reopenFinished || !session.qaEnabled) {
+            await requireLiveChannels(tx, { qa: true });
+          }
           const updated = await tx.session.update({
             where: { id: session.id },
             data: {
@@ -7283,61 +7364,7 @@ const sessionCoreRouter = router({
   enableQuickFeedbackChannel: hostProcedure
     .input(GetSessionInfoInputSchema)
     .output(UpdateSessionChannelsOutputSchema)
-    .mutation(async ({ input }) => {
-      const code = input.code.toUpperCase();
-      const session = await prisma.session.findUnique({
-        where: { code },
-        select: {
-          id: true,
-          status: true,
-          type: true,
-          quizId: true,
-          qaEnabled: true,
-          qaOpen: true,
-          qaClosesAt: true,
-          endedAt: true,
-          expiresAt: true,
-          qaTitle: true,
-          qaModerationMode: true,
-          title: true,
-          moderationMode: true,
-          quickFeedbackEnabled: true,
-          quickFeedbackOpen: true,
-        },
-      });
-      if (!session) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
-      }
-      assertSessionAllowsFollowUpLiveChannel(session);
-      const reopenFinished = session.status === 'FINISHED' || session.endedAt instanceof Date;
-
-      if (session.quickFeedbackEnabled !== true || reopenFinished) {
-        const updated = await prisma.session.update({
-          where: { id: session.id },
-          data: {
-            quickFeedbackEnabled: true,
-            quickFeedbackOpen: true,
-            ...(reopenFinished ? finishedSessionReopenData() : {}),
-          },
-          select: {
-            type: true,
-            quizId: true,
-            qaEnabled: true,
-            qaOpen: true,
-            qaTitle: true,
-            qaModerationMode: true,
-            title: true,
-            moderationMode: true,
-            quickFeedbackEnabled: true,
-            quickFeedbackOpen: true,
-          },
-        });
-        invalidateSessionStatusCachesForCode(code);
-        return buildSessionChannels(updated);
-      }
-
-      return buildSessionChannels(session);
-    }),
+    .mutation(({ input }) => openQuickFeedbackChannel(input.code.toUpperCase(), 'enable')),
 
   getLearningObjectives: hostProcedure
     .input(GetSessionLearningObjectivesInputSchema)
@@ -7414,6 +7441,7 @@ const sessionCoreRouter = router({
             onboardingNicknameTheme: true,
             firstParticipantJoinedAt: true,
             endedAt: true,
+            hostEnded: true,
             expiresAt: true,
             qaClosesAt: true,
             learningContextRevision: true,
@@ -7494,10 +7522,8 @@ const sessionCoreRouter = router({
             message: 'Nur Live-Sessions können ein Quiz nachträglich anhängen.',
           });
         }
-        const finishedFollowUp = sessionAllowsFollowUpLiveChannel(session);
-        if (session.status === 'FINISHED' || session.endedAt instanceof Date) {
-          assertSessionAllowsFollowUpLiveChannel(session);
-        }
+        assertSessionAllowsFollowUpLiveChannel(session);
+        const finishedFollowUp = session.status === 'FINISHED' || session.endedAt instanceof Date;
         const voteCountForSession =
           session.quizId !== null
             ? await tx.vote.count({
@@ -7505,9 +7531,7 @@ const sessionCoreRouter = router({
               })
             : 0;
         const canReplaceExistingQuiz =
-          (session.status === 'FINISHED' || session.endedAt instanceof Date
-            ? finishedFollowUp
-            : false) ||
+          finishedFollowUp ||
           (session.quizId !== null &&
             session.status === 'LOBBY' &&
             session.currentQuestion === null &&
@@ -7610,10 +7634,7 @@ const sessionCoreRouter = router({
             currentRound: 1,
             answerDisplayOrder: Prisma.JsonNull,
             learningContextRevision: currentLearningContextRevision + 1,
-            ...((session.status === 'FINISHED' || session.endedAt instanceof Date) &&
-            finishedFollowUp
-              ? finishedSessionReopenData()
-              : {}),
+            ...(finishedFollowUp ? finishedSessionReopenData() : {}),
             ...buildSessionOnboardingUpdate(onboardingForUpdate),
           },
           select: {
@@ -7840,6 +7861,7 @@ const sessionCoreRouter = router({
           });
         }
         if (session.qaOpen !== false) return { session, serverNow, changed: false };
+        await requireLiveChannels(tx, { qa: true });
         const updated = await tx.session.update({
           where: { id: session.id },
           data: {
@@ -7931,67 +7953,7 @@ const sessionCoreRouter = router({
   reopenQuickFeedbackChannel: hostProcedure
     .input(GetSessionInfoInputSchema)
     .output(UpdateSessionChannelsOutputSchema)
-    .mutation(async ({ input }) => {
-      const code = input.code.toUpperCase();
-      const session = await prisma.session.findUnique({
-        where: { code },
-        select: {
-          id: true,
-          status: true,
-          type: true,
-          quizId: true,
-          qaEnabled: true,
-          qaOpen: true,
-          qaClosesAt: true,
-          endedAt: true,
-          expiresAt: true,
-          qaTitle: true,
-          qaModerationMode: true,
-          title: true,
-          moderationMode: true,
-          quickFeedbackEnabled: true,
-          quickFeedbackOpen: true,
-        },
-      });
-      if (!session) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Session nicht gefunden.' });
-      }
-      assertSessionAllowsFollowUpLiveChannel(session);
-
-      if (session.quickFeedbackEnabled !== true) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Blitzlicht-Kanal ist nicht aktiviert.',
-        });
-      }
-
-      const reopenFinished = session.status === 'FINISHED' || session.endedAt instanceof Date;
-      if (session.quickFeedbackOpen !== false && !reopenFinished) {
-        return buildSessionChannels(session);
-      }
-
-      const updated = await prisma.session.update({
-        where: { id: session.id },
-        data: {
-          quickFeedbackOpen: true,
-          ...(reopenFinished ? finishedSessionReopenData() : {}),
-        },
-        select: {
-          type: true,
-          quizId: true,
-          qaEnabled: true,
-          qaOpen: true,
-          qaTitle: true,
-          qaModerationMode: true,
-          title: true,
-          moderationMode: true,
-          quickFeedbackEnabled: true,
-          quickFeedbackOpen: true,
-        },
-      });
-      invalidateSessionStatusCachesForCode(code);
-      return buildSessionChannels(updated);
-    }),
+    .mutation(({ input }) => openQuickFeedbackChannel(input.code.toUpperCase(), 'reopen')),
 
   /** Session-Info per Code (für Beitritt, Story 3.1, 3.2). Enthält Nickname-Konfiguration bei QUIZ. */
   getInfo: publicProcedure
@@ -12406,6 +12368,7 @@ const sessionCoreRouter = router({
             requireLearningDebrief: true,
           });
           const pdf = await buildSessionResultsPdf(data, {
+            usePublisherBrand: true,
             localeId: input.localeId,
             profile,
             beforeRender,
@@ -12873,6 +12836,7 @@ const sessionCoreRouter = router({
             requireLearningDebrief: true,
           });
           const pdf = await buildSessionResultsPdf(data, {
+            usePublisherBrand: true,
             localeId: input.localeId,
             profile,
             beforeRender,

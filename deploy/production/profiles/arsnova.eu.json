@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "version": 3,
+  "domain": "arsnova.eu",
+  "branding": {
+    "name": "arsnova.eu",
+    "logoKey": "arsnova-eu",
+    "primaryColor": "#002395"
+  },
+  "locales": ["de", "en", "fr", "es", "it"],
+  "creation": "LOCAL_AND_EDITORIAL",
+  "modes": ["LIVE"],
+  "startProtection": {
+    "default": "OPEN",
+    "allowed": ["OPEN", "PASSWORD", "TOKEN"]
+  },
+  "reveal": "HOST",
+  "features": {
+    "editorialAccess": true,
+    "peerInstruction": true,
+    "qa": true,
+    "quickFeedback": true
+  },
+  "results": {
+    "retention": "24H",
+    "laterExport": true
+  },
+  "resumeAfterClose": {
+    "teacher": true,
+    "participant": true
+  },
+  "templateExport": "WORKSPACE",
+  "integrations": {},
+  "appearance": "STANDARD"
+}

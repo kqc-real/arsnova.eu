@@ -5,7 +5,18 @@ function cell(text: string) {
   return '"' + text.replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""') + '"';
 }
 
-export function closingRows(data: SessionExportDTO, locale: string) {
+interface ReportLines {
+  reportHeader?: string;
+  reportFooter?: string;
+}
+export function brandedCsv(rows: string[], lines?: ReportLines | null) {
+  return [
+    ...(lines?.reportHeader ? [cell(lines.reportHeader)] : []),
+    ...rows,
+    ...(lines?.reportFooter ? [cell(lines.reportFooter)] : []),
+  ];
+}
+export function closingRows(data: SessionExportDTO, locale: string, lines?: ReportLines | null) {
   const labels = quizRunReportLabels(locale);
   const rows = quizRunCsvRows(data, locale);
   rows.push('', [labels.question, labels.participants, 'JSON'].map(cell).join(';'));
@@ -19,7 +30,7 @@ export function closingRows(data: SessionExportDTO, locale: string) {
   for (const team of data.teamLeaderboard ?? []) {
     rows.push([labels.team, team.teamName, JSON.stringify(team)].map(cell).join(';'));
   }
-  return rows;
+  return brandedCsv(rows, lines);
 }
 
 // Der einmalige Bericht gehört weder in den Status noch in den Browserspeicher.
@@ -27,6 +38,7 @@ export function consumeClosingReport<T extends object>(
   document: Document,
   locale: string,
   response: T & { closingReport?: SessionExportDTO },
+  lines?: ReportLines | null,
 ) {
   const { closingReport, ...status } = response;
   if (!closingReport) return status;
@@ -37,7 +49,7 @@ export function consumeClosingReport<T extends object>(
       closingReport.sessionCode,
     );
     const url = URL.createObjectURL(
-      new Blob(['\uFEFF', closingRows(closingReport, locale).join('\n')], {
+      new Blob(['\uFEFF', closingRows(closingReport, locale, lines).join('\n')], {
         type: 'text/csv;charset=utf-8',
       }),
     );

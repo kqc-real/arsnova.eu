@@ -25,6 +25,7 @@ const { footerBundleQueryMock, healthStatsQueryMock, swVersionUpdatesSubscribeMo
 
 vi.mock('./core/trpc.client', () => ({
   trpc: {
+    publisher: { presentation: { query: vi.fn().mockResolvedValue(null) } },
     health: {
       footerBundle: {
         query: footerBundleQueryMock,
@@ -252,6 +253,30 @@ describe('AppComponent', () => {
       expect(root.querySelector('.app-test-server a')?.getAttribute('href')).toBe(
         visible ? 'https://arsnova.eu/de/' : undefined,
       );
+      if (visible) {
+        fixture.componentInstance.appearance.apply({
+          version: 8,
+          appearance: 'SCHOOLBOOK',
+          locales: ['de'],
+          creation: 'EDITORIAL',
+          editorialAccess: true,
+          branding: {
+            name: 'Westermann',
+            logoKey: 'schoolbook',
+            primaryColor: '#006a65',
+            design: { whiteLabel: true },
+          },
+        });
+        fixture.detectChanges();
+        const links = root.querySelectorAll<HTMLAnchorElement>('.app-test-server a');
+        expect(links).toHaveLength(1);
+        expect(links[0]?.href).toBe('https://arsnova.eu/de/');
+        expect(links[0]?.textContent).toBe('arsnova.eu');
+        expect(links[0]?.parentElement?.textContent).toContain(
+          'Für den regulären Unterricht nutze',
+        );
+        expect(root.querySelector('#test-server-title')?.textContent).toContain('Testserver');
+      }
       fixture.componentInstance.isHomeRoute.set(false);
       fixture.detectChanges();
       expect(root.querySelector('.app-test-server')).toBeNull();

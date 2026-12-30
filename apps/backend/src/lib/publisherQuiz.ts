@@ -3,6 +3,8 @@ import { TRPCError } from '@trpc/server';
 import type { Prisma, PublisherQuiz } from '@prisma/client';
 import {
   PublisherDraftSchema,
+  publisherQuizConflicts,
+  type PublisherProfile,
   QuizExportV2Schema,
   remapLearningObjectiveBundle,
   type PublisherCreateQuiz,
@@ -15,7 +17,7 @@ import {
 } from '@arsnova/shared-types';
 import { requirePublisherAction } from './publisherAccess';
 import type { PublisherContext } from './publisherAuth';
-import { publisherContent } from './publisherProfile';
+import { publisherContent, protectionStatus } from './publisherProfile';
 
 const summaryFields = {
   id: true,
@@ -117,11 +119,17 @@ function readPublisherQuiz(
     await requirePublisherAction(tx, ctx, workspaceId, action);
     const row = await tx.publisherQuiz.findFirst({
       where: { workspaceId, id: quizId },
-      select: { ...summaryFields, document: true },
+      select: { ...summaryFields, document: true, launchOverride: true },
     });
     if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
-    const { document, ...info } = row;
-    return { ...summary(info), document: QuizExportV2Schema.parse(document) };
+    const { document, launchOverride, ...info } = row;
+    return {
+      ...summary(info),
+      document: QuizExportV2Schema.parse(document),
+      ...(ctx.profile.schemaVersion === 2 && {
+        startProtection: protectionStatus(ctx.profile, launchOverride),
+      }),
+    };
   });
 }
 
@@ -173,7 +181,18 @@ function copyForImport(source: QuizExport): QuizExportV2 {
   return result.data;
 }
 
+export function checkPublisherRules(profile: PublisherProfile, document: QuizExportV2) {
+  if (profile.schemaVersion !== 2) return;
+  const conflicts = publisherQuizConflicts(document.quiz, profile.quizRules);
+  if (conflicts.length)
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Publisher rules: ' + conflicts.join(', '),
+    });
+}
+
 function changes(ctx: PublisherContext, document: QuizExportV2) {
+  checkPublisherRules(ctx.profile, document);
   const { name, description, questions } = document.quiz;
   return {
     name,

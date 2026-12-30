@@ -1,6 +1,6 @@
 # Einstieg: Werkzeuge und Technologien (für Studierende ohne Vorerfahrung)
 
-**Stand:** 2026-10-18
+**Werkzeuge aktualisiert am 30. Dezember 2026**
 
 **Zielgruppe:** Du kannst **grundlegend programmieren** (z. B. Variablen, Schleifen, Funktionen in einer Hochschulsprache), kennst aber **noch nicht** die **Entwicklungswerkzeuge** und **Projekttechnologien** von arsnova.eu.
 
@@ -35,6 +35,16 @@ Welche **weiteren** Dokumente für deine Veranstaltung Pflicht sind, sagt dir di
 
 ## 2. Entwicklungswerkzeuge (kurz erklärt)
 
+Die [Liste mit Prüfbefehlen](../SETUP.md#entwicklungswerkzeuge) hilft dir bei der Installation und beim Rechnerwechsel.
+
+| Aufgabe                                                    | Benötigte Werkzeuge                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Projekt auschecken und Pakete installieren                 | Git, Node.js gemäß [`.nvmrc`](../../.nvmrc), npm                                                  |
+| Entwicklungsserver mit `npm run setup:dev` vorbereiten     | Lokale Docker Engine mit Compose, Playwright und Chromium über das Projekt                        |
+| Vollständigen Entwicklungsserver mit `npm run dev` starten | Zusätzlich Python 3.10 bis 3.13 mit venv für spaCy                                                |
+| Redaktionsbackend mit `npm run setup:profiles` prüfen      | Lokale Docker Engine mit BuildKit und Buildx, Bash, sed, Playwright und Chromium über das Projekt |
+| Unter Windows arbeiten                                     | WSL2 mit Ubuntu und Docker-Integration                                                            |
+
 ### VS Code (oder vergleichbarer Editor)
 
 - **Was:** Editor mit integriertem Terminal, Syntaxhervorhebung, Erweiterungen.
@@ -59,6 +69,14 @@ Welche **weiteren** Dokumente für deine Veranstaltung Pflicht sind, sagt dir di
 - **Im Projekt:** `docker compose up -d postgres redis` (siehe `onboarding.md`). Die Text-KI ist **kein** Pflichtstart; wer lokal mit Qwen3-4B experimentieren will, folgt [onboarding.md § Text-KI](../onboarding.md#optional-lokale-text-ki-qwen3-4b).
 - **Einstieg:** Du musst Docker nicht programmieren — nur installieren und den Befehl aus der Anleitung ausführen. [Docker — Get Started](https://docs.docker.com/get-started/) (Englisch).
 
+### Bash, sed und Docker Buildx
+
+Bash führt den [Profiltest](../../scripts/phase-0c/test-profiles.sh) aus. Das Werkzeug sed begrenzt beim Image-Bau die Zahl paralleler Build-Prozesse. Docker baut die App aus dem Checkout und stellt PostgreSQL, Redis und Nginx in Containern bereit. Für die beiden Testinstanzen brauchst du keine eigenen Installationen dieser Dienste.
+
+### Playwright und Chromium
+
+Playwright bedient Chromium automatisch. Nach `npm ci` installiert der jeweilige Setup-Befehl die passende Browserversion. Im [Test der Redaktion](../onboarding.md#redaktionsbackend-und-profiltest) kann Playwright beispielsweise prüfen, ob der direkte Aufruf der Quizsammlung bei einem Schulbuchprofil zur Anmeldung führt. Die Startseitenbilder findest du anschließend in `tmp/phase-0c/`.
+
 ### Windows + WSL2 (für dieses Repo der Standardweg)
 
 - **Was:** WSL2 ist eine Linux-Umgebung auf deinem Windows-Rechner.
@@ -69,7 +87,7 @@ Welche **weiteren** Dokumente für deine Veranstaltung Pflicht sind, sagt dir di
 ### Node.js und npm
 
 - **Was:** Node.js führt JavaScript/TypeScript-Werkzeuge aus; npm installiert Abhängigkeiten und startet Skripte.
-- **Im Projekt:** Für den Einstieg **Node 24.18.0 LTS** aus `.nvmrc` nutzen; **Node 22.23.4+ LTS** bleibt unterstützt. Die CI baut mit Node 22 und 24; `package.json` beschreibt die vollständige Engine-Regel.
+- **Im Projekt:** Für den Einstieg **Node 24.18.0 LTS** aus `.nvmrc` nutzen; die unterstützten Bereiche sind `>=22.23.4 <23` und `>=24.15.0 <25`. Die CI baut mit Node 22 und 24; `package.json` beschreibt die vollständige Engine-Regel.
 - **Merksatz:** Wenn `npm run dev` sofort scheitert, zuerst `node -v` prüfen.
 
 ---

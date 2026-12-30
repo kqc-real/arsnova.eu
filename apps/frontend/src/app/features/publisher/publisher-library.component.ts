@@ -17,6 +17,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import {
   PublisherCreateQuizSchema,
+  publisherQuizConflicts,
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
   type PublisherCreateQuiz,
   type PublisherQuizPage,
@@ -30,6 +31,7 @@ import {
 } from '../quiz/data/quiz-import-normalizer';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
+import { ruleConflict } from './publisher-policy';
 import { focusVisible } from './publisher-workspace.component';
 
 // Die Zuordnung gilt nur für die gewählte Quelle. Normale V1/V2-Dateien bleiben portabel.
@@ -230,6 +232,14 @@ export class PublisherLibraryComponent {
         return;
       }
       this.session.check(this.scope, options.signal);
+      const conflicts = publisherQuizConflicts(
+        payload.document.quiz,
+        this.scope.identity.quizRules,
+      );
+      if (conflicts.length) {
+        this.error.set(ruleConflict(conflicts));
+        return;
+      }
       if (warnings) {
         const numbers = (filter: (w: QuizImportWarning) => boolean) =>
           [
