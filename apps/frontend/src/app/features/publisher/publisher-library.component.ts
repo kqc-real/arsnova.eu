@@ -86,6 +86,7 @@ export class PublisherLibraryComponent {
     simplified: string;
     skipped: string;
     punctuation: string;
+    confidence: number;
     optionsLost: boolean;
   } | null>(null);
   private readonly reviewTitle = viewChild<ElementRef<HTMLElement>>('reviewTitle');
@@ -242,6 +243,7 @@ export class PublisherLibraryComponent {
           simplified: numbers((w) => w.kind === 'simplified_question'),
           skipped: numbers((w) => w.kind === 'skipped_question'),
           punctuation: numbers((w) => !!w.punctuationChanged),
+          confidence: payload.document.quiz.questions.filter((q) => q.confidenceEnabled).length,
           optionsLost: warnings.some((w) => w.kind === 'ignored_quiz_options'),
         });
         return;

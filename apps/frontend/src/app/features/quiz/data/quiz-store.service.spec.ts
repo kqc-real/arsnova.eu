@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  evaluateShortAnswer,
   isDemoQuizHistoryScopeId,
   type LearningObjectiveDerivedDraft,
 } from '@arsnova/shared-types';
@@ -1585,6 +1586,39 @@ describe('QuizStoreService', () => {
     ).toBe(true);
   });
 
+  it('bewertet ungekürzte click-Musterlösungen mit ihren Randzeichen', () => {
+    const store = TestBed.inject(QuizStoreService);
+    const imported = store.importQuiz({
+      name: 'Randzeichen',
+      questionList: [
+        {
+          TYPE: 'FreeTextQuestion',
+          questionText: 'Stadt',
+          answerOptionList: [
+            { answerText: ' Paris ', configTrimWhitespaces: false },
+            { answerText: '   ', configTrimWhitespaces: true },
+          ],
+        },
+      ],
+    });
+    const question = imported.quiz.questions[0]!;
+    expect(question.shortTextTrimWhitespace).toBe(false);
+    expect(question.answers.map((a) => a.text)).toEqual([' Paris ']);
+    const score = (studentAnswer: string) =>
+      evaluateShortAnswer({
+        studentAnswer,
+        modelAnswers: question.answers.map((a) => a.text),
+        maxPoints: 100,
+        settings: {
+          evaluationMode: question.shortTextEvaluationMode ?? 'exact',
+          trimWhitespace: question.shortTextTrimWhitespace ?? true,
+          normalizeWhitespace: question.shortTextNormalizeWhitespace ?? false,
+        },
+      }).points;
+    expect(score(' Paris ')).toBe(100);
+    expect(score('Paris')).toBe(0);
+  });
+
   it('importiert arsnova.click-Kurzantworten best effort mit praezisen Warnungen', () => {
     const service = TestBed.inject(QuizStoreService);
 
@@ -1596,7 +1630,7 @@ describe('QuizStoreService', () => {
           questionText: 'Nenne die Hauptstadt von Frankreich.',
           answerOptionList: [
             {
-              answerText: 'Paris',
+              answerText: ' Paris ',
               configCaseSensitive: false,
               configTrimWhitespaces: true,
               configUseKeywords: true,

@@ -536,19 +536,42 @@ def ilert_config(path: Path) -> tuple[str, str]:
         raise MonitorError("Ungültige oder ungeschützte ilert-Konfiguration.") from None
 
 
-def ilert_event(key: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """One open incident per retention monitor, including across delivery retries."""
+def ilert_event(payload: dict[str, Any]) -> dict[str, Any]:
+    """Only public incident data may enter the durable per-instance queue."""
     instance = payload["instance"]
     resolved = payload["event"] == "recovery"
     ids = ", ".join(item["id"] for item in payload["alerts"])
     title = "Entwarnung" if resolved else f'{payload["level"]} – {ids}'
-    return {
-        "integrationKey": key,
+    event = {
         "alertKey": f"retention-{instance}",
         "eventType": "RESOLVE" if resolved else "ALERT",
         "summary": f"{instance} – Ergebnisfristen – {title}",
         "customDetails": payload,
     }
+    if not resolved:
+        # ilert only applies priority at creation, not when severity changes.
+        event["priority"] = "HIGH"
+        event["severity"] = 1 if payload["level"] == "critical" else 3
+        if payload["event"] == "update":
+            event["comments"] = [{"content": f'{payload["observedAt"]} – aktive Regeln: {title}'}]
+    return event
+
+
+def deliver_ilert(
+    state_file: Path, state: dict[str, Any], key: str, event: dict[str, Any] | None,
+    *, timeout: int = REQUEST_TIMEOUT_SECONDS,
+) -> None:
+    """Persist each transition before sending. A lost response can mean a duplicate."""
+    pending = state.setdefault("pendingEvents", [])
+    if not isinstance(pending, list):
+        raise MonitorError("Ungültige ilert-Warteschlange.")
+    if event and not (pending and event["customDetails"]["event"] == "repeat"):
+        pending.append(event)
+    save_state(state_file, state)
+    while pending:
+        post_json(ILERT_EVENTS_URL, {**pending[0], "integrationKey": key}, timeout=timeout)
+        pending.pop(0)
+        save_state(state_file, state)
 
 
 EU_PATHS = ("/", "/de/", "/trpc/health.check")
@@ -618,21 +641,20 @@ def monitor_eu_https(state_file: Path, key: str, instance: str) -> dict[str, Any
     state = load_state(state_file)
     event, next_state, _ = notification_decision(state, result, int(time.time()))
     next_state["checks"] = checks
-    if event:
+    payload = None
+    if event and (event != "repeat" or failures):
         recovery = event == "recovery"
         test = instance == "arsnova-eu-https-test"
         reason = "wieder erreichbar" if recovery else ", ".join(
             f"{path} ({code})" for path, code in failures.items()
         )
         payload = {
-            "integrationKey": key,
             "alertKey": "arsnova-eu-https-test" if test else "arsnova-eu-https",
             "eventType": "RESOLVE" if recovery else "ALERT",
             "summary": ("[TEST] " if test else "") + f"arsnova.eu – HTTPS – {reason}",
             "customDetails": {"checks": checks, "event": event, "test": test},
         }
-        post_json(ILERT_EVENTS_URL, payload, timeout=EU_TIMEOUT_SECONDS)
-    save_state(state_file, next_state)
+    deliver_ilert(state_file, next_state, key, payload, timeout=EU_TIMEOUT_SECONDS)
     return {"checks": checks, "activeLevel": next_state["activeLevel"], "notification": event}
 
 
@@ -777,6 +799,8 @@ def run(argv: Iterable[str]) -> int:
             raise MonitorError("ilert nur separat für die Fristprüfung konfigurieren.")
         config_file = Path(ilert_path)
         ilert_key, heartbeat_url = ilert_config(config_file)
+        if instance.endswith("-test"):
+            heartbeat_url = None
         webhook_url = ILERT_EVENTS_URL
         state_file = config_file.parent / "state.json"
     if args.arsnova_eu_https and (
@@ -859,6 +883,7 @@ def run(argv: Iterable[str]) -> int:
 
         retention_delivery_error = None
         https = None
+        payload = None
         if event is not None:
             payload = build_notification(
                 notification["notificationResult"],
@@ -867,21 +892,21 @@ def run(argv: Iterable[str]) -> int:
                 observed_at,
                 resolved_alerts=notification["resolvedAlerts"],
             )
-            if args.dry_run:
+        if args.dry_run:
+            if payload:
                 print(json.dumps(payload, ensure_ascii=False))
-            else:
-                if ilert_key:
-                    payload = ilert_event(ilert_key, payload)
-                if args.arsnova_eu_https:
-                    try:
-                        post_json(webhook_url, payload, timeout=EU_TIMEOUT_SECONDS)
-                    except MonitorError as error:
-                        # Still check HTTPS. Only commit the states whose delivery succeeded.
-                        retention_delivery_error = error
-                else:
-                    post_json(webhook_url, payload, bearer_token)
-
-        if not args.dry_run and not retention_delivery_error:
+        elif ilert_key:
+            try:
+                deliver_ilert(
+                    state_file, next_state, ilert_key, ilert_event(payload) if payload else None,
+                    timeout=EU_TIMEOUT_SECONDS if args.arsnova_eu_https else REQUEST_TIMEOUT_SECONDS,
+                )
+            except MonitorError as error:
+                # The independent HTTPS transition must still be observed.
+                retention_delivery_error = error
+        else:
+            if payload:
+                post_json(webhook_url, payload, bearer_token)
             save_state(state_file, next_state)
         if args.arsnova_eu_https:
             https = monitor_eu_https(state_file.with_name(f"https-{instance}.json"), ilert_key, instance)

@@ -603,7 +603,8 @@ function mapFreeTextQuestion(params: {
   let mergedAnswerCount = 0;
 
   for (const answer of parsedAnswers.answers) {
-    const normalizedAnswer = normalizeShortTextValue(answer.text, normalizationOptions);
+    const text = trimWhitespace.value ? answer.text.trim() : answer.text;
+    const normalizedAnswer = normalizeShortTextValue(text, normalizationOptions);
     if (!normalizedAnswer) {
       continue;
     }
@@ -613,7 +614,7 @@ function mapFreeTextQuestion(params: {
     }
     seenNormalizedAnswers.add(normalizedAnswer);
     answers.push({
-      text: answer.text,
+      text,
       isCorrect: true,
     });
   }
@@ -826,8 +827,8 @@ function readClickFreeTextAnswers(value: unknown): ParsedClickFreeTextAnswers {
       continue;
     }
 
-    const text = readOptionalString(answer['answerText']);
-    if (!text) {
+    const text = answer['answerText'];
+    if (typeof text !== 'string' || !text.trim()) {
       discardedAnswerCount += 1;
       continue;
     }

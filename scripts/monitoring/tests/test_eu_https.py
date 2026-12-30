@@ -82,13 +82,13 @@ class CombinedJobTest(unittest.TestCase):
             mocked = stack.enter_context(mock.patch.object(monitor, name))
             self.record.attach_mock(mocked, name)
 
-    def cycle(self, at, failure=None, late=0, dry=False):
+    def cycle(self, at, failure=None, late=0, dry=False, pending=0, retention_only=False):
         checks = dict.fromkeys(monitor.EU_PATHS, "ok")
         if failure:
             checks[failure] = "http_503"
         self.record.eu_https_checks.return_value = checks
-        raw = json.dumps(dict(measuredAt=at, invalid=0, held=0, pending=0, projections=0, late=late))
-        args = ["--publisher-retention", "--arsnova-eu-https"]
+        raw = json.dumps(dict(measuredAt=at, invalid=0, held=0, pending=pending, projections=0, late=late))
+        args = ["--publisher-retention"] + ([] if retention_only else ["--arsnova-eu-https"])
         with mock.patch.object(sys, "stdin", io.StringIO(raw)), mock.patch.object(monitor.time, "time", return_value=at):
             return monitor.run(args + (["--dry-run"] if dry else []))
 
@@ -109,6 +109,7 @@ class CombinedJobTest(unittest.TestCase):
             ("arsnova-eu-https", "RESOLVE"), ("retention-arsnova-eu-retention", "RESOLVE"),
         ])
         self.assertEqual(self.record.ping_heartbeat.call_count, 6)
+        self.record.ping_heartbeat.assert_called_with(self.ping, timeout=monitor.EU_TIMEOUT_SECONDS)
         for key in (self.key, self.ping):
             self.assertNotIn(key, self.output.getvalue())
             for f in self.root.glob("*-*.json"):
@@ -148,11 +149,96 @@ class CombinedJobTest(unittest.TestCase):
         self.assertEqual(self.record.post_json.call_args.args[1]["eventType"], "RESOLVE")
         self.assertEqual(self.record.ping_heartbeat.call_count, 3)
 
+    def check_failed_alert_then_healthy(self, key, failure=None, late=0):
+        self.cycle(100, failure)
+        send = self.record.post_json
+        send.side_effect = monitor.MonitorError("missing response")
+        with self.assertRaises(monitor.MonitorError):
+            self.cycle(160, failure, late=late)
+        self.assertEqual(self.record.ping_heartbeat.call_count, 1)
+        states = [p.read_text() for p in self.root.glob("*-*.json")]
+        self.assertEqual(sum(bool(json.loads(s)["pendingEvents"]) for s in states), 1)
+        for secret in (self.key, self.ping):
+            self.assertNotIn(secret, "".join(states))
+        send.side_effect = None
+        self.cycle(220)
+        self.assertEqual(send.call_count, 2)
+        self.cycle(280)
+        self.cycle(340)
+        events = [c.args[1] for c in send.call_args_list]
+        self.assertEqual(events[0], events[1])
+        self.assertEqual([(e["alertKey"], e["eventType"]) for e in events],
+                         [(key, "ALERT"), (key, "ALERT"), (key, "RESOLVE")])
+        self.assertEqual(self.record.ping_heartbeat.call_count, 4)
+
+    def test_http_recovers_immediately_after_failed_alert(self):
+        self.check_failed_alert_then_healthy("arsnova-eu-https", failure="/")
+
+    def test_retention_recovers_immediately_after_failed_alert(self):
+        self.check_failed_alert_then_healthy("retention-" + self.production, late=1)
+
+    def test_recovery_queues_behind_missing_ack_and_retries_only_unconfirmed_event(self):
+        send = self.record.post_json
+        send.side_effect = monitor.MonitorError("missing response")
+        for at in (100, 160, 220):
+            with self.assertRaises(monitor.MonitorError):
+                self.cycle(at, late=int(at == 100))
+        self.record.ping_heartbeat.assert_not_called()
+        send.side_effect = [None, monitor.MonitorError("missing response")]
+        with self.assertRaises(monitor.MonitorError):
+            self.cycle(280)
+        send.side_effect = None
+        self.cycle(340)
+        self.assertEqual([c.args[1]["eventType"] for c in send.call_args_list],
+                         ["ALERT"] * 4 + ["RESOLVE"] * 2)
+        self.record.ping_heartbeat.assert_called_once_with(self.ping, timeout=monitor.EU_TIMEOUT_SECONDS)
+
+    def test_escalation_updates_the_open_incident(self):
+        # Model default ilert grouping. A repeat keeps the original title and
+        # priority. A responder subscribed to new comments sees each once.
+        opened = {}
+        comments = []
+        def accept(url, event, **kwargs):
+            if not opened:
+                opened.update(event)
+            self.assertEqual(event["alertKey"], opened["alertKey"])
+            self.assertEqual(event["eventType"], "ALERT")
+            opened["severity"] = event["severity"]
+            for comment in event.get("comments", []):
+                if comment["content"] not in comments:
+                    comments.append(comment["content"])
+
+        self.record.post_json.side_effect = accept
+        self.cycle(100, pending=1)
+        self.cycle(160, pending=1)
+        self.assertEqual((opened["severity"], opened["priority"]), (3, "HIGH"))
+        self.assertEqual(comments, [])
+        self.cycle(220, pending=1, late=1)
+        self.assertEqual(opened["severity"], 1)
+        self.assertNotIn("retention_late", opened["summary"])
+        self.assertEqual(len(comments), 1)
+        self.assertIn("critical", comments[0])
+        self.assertIn("retention_late", comments[0])
+        self.assertIn("retention_pending", comments[0])
+        self.cycle(280, pending=1, late=1)
+        self.assertEqual(self.record.post_json.call_count, 2)
+
+    def test_retention_probe_never_pings_production(self):
+        monitor.os.environ["MONITORING_INSTANCE"] = "arsnova-eu-fristen-test"
+        for at in (100, 160, 220):
+            self.cycle(at, late=int(at == 100), retention_only=True)
+        self.record.ping_heartbeat.assert_not_called()
+        self.record.eu_https_checks.assert_not_called()
+        self.assertEqual([(c.args[1]["alertKey"], c.args[1]["eventType"])
+                          for c in self.record.post_json.call_args_list],
+                         [("retention-arsnova-eu-fristen-test", kind) for kind in ("ALERT", "RESOLVE")])
+
     def test_test_instance_has_own_key_and_state(self):
         monitor.os.environ["MONITORING_INSTANCE"] = "arsnova-eu-https-test"
         self.cycle(100, "/")
         self.cycle(160, "/")
         payload = self.record.post_json.call_args.args[1]
+        self.record.ping_heartbeat.assert_not_called()
         self.assertEqual(payload["alertKey"], "arsnova-eu-https-test")
         self.assertTrue(payload["summary"].startswith("[TEST]"))
         self.assertFalse((self.root / ("https-" + self.production + ".json")).exists())

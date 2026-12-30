@@ -6092,7 +6092,10 @@ export function validateQuestionInput(input: AddQuizQuestionInput): ValidatedQue
     difficulty: input.difficulty,
     order: 0,
     answers: input.answers.map((answer) => ({
-      text: answer.text.trim(),
+      text:
+        input.type === 'SHORT_TEXT' && input.shortTextTrimWhitespace === false && answer.text.trim()
+          ? answer.text
+          : answer.text.trim(),
       isCorrect: answer.isCorrect,
     })),
     skipReadingPhase: input.skipReadingPhase ?? false,
@@ -6279,7 +6282,10 @@ function normalizeStoredQuestion(
   const answersRaw = Array.isArray(candidate['answers']) ? candidate['answers'] : [];
   const answers: QuizAnswer[] = [];
   for (const answer of answersRaw) {
-    const normalized = normalizeStoredAnswer(answer);
+    const normalized = normalizeStoredAnswer(
+      answer,
+      candidate['type'] === 'SHORT_TEXT' && candidate['shortTextTrimWhitespace'] === false,
+    );
     if (normalized) answers.push(normalized);
     else if (issues) issues.discarded++;
   }
@@ -6476,7 +6482,7 @@ function normalizeStoredQuestion(
   };
 }
 
-function normalizeStoredAnswer(value: unknown): QuizAnswer | null {
+function normalizeStoredAnswer(value: unknown, preserveWhitespace: boolean): QuizAnswer | null {
   if (!value || typeof value !== 'object') return null;
 
   const candidate = value as Record<string, unknown>;
@@ -6488,7 +6494,7 @@ function normalizeStoredAnswer(value: unknown): QuizAnswer | null {
   if (typeof text !== 'string' || text.trim().length === 0 || text.length > 500) return null;
   if (typeof isCorrect !== 'boolean') return null;
 
-  return { id, text: text.trim(), isCorrect };
+  return { id, text: preserveWhitespace ? text : text.trim(), isCorrect };
 }
 
 function buildCopyName(value: string): string {

@@ -338,6 +338,9 @@
       <trans-unit id="publisher.clickReview" datatype="html">
         <source>Import aus arsnova.click prüfen</source>
       </trans-unit>
+      <trans-unit id="publisher.clickConfidence" datatype="html">
+        <source>Fragen mit Selbsteinschätzung</source>
+      </trans-unit>
       <trans-unit id="publisher.clickCount" datatype="html">
         <source>Anzahl importierbarer Fragen</source>
       </trans-unit>

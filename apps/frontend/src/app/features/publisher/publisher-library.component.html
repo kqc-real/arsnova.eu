@@ -31,6 +31,12 @@
             {{ preview.mapped }}
           </p>
         }
+        @if (preview.confidence) {
+          <p>
+            <span i18n="@@publisher.clickConfidence">Fragen mit Selbsteinschätzung</span> ·
+            {{ preview.confidence }}
+          </p>
+        }
         @if (preview.simplified) {
           <p>
             <span i18n="@@publisher.clickSimplified">Fragen mit vereinfachten Einstellungen</span> ·

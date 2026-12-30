@@ -450,6 +450,10 @@
         <source>Import aus arsnova.click prüfen</source>
         <target>Vérifier l’import depuis arsnova.click</target>
       </trans-unit>
+      <trans-unit id="publisher.clickConfidence" datatype="html">
+        <source>Fragen mit Selbsteinschätzung</source>
+        <target>Questions avec autoévaluation</target>
+      </trans-unit>
       <trans-unit id="publisher.clickCount" datatype="html">
         <source>Anzahl importierbarer Fragen</source>
         <target>Nombre de questions à importer</target>

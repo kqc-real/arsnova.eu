@@ -7,6 +7,7 @@ import { PUBLISHER_ROUTES } from './publisher.routes';
 import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  evaluateShortAnswer,
   PublisherDraftSchema,
   PublisherCreateQuizSchema,
   QuizExportV2Schema,
@@ -566,6 +567,53 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(api.createQuiz.mutate).toHaveBeenCalledWith(
       { workspaceId: a, document },
       expect.anything(),
+    );
+  });
+
+  it('bewertet ungekürzte click-Musterlösungen mit ihren Randzeichen', async () => {
+    const { view, load } = await importView();
+    await load({
+      name: 'Randzeichen',
+      questionList: [
+        {
+          TYPE: 'FreeTextQuestion',
+          questionText: 'Stadt',
+          answerOptionList: [
+            { answerText: ' Paris ', configTrimWhitespaces: false },
+            { answerText: '   ', configTrimWhitespaces: true },
+          ],
+        },
+      ],
+    });
+    const question = view.review()!.payload.document.quiz.questions[0]!;
+    expect(question.shortTextTrimWhitespace).toBe(false);
+    expect(question.answers.map((a) => a.text)).toEqual([' Paris ']);
+    const score = (studentAnswer: string) =>
+      evaluateShortAnswer({
+        studentAnswer,
+        modelAnswers: question.answers.map((a) => a.text),
+        maxPoints: 100,
+        settings: {
+          evaluationMode: question.shortTextEvaluationMode ?? 'exact',
+          trimWhitespace: question.shortTextTrimWhitespace ?? true,
+          normalizeWhitespace: question.shortTextNormalizeWhitespace ?? false,
+        },
+      }).points;
+    expect(score(' Paris ')).toBe(100);
+    expect(score('Paris')).toBe(0);
+  });
+
+  it('zeigt die Selbsteinschätzung getrennt von Typänderungen im Maximalbeispiel', async () => {
+    const { view, load, fixture } = await importView();
+    await load(
+      JSON.parse(
+        readFileSync('../../docs/examples/quiz-import/arsnova-click-maximal-export.json', 'utf8'),
+      ),
+    );
+    expect(view.review()?.payload.document.quiz.questions).toHaveLength(8);
+    expect(view.review()?.confidence).toBe(6);
+    expect(fixture.nativeElement.querySelector('#import-summary').textContent).toMatch(
+      /Fragen mit Selbsteinschätzung\s*·\s*6/,
     );
   });
 

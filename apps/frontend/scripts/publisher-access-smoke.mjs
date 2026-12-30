@@ -153,12 +153,15 @@ async function visit(browser, publisher, locale) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const legacy = {
         name: 'Importtest',
+        sessionConfig: { confidenceSliderEnabled: true },
         questionList: [
           { TYPE: 'Unsupported', questionText: 'Unbekannter Typ' },
           {
             TYPE: 'FreeTextQuestion',
             questionText: 'Ort',
-            answerOptionList: [{ answerText: 'Rom', configUsePunctuation: false }],
+            answerOptionList: [
+              { answerText: ' Rom ', configTrimWhitespaces: false, configUsePunctuation: false },
+            ],
           },
         ],
       };
@@ -174,6 +177,7 @@ async function visit(browser, publisher, locale) {
       );
       await upload.setInputFiles(file);
       await review.locator('h2:focus').waitFor();
+      assert.match(await review.innerText(), /Fragen mit Selbsteinschätzung\s*·\s*1/);
       assert.match(await review.innerText(), /Übersprungene Fragen\s*·\s*1/);
       assert.match(await review.innerText(), /Satzzeichen[^·]+·\s*2/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -189,6 +193,9 @@ async function visit(browser, publisher, locale) {
       const copy = (await saved.json()).result.data;
       assert.equal(copy.document.quiz.questions.length, 1);
       assert.equal(copy.document.quiz.questions[0].order, 0);
+      assert.equal(copy.document.quiz.questions[0].confidenceEnabled, true);
+      assert.equal(copy.document.quiz.questions[0].shortTextTrimWhitespace, false);
+      assert.equal(copy.document.quiz.questions[0].answers[0].text, ' Rom ');
       await page.waitForURL((url) => url.pathname.endsWith('/' + copy.quizId));
       await page.getByRole('link', { name: 'Zur Redaktion' }).press('Enter');
       await signedIn(index);
