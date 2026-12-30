@@ -26,7 +26,7 @@ const es: Messages = {
   languageSwitcher: {
     label: 'Idioma',
     currentLanguage: 'Español',
-    chooseLanguage: 'Elegir idioma',
+    chooseLanguage: 'ES – Español – Elegir idioma',
   },
   themeSwitcher: {
     label: 'Apariencia',

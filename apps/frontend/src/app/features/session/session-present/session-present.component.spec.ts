@@ -412,6 +412,8 @@ describe('SessionPresentComponent', () => {
     const skip = root.querySelector<HTMLButtonElement>(
       '[data-testid="presenter-quiz-skip-question"]',
     );
+    expect(skip?.hasAttribute('aria-label')).toBe(false);
+    expect(skip?.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
     expect(skip?.getAttribute('aria-keyshortcuts')).toBe('S');
     expect(skip?.querySelector('mat-icon')).toBeNull();
     expect(skip?.querySelector('kbd')?.textContent).toBe('S');
@@ -7327,6 +7329,8 @@ describe('SessionPresentComponent', () => {
 
     component.session.update((session) => session && { ...session, status: 'RESULTS' });
     fixture.detectChanges();
+    expect(button.hasAttribute('aria-label')).toBe(false);
+    expect(hint()?.getAttribute('aria-hidden')).toBe('true');
     expect(button.getAttribute('aria-describedby')).toBe(hint()?.id);
     expect(returnAction.appearance).toBe('filled');
     expect(Array.from(hint()!.children, (child) => child.textContent)).toEqual([

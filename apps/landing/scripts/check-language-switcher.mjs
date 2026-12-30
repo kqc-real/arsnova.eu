@@ -59,6 +59,11 @@ async function assertSwitcher(page, buttonId, label, hash = '#qa-wall') {
   const button = page.locator(`#${buttonId}`);
   await button.waitFor({ state: 'visible' });
 
+  const visibleLabel = (await button.locator('span').textContent())?.trim();
+  const accessibleName = await button.getAttribute('aria-label');
+  if (!visibleLabel || !accessibleName?.split(' – ').includes(visibleLabel)) {
+    throw new Error(`${label}: language switcher name must include ${visibleLabel}`);
+  }
   const hasPopup = await button.getAttribute('aria-haspopup');
   if (hasPopup != null) {
     throw new Error(`${label}: aria-haspopup must be absent, got ${JSON.stringify(hasPopup)}`);
