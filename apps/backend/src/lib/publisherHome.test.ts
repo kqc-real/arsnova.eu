@@ -7,7 +7,7 @@ import type { PublisherPresentation } from '@arsnova/shared-types';
 import { describe, expect, it, vi } from 'vitest';
 import { createPublisherHomeRouter } from './publisherHome';
 
-const copy = { title: 'Quiz & Lernen </title><script>1</script>', description: '"Test" & $&' };
+const copy = { title: 'Quiz & Lernen </title><ScRiPt>1</ScRiPt>', description: '"Test" & $&' };
 const seo = { de: copy, en: copy, es: copy, fr: copy, it: copy };
 const profile: PublisherPresentation = {
   version: 3,
@@ -59,14 +59,13 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
         const response = await fetch(root + '?homescreen=1');
         expect(response.headers.get('cache-control')).toBe('no-store');
         const html = await response.text();
-        const title = 'Quiz &amp; Lernen &lt;/title&gt;&lt;script&gt;1&lt;/script&gt;';
+        const title = 'Quiz &amp; Lernen &lt;/title&gt;&lt;ScRiPt&gt;1&lt;/ScRiPt&gt;';
         expect(html).toContain('<meta name="arsnova-publisher-home" content="de">');
         expect(html).toContain('<title>' + prefix + title + '</title>');
         expect(html).toContain('property="og:title" content="' + title + '"');
         expect(html).toContain('name="description" content="&quot;Test&quot; &amp; $&amp;"');
-        expect(html.match(/<script[^>]*>.*?<\/script>/g)).toEqual([
-          '<script id="boot">init()</script>',
-        ]);
+        expect(html).toContain('<script id="boot">init()</script>');
+        expect(html.toLowerCase().split('<script')).toHaveLength(2);
         expect(html).not.toContain('arsnova-schema-org');
         const noWhiteLabel = { ...profile, branding: { ...profile.branding, design: { seo } } };
         load.mockResolvedValueOnce(noWhiteLabel);
