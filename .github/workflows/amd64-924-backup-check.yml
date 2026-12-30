@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   click:
-    name: AMD64 · Bestände und Sicherungsweg prüfen
+    name: AMD64 · Lokalen Rückfall erstellen und prüfen
     if: github.repository == 'kqc-real/arsnova.eu' && github.actor == github.repository_owner && vars.DEPLOY_TARGETS == 'arm64,amd64'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -53,3 +53,4 @@ jobs:
           cat scripts/deploy/click-test/check-active.py >> "$dir/check.py"
           trap 'rm -f -- "$dir/key" "$dir/hosts" "$dir/check.py"; rmdir -- "$dir"' EXIT
           remote 'python3 -IB -' < "$dir/check.py"
+          remote 'bash -se' < scripts/deploy/click-test/local-backup.sh
