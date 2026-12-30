@@ -1395,6 +1395,18 @@ wirksam. Zur Wiederfreigabe das Ziel aus der Variable entfernen und die
 [Freigabe auf dem App-Host](operations/OPEN-WEIGHT-LLM-SECOND-HOST-RUNBOOK.md#122-kurzen-produktiven-test-aktivieren)
 bewusst wieder vornehmen.
 
+#### Isolierter Redaktionstest auf arsnova.click
+
+Solange die öffentliche Testdomain über das gesperrte Original und den separaten Testzugang läuft, nimmt der AMD64-Job den [Wechsel im Testprojekt](../scripts/deploy/click-test/rollout.py). Der Ablauf nutzt die Bestandsprüfungen aus [PR #922](https://github.com/kqc-real/arsnova.eu/pull/922) mit der von der CI geprüften Zielreferenz. Bereits ein Hinweis auf den aktiven Testzugang unterbindet die reguläre Bereinigung und den Produktionsstart. Bei unvollständiger Zuordnung scheitert der Job. Die Sperre der ursprünglichen Installation bleibt erhalten.
+
+- Der Job kontrolliert den aktuellen Commit, das native Image mit Digest und `APP_VERSION`, die bekannten Compose-Dateien, die Trennung von PostgreSQL und Redis sowie den deaktivierten privaten LLM-Zugang. Prisma und die SQL-Datei für die Buchstarts müssen zum geprüften Testbestand passen. Änderungen daran erfordern zuerst eine gesonderte Datenbankprüfung und eine Anpassung des freigegebenen Stands in `CONTRACT`. Der Job führt keine Migrationen aus.
+- Vor der Unterbrechung müssen beide Replikate, Profil 2 »Westermann (Test)«, die lokale Rückkehrversion und das neue Image bereit sein. Eine Klasse, eigenständiges Feedback oder eine offene WebSocket-Verbindung verhindern den Wechsel. Nach Schließen des Testzugangs wird der Leerlauf erneut geprüft. Bei Benutzung den CI-Job nach Ende der Sitzung erneut ausführen. Keine Sitzungen für das Release löschen.
+- Nur App A, App B, Relay und PDF-Worker werden für das neue App-Image ersetzt. Der Testzugang ist dabei kurz unterbrochen. Der Controller übernimmt den Digest erst nach den internen Prüfungen. Die beiden lokalen App-Zugänge, HTTPS, WebSockets, Relay, die PWA-Kennung und das Profil werden nach dem Öffnen geprüft. Der zweite SSH-Schritt kontrolliert den tatsächlich aktiven Stand erneut. Der Produktionsstand der stillgelegten Installation ist kein Beleg für die öffentliche Testversion.
+- Wenn der Start des neuen Images vor der Freigabe scheitert und die Zuordnung eindeutig bleibt, stellt der Job die vorherige Version lokal wieder her. Bei unklarer Zuordnung oder Belegung während des Wechsels bleibt der Testzugang geschlossen. In diesem Fall Sperre, Container und Referenz unter Betriebskontrolle abgleichen. Nach dem Öffnen darf kein ungeprüfter Rückwechsel über neue Sitzungen hinweg erfolgen.
+- Für eine freigegebene Rücknahme den geprüften Controller als `deploy` auf dem Testhost mit denselben Zielvariablen wie im CI-Job ausführen. `CLICK_ROLLBACK_FROM` muss dem vollständigen aktuell laufenden Commit entsprechen. `DEPLOY_SHA` und `DEPLOY_IMAGE` auf den vor dem Wechsel protokollierten Commit und Digest setzen. `python3 -IB rollout.py rollback` lädt kein Image nach. Anschließend `python3 -IB rollout.py verify` mit denselben Zielwerten aufrufen.
+
+Die [Vertragstests](../scripts/deploy/click-test.test.mjs) laufen mit `node --test scripts/deploy/click-test.test.mjs`. Sie verwenden Ersatzdienste. Für die Abnahme zusätzlich die tatsächliche Release-ID in `/trpc/health.check` und das Profil unter `/trpc/publisher.presentation` auf beiden öffentlichen Domains prüfen.
+
 ### 10.4 Eigener Deploy-Branch, Pfad oder SSH-Port
 
 Der [eingecheckte Workflow](../.github/workflows/ci.yml) verwendet `main`,
