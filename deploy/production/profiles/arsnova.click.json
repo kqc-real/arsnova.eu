@@ -153,7 +153,7 @@
       "texts": {
         "de": {
           "title": "Bist du bereit?",
-          "subtitle": "Gib deinen Code ein oder scanne den QR-Code mit deiner Kamera.",
+          "subtitle": "Gib deinen Code ein oder scanne den QR-Code.",
           "welcome": "Live mit deiner Klasse",
           "editorialNote": "Prüfe vor der Freigabe den Buchlink und den Startschutz.",
           "reportHeader": "Westermann · Unterrichtsquiz",
@@ -181,7 +181,7 @@
         },
         "en": {
           "title": "Are you ready?",
-          "subtitle": "Enter the code you got in class. Or scan the QR code with your camera.",
+          "subtitle": "Enter your code or scan the QR code.",
           "welcome": "Live with your class",
           "editorialNote": "Check the book link and launch protection before publishing.",
           "reportHeader": "Westermann · Classroom quiz",
@@ -209,7 +209,7 @@
         },
         "fr": {
           "title": "On commence ?",
-          "subtitle": "Entre le code reçu en classe. Tu peux aussi scanner le code QR avec ton appareil photo.",
+          "subtitle": "Entre ton code ou scanne le code QR.",
           "welcome": "En direct avec ta classe",
           "editorialNote": "Vérifiez le lien du manuel et la protection du lancement avant publication.",
           "reportHeader": "Westermann · Quiz en classe",
@@ -237,7 +237,7 @@
         },
         "es": {
           "title": "¿Empezamos?",
-          "subtitle": "Escribe el código que te dieron en clase. También puedes escanear el código QR con tu cámara.",
+          "subtitle": "Escribe tu código o escanea el código QR.",
           "welcome": "En directo con tu clase",
           "editorialNote": "Comprueba el enlace del libro y la protección de inicio antes de publicar.",
           "reportHeader": "Westermann · Quiz en clase",
@@ -265,7 +265,7 @@
         },
         "it": {
           "title": "Ci sei?",
-          "subtitle": "Inserisci il codice ricevuto in classe. Puoi anche scansionare il codice QR con la fotocamera.",
+          "subtitle": "Inserisci il tuo codice o scansiona il codice QR.",
           "welcome": "In diretta con la tua classe",
           "editorialNote": "Controlla il link del libro e la protezione di avvio prima della pubblicazione.",
           "reportHeader": "Westermann · Quiz in classe",

@@ -40,7 +40,7 @@ OLD_BUILD = "7048f2b7395d0a18494dcfc4c0ba611a7cf494e8b6d3762b14d4198597fe5eaa"
 # Ausschließlich der geprüfte additive Schritt zwischen diesen beiden Prisma-Bäumen.
 QUIZ_TREE = "e2fff5dc6bd9b7da395aa5ef25e70b6179c66367"
 PROFILE_FILE = "deploy/production/profiles/arsnova.click.json"
-PROFILE_SHA256 = "df7247aed82bb8654d19896c6fea4a2d38a2041b23315e36bef9587d035535da"
+PROFILE_SHA256 = "7febc7f51332eedf2cafe524580eae1d1a6c27ad30cd9766d9d0271e742bbe55"
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
 HISTORY_AFTER = "1c86976f59c1d97930eb53f0d7f260ec4fbb2451f216a207f9dcdb47ff416dcc"

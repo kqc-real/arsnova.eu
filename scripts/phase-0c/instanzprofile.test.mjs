@@ -144,6 +144,8 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
       for (const lang of APP_LOCALES) {
         const { welcome, title, subtitle, links, learner } = design.texts[lang];
         assert.ok(learner.joinTitle);
+        assert.match(subtitle, /QR/);
+        assert.doesNotMatch(subtitle, /Kamera|camera|appareil photo|cámara|fotocamera/i);
         // Ohne Begrüßung würde die Startseite den Namen aus der Kopfzeile wiederholen.
         assert.ok(welcome);
         const home = [
