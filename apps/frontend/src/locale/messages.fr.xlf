@@ -446,6 +446,42 @@
         <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
         <target>Le fichier du quiz est prêt à être téléchargé.</target>
       </trans-unit>
+      <trans-unit id="publisher.clickReview" datatype="html">
+        <source>Import aus arsnova.click prüfen</source>
+        <target>Vérifier l’import depuis arsnova.click</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfidence" datatype="html">
+        <source>Fragen mit Selbsteinschätzung</source>
+        <target>Questions avec autoévaluation</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickCount" datatype="html">
+        <source>Anzahl importierbarer Fragen</source>
+        <target>Nombre de questions à importer</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSkipped" datatype="html">
+        <source>Übersprungene Fragen</source>
+        <target>Questions ignorées</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickMapped" datatype="html">
+        <source>Fragen mit geändertem Typ</source>
+        <target>Questions dont le type change</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSimplified" datatype="html">
+        <source>Fragen mit vereinfachten Einstellungen</source>
+        <target>Questions avec des paramètres simplifiés</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickOptions" datatype="html">
+        <source>Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.</source>
+        <target>Certains paramètres ou certaines données de session de l’ancienne version seront omis.</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfirm" datatype="html">
+        <source>Als Entwurf übernehmen</source>
+        <target>Importer comme brouillon</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickPunctuation" datatype="html">
+        <source>Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</source>
+        <target>La ponctuation peut modifier l’évaluation de ces réponses courtes</target>
+      </trans-unit>
       <trans-unit id="publisher.fileError" datatype="html">
         <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
         <target>Fichier de quiz non valide. Vérifie le format, la taille, les adresses des images et les références aux objectifs pédagogiques.</target>
@@ -501,6 +537,58 @@
       <trans-unit id="publisher.login" datatype="html">
         <source>Anmelden</source>
         <target>Se connecter</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordTitle" datatype="html">
+        <source>Passwort ändern</source>
+        <target>Changer le mot de passe</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordRules" datatype="html">
+        <source>Wähle ein neues Passwort mit 15 bis 256 Zeichen. Danach musst du dich auf allen Geräten neu anmelden.</source>
+        <target>Choisis un nouveau mot de passe de 15 à 256 caractères. Tu devras ensuite te reconnecter sur tous tes appareils.</target>
+      </trans-unit>
+      <trans-unit id="publisher.currentPassword" datatype="html">
+        <source>Bisheriges Passwort</source>
+        <target>Mot de passe actuel</target>
+      </trans-unit>
+      <trans-unit id="publisher.newPassword" datatype="html">
+        <source>Neues Passwort</source>
+        <target>Nouveau mot de passe</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordConfirm" datatype="html">
+        <source>Passwort wiederholen</source>
+        <target>Confirmer le mot de passe</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSave" datatype="html">
+        <source>Passwort speichern</source>
+        <target>Enregistrer le mot de passe</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordWrong" datatype="html">
+        <source>Prüfe dein bisheriges Passwort.</source>
+        <target>Vérifie ton mot de passe actuel.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLength" datatype="html">
+        <source>Verwende 15 bis 256 Zeichen.</source>
+        <target>Utilise 15 à 256 caractères.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSame" datatype="html">
+        <source>Wähle ein anderes Passwort als bisher.</source>
+        <target>Choisis un mot de passe différent de ton mot de passe actuel.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordMismatch" datatype="html">
+        <source>Die neuen Passwörter stimmen nicht überein.</source>
+        <target>Les nouveaux mots de passe ne correspondent pas.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLimit" datatype="html">
+        <source>Zu viele Versuche. Warte eine Minute und versuche es erneut.</source>
+        <target>Trop de tentatives. Attends une minute et réessaie.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordChanged" datatype="html">
+        <source>Passwort geändert. Melde dich mit deinem neuen Passwort an.</source>
+        <target>Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordUnknown" datatype="html">
+        <source>Die Änderung konnte nicht bestätigt werden. Melde dich erneut an und versuche zuerst das neue Passwort.</source>
+        <target>Impossible de confirmer la modification. Reconnecte-toi en essayant d’abord le nouveau mot de passe.</target>
       </trans-unit>
       <trans-unit id="publisher.logout" datatype="html">
         <source>Abmelden</source>

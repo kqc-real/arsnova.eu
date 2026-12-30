@@ -1803,8 +1803,12 @@ export class QuizEditComponent implements OnDestroy {
     }
 
     const modelAnswers = this.answersArray.controls
-      .map((answer) => answer.controls.text.value.trim())
-      .filter((answer) => answer.length > 0);
+      .map((answer) =>
+        this.form.controls.shortTextTrimWhitespace.value
+          ? answer.controls.text.value.trim()
+          : answer.controls.text.value,
+      )
+      .filter((answer) => answer.trim().length > 0);
     if (modelAnswers.length === 0) {
       return [];
     }

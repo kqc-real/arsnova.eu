@@ -2588,6 +2588,14 @@ jobs:
             export DEPLOY_ENCODER_IMAGE="$DEPLOY_ENCODER_IMAGE"
             export ARSNOVA_REQUIRED_DEPLOY_ARCH="$ARSNOVA_REQUIRED_DEPLOY_ARCH"
             export DEPLOY_DISABLE_PRIVATE_LLM="$DEPLOY_DISABLE_PRIVATE_LLM"
+            # Die isolierte Redaktion belegt den öffentlichen AMD64-Zugang.
+            # Keine Image-Bereinigung und kein Start des stillgelegten Originals.
+            click_test=false
+            if [ -e "$DEPLOY_DIR/.arsnova-prod-operation.lock/amd64-public-test-916" ] || [ -L /home/deploy/arsnova-staging-916-3104/.private/public-916 ]; then
+              test "$ARSNOVA_REQUIRED_DEPLOY_ARCH" = amd64
+              test "$DEPLOY_SMOKE_URL" = https://arsnova.click
+              click_test=true
+            fi
             # Der Checkout selbst braucht freien Platz. Ein volles Dateisystem
             # darf den Server daher nicht vor deploy.sh in einem angerissenen
             # Zustand lassen. Nur reproduzierbaren Build-Cache und unreferenzierte
@@ -2595,11 +2603,11 @@ jobs:
             echo "Speicherbelegung vor risikoarmer Deploy-Bereinigung:"
             df -h /
             docker system df
-            docker builder prune -af --reserved-space 10GB
-            # Aktive Images (insbesondere der laufende Last-known-good-Stand)
-            # bleiben erhalten. Der 24h-Filter bewahrt zusätzlich frisch
-            # gepullte, noch nicht gestartete Release-Kandidaten.
-            docker image prune -af --filter "until=24h"
+            if [ "$click_test" = false ]; then
+              docker builder prune -af --reserved-space 10GB
+              # Aktive und neu geladene Release-Kandidaten behalten.
+              docker image prune -af --filter "until=24h"
+            fi
             echo "Speicherbelegung nach risikoarmer Deploy-Bereinigung:"
             df -h /
             MIN_DEPLOY_FREE_KIB=15728640
@@ -2623,6 +2631,13 @@ jobs:
             if ! git cat-file -e "${DEPLOY_SHA}^{commit}" 2>/dev/null; then
               git fetch origin "$DEPLOY_SHA"
             fi
+            if [ "$click_test" = true ]; then
+              test "$(git rev-parse FETCH_HEAD)" = "$DEPLOY_SHA"
+              runner="$(git show "$DEPLOY_SHA:scripts/deploy/click-test/rollout.py")"
+              test -n "$runner"
+              python3 -IB -c "$runner" activate
+              exit 0
+            fi
             release_runner="$(git show "$DEPLOY_SHA:scripts/deploy/release.sh")"
             bash -c "$release_runner"
 
@@ -2634,10 +2649,16 @@ jobs:
           username: ${{ secrets[format('DEPLOY_USER{0}', matrix.target.secret_suffix)] }}
           key: ${{ secrets[format('DEPLOY_SSH_KEY{0}', matrix.target.secret_suffix)] }}
           port: 22
-          envs: DEPLOY_DIR,DEPLOY_SHA,DEPLOY_RUN_KEY
+          envs: DEPLOY_DIR,DEPLOY_SHA,DEPLOY_RUN_KEY,DEPLOY_IMAGE,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_SMOKE_URL,DEPLOY_DISABLE_PRIVATE_LLM
           command_timeout: 1m
           script: |
             set -e
             cd "$DEPLOY_DIR"
+            if [ -e "$DEPLOY_DIR/.arsnova-prod-operation.lock/amd64-public-test-916" ] || [ -L /home/deploy/arsnova-staging-916-3104/.private/public-916 ]; then
+              runner="$(git show "$DEPLOY_SHA:scripts/deploy/click-test/rollout.py")"
+              test -n "$runner"
+              python3 -IB -c "$runner" verify
+              exit 0
+            fi
             smoke_reporter="$(git show "$DEPLOY_SHA:scripts/deploy/report-public-smoke.sh")"
             bash -c "$smoke_reporter"

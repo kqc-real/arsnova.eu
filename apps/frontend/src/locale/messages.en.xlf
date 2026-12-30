@@ -446,6 +446,42 @@
         <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
         <target>The quiz file is ready to download.</target>
       </trans-unit>
+      <trans-unit id="publisher.clickReview" datatype="html">
+        <source>Import aus arsnova.click prüfen</source>
+        <target>Review arsnova.click import</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfidence" datatype="html">
+        <source>Fragen mit Selbsteinschätzung</source>
+        <target>Questions with self-assessment</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickCount" datatype="html">
+        <source>Anzahl importierbarer Fragen</source>
+        <target>Number of questions to import</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSkipped" datatype="html">
+        <source>Übersprungene Fragen</source>
+        <target>Skipped questions</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickMapped" datatype="html">
+        <source>Fragen mit geändertem Typ</source>
+        <target>Questions converted to another type</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSimplified" datatype="html">
+        <source>Fragen mit vereinfachten Einstellungen</source>
+        <target>Questions with simplified settings</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickOptions" datatype="html">
+        <source>Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.</source>
+        <target>Some older settings or session data will be omitted.</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfirm" datatype="html">
+        <source>Als Entwurf übernehmen</source>
+        <target>Import as draft</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickPunctuation" datatype="html">
+        <source>Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</source>
+        <target>Punctuation may affect scoring for these short answers</target>
+      </trans-unit>
       <trans-unit id="publisher.fileError" datatype="html">
         <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
         <target>Invalid quiz file. Check its format, size, image URLs and learning objective references.</target>
@@ -501,6 +537,58 @@
       <trans-unit id="publisher.login" datatype="html">
         <source>Anmelden</source>
         <target>Sign in</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordTitle" datatype="html">
+        <source>Passwort ändern</source>
+        <target>Change password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordRules" datatype="html">
+        <source>Wähle ein neues Passwort mit 15 bis 256 Zeichen. Danach musst du dich auf allen Geräten neu anmelden.</source>
+        <target>Choose a new password with 15 to 256 characters. You’ll need to sign in again on all devices.</target>
+      </trans-unit>
+      <trans-unit id="publisher.currentPassword" datatype="html">
+        <source>Bisheriges Passwort</source>
+        <target>Current password</target>
+      </trans-unit>
+      <trans-unit id="publisher.newPassword" datatype="html">
+        <source>Neues Passwort</source>
+        <target>New password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordConfirm" datatype="html">
+        <source>Passwort wiederholen</source>
+        <target>Confirm new password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSave" datatype="html">
+        <source>Passwort speichern</source>
+        <target>Save password</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordWrong" datatype="html">
+        <source>Prüfe dein bisheriges Passwort.</source>
+        <target>Check your current password.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLength" datatype="html">
+        <source>Verwende 15 bis 256 Zeichen.</source>
+        <target>Use 15 to 256 characters.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSame" datatype="html">
+        <source>Wähle ein anderes Passwort als bisher.</source>
+        <target>Choose a different password from your current one.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordMismatch" datatype="html">
+        <source>Die neuen Passwörter stimmen nicht überein.</source>
+        <target>The new passwords don’t match.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLimit" datatype="html">
+        <source>Zu viele Versuche. Warte eine Minute und versuche es erneut.</source>
+        <target>Too many attempts. Wait a minute and try again.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordChanged" datatype="html">
+        <source>Passwort geändert. Melde dich mit deinem neuen Passwort an.</source>
+        <target>Password changed. Sign in with your new password.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordUnknown" datatype="html">
+        <source>Die Änderung konnte nicht bestätigt werden. Melde dich erneut an und versuche zuerst das neue Passwort.</source>
+        <target>We couldn’t confirm the change. Sign in again and try the new password first.</target>
       </trans-unit>
       <trans-unit id="publisher.logout" datatype="html">
         <source>Abmelden</source>

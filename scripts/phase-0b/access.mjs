@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { PublisherGrantSchema } from '@arsnova/shared-types';
 import { withPublishers } from './publishers.mjs';
 
@@ -172,6 +173,59 @@ await withPublishers(async (a, b, stopRedis) => {
   a.operate({ operation: 'workspace', workspace: 'Team', active: true });
   await winner.members.query({ workspaceId });
   console.log('OK · T68 Übergabe, konkurrierender Entzug, Kontosperre und Bereichssperre');
+
+  // Zwei Geräte, zwei Replikate. Die Konten werden ausschließlich im Labor angelegt.
+  for (const [i, role] of ['ADMIN', 'EDITOR', 'READER'].entries()) {
+    const person = a.provision(20 + i, role, 'Kennwörter');
+    const original = person.login;
+    const { token: first } = await one.api().login.mutate(original);
+    const { token: secondToken } = await two.api().login.mutate(original);
+    const previous = await two.api(first).whoami.query();
+    const password = randomUUID();
+    await denied(
+      two.api(first).changePassword.mutate({ currentPassword: 'invalid', newPassword: password }),
+      'BAD_REQUEST',
+    );
+    await one.api(first).whoami.query();
+    const requests = await Promise.allSettled(
+      [one.api(first), two.api(secondToken)].map((api) =>
+        api.changePassword.mutate({ currentPassword: original.password, newPassword: password }),
+      ),
+    );
+    assert.equal(requests.filter((r) => r.status === 'fulfilled').length, 1);
+    assert.ok(
+      requests.some((r) => r.status === 'rejected' && r.reason.data?.code === 'UNAUTHORIZED'),
+    );
+    await denied(one.api(first).whoami.query(), 'UNAUTHORIZED');
+    await denied(two.api(secondToken).whoami.query(), 'UNAUTHORIZED');
+    await denied(two.api().login.mutate(original), 'UNAUTHORIZED');
+    const changed = { username: original.username, password };
+    const { token } = await one.api().login.mutate(changed);
+    const after = await two.api(token).whoami.query();
+    assert.equal(after.accountId, previous.accountId);
+    assert.deepEqual(after.workspaces, previous.workspaces);
+    const reset = {
+      operation: 'resetPassword',
+      username: original.username,
+      newPassword: randomUUID(),
+    };
+    a.operate({ ...reset, newPassword: password }, true);
+    await one.api(token).whoami.query();
+    assert.deepEqual(a.operate(reset), { changed: true });
+    await denied(two.api(token).whoami.query(), 'UNAUTHORIZED');
+    await denied(one.api().login.mutate(changed), 'UNAUTHORIZED');
+    const recovered = await two
+      .api()
+      .login.mutate({ username: original.username, password: reset.newPassword });
+    const same = await one.api(recovered.token).whoami.query();
+    assert.equal(same.accountId, previous.accountId);
+    assert.deepEqual(same.workspaces, previous.workspaces);
+    await one.api(recovered.token).logout.mutate();
+  }
+  await other.api(external).whoami.query();
+  console.log(
+    'OK · Passwortwechsel, konkurrierende Sitzung und Konsolen-Reset für alle drei Rollen',
+  );
 
   // Erfolgreiche Anmeldungen verbrauchen ebenfalls einen Versuch.
   const limited = a.provision(9, 'READER', 'Separat');

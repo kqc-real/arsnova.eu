@@ -6,6 +6,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -17,11 +18,16 @@ import { MatInputModule } from '@angular/material/input';
 import {
   PublisherCreateQuizSchema,
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
+  type PublisherCreateQuiz,
   type PublisherQuizPage,
   type PublisherPresentation,
 } from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
+import {
+  normalizeQuizImportPayload,
+  type QuizImportWarning,
+} from '../quiz/data/quiz-import-normalizer';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
 import { focusVisible } from './publisher-workspace.component';
@@ -74,7 +80,21 @@ export class PublisherLibraryComponent {
   readonly canExport = this.scope.workspace.actions.includes('EXPORT_QUIZ');
   readonly items = signal<PublisherQuizPage['items']>([]);
   readonly cursor = signal<string | null>(null);
-  readonly busy = signal(false);
+  readonly review = signal<{
+    payload: PublisherCreateQuiz;
+    mapped: string;
+    simplified: string;
+    skipped: string;
+    punctuation: string;
+    confidence: number;
+    optionsLost: boolean;
+  } | null>(null);
+  private readonly reviewTitle = viewChild<ElementRef<HTMLElement>>('reviewTitle');
+  private readonly importButton = viewChild('importButton', {
+    read: ElementRef<HTMLButtonElement>,
+  });
+  readonly running = signal(false);
+  readonly busy = computed(() => this.running() || !!this.review());
   readonly ready = signal(false);
   readonly error = signal('');
   readonly info = signal('');
@@ -84,10 +104,12 @@ export class PublisherLibraryComponent {
     void this.list();
   }
 
-  private focus() {
+  private focus(returnToImport = false) {
     afterNextRender(
       () => {
-        if (!this.destroy.destroyed) focusVisible(this.heading().nativeElement);
+        if (this.destroy.destroyed) return;
+        const target = returnToImport ? this.importButton() : this.reviewTitle();
+        focusVisible((target ?? this.heading()).nativeElement);
       },
       { injector: this.injector },
     );
@@ -100,7 +122,7 @@ export class PublisherLibraryComponent {
     if (this.busy()) return;
     const controller = new AbortController();
     this.operation = controller;
-    this.busy.set(true);
+    this.running.set(true);
     this.error.set('');
     this.info.set('');
     this.focus();
@@ -126,7 +148,7 @@ export class PublisherLibraryComponent {
     } finally {
       if (controller === this.operation && !this.destroy.destroyed) {
         this.creating = false;
-        this.busy.set(false);
+        this.running.set(false);
         this.focus();
       }
     }
@@ -171,41 +193,93 @@ export class PublisherLibraryComponent {
       void this.router.navigate(['new', generateUuid()], { relativeTo: this.route });
   }
 
+  private readonly importFailure = $localize`:@@publisher.uncertain:Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.`;
+
   importFile(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
     if (!file || !this.canEdit || this.busy() || !this.ready()) return;
-    return this.run(
-      async (options) => {
-        const workspaceId = this.scope.workspace.workspaceId;
-        let payload;
-        try {
-          if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3) throw new Error();
-          const raw: unknown = JSON.parse(await file.text());
-          payload = PublisherCreateQuizSchema.parse({
-            workspaceId,
-            document: mapPublisherFile(raw, this.scope.profile.importFields),
-          });
-        } catch {
-          this.error.set(
-            $localize`:@@publisher.fileError:Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.`,
-          );
-          return;
+    return this.run(async (options) => {
+      const workspaceId = this.scope.workspace.workspaceId;
+      let payload: PublisherCreateQuiz;
+      let warnings: QuizImportWarning[] | undefined;
+      try {
+        if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3) throw new Error();
+        const raw: unknown = JSON.parse(await file.text());
+        // Nur alte click-Exporte konvertieren. Native Dateien behalten die strikte
+        // Prüfung von Quell-IDs, Referenzen und profilspezifischen Feldnamen.
+        const legacy =
+          raw && typeof raw === 'object' && 'questionList' in raw && !('quiz' in raw)
+            ? normalizeQuizImportPayload(raw)
+            : undefined;
+        payload = PublisherCreateQuizSchema.parse({
+          workspaceId,
+          document: legacy?.sourceQuiz
+            ? legacy.payload
+            : mapPublisherFile(raw, this.scope.profile.importFields),
+        });
+        if (legacy?.sourceQuiz) {
+          if (!payload.document.quiz.questions.length) throw new Error();
+          warnings = legacy.warnings;
         }
+      } catch {
         this.session.check(this.scope, options.signal);
-        this.creating = true;
-        const row = await trpc.publisher.createQuiz.mutate(payload, options);
-        this.session.check(this.scope, options.signal);
-        if (
-          row.workspaceId !== workspaceId ||
-          row.createdByAccountId !== this.scope.identity.accountId ||
-          row.revision !== 1
-        )
-          throw new Error('Import mismatch');
-        await this.router.navigate([row.quizId], { relativeTo: this.route });
-      },
-      $localize`:@@publisher.uncertain:Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.`,
-    );
+        this.error.set(
+          $localize`:@@publisher.fileError:Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.`,
+        );
+        return;
+      }
+      this.session.check(this.scope, options.signal);
+      if (warnings) {
+        const numbers = (filter: (w: QuizImportWarning) => boolean) =>
+          [
+            ...new Set(
+              warnings.filter((w) => w.questionNumber && filter(w)).map((w) => w.questionNumber),
+            ),
+          ].join(', ');
+        this.review.set({
+          payload,
+          mapped: numbers((w) => w.kind === 'mapped_question'),
+          simplified: numbers((w) => w.kind === 'simplified_question'),
+          skipped: numbers((w) => w.kind === 'skipped_question'),
+          punctuation: numbers((w) => !!w.punctuationChanged),
+          confidence: payload.document.quiz.questions.filter((q) => q.confidenceEnabled).length,
+          optionsLost: warnings.some((w) => w.kind === 'ignored_quiz_options'),
+        });
+        return;
+      }
+      await this.saveImport(payload, options);
+    }, this.importFailure);
+  }
+
+  dismissImport() {
+    this.review.set(null);
+    this.focus(true);
+  }
+
+  confirmImport() {
+    const preview = this.review();
+    if (!preview || !this.canEdit || this.running() || !this.ready()) return;
+    this.review.set(null);
+    // Die Lesezeit der Vorschau zählt nicht zum Zeitlimit der Schreibanfrage.
+    return this.run((options) => this.saveImport(preview.payload, options), this.importFailure);
+  }
+
+  private async saveImport(
+    payload: PublisherCreateQuiz,
+    options: ReturnType<PublisherQuizWorkspaceFacade['options']>,
+  ) {
+    this.session.check(this.scope, options.signal);
+    this.creating = true;
+    const row = await trpc.publisher.createQuiz.mutate(payload, options);
+    this.session.check(this.scope, options.signal);
+    if (
+      row.workspaceId !== payload.workspaceId ||
+      row.createdByAccountId !== this.scope.identity.accountId ||
+      row.revision !== 1
+    )
+      throw new Error('Import mismatch');
+    await this.router.navigate([row.quizId], { relativeTo: this.route });
   }
 
   private saveDownload(payload: unknown, filename: string) {

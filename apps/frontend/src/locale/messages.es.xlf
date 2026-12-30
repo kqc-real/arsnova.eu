@@ -446,6 +446,42 @@
         <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
         <target>El archivo del cuestionario está listo para descargar.</target>
       </trans-unit>
+      <trans-unit id="publisher.clickReview" datatype="html">
+        <source>Import aus arsnova.click prüfen</source>
+        <target>Revisar la importación de arsnova.click</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfidence" datatype="html">
+        <source>Fragen mit Selbsteinschätzung</source>
+        <target>Preguntas con autoevaluación</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickCount" datatype="html">
+        <source>Anzahl importierbarer Fragen</source>
+        <target>Número de preguntas para importar</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSkipped" datatype="html">
+        <source>Übersprungene Fragen</source>
+        <target>Preguntas omitidas</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickMapped" datatype="html">
+        <source>Fragen mit geändertem Typ</source>
+        <target>Preguntas con cambio de tipo</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSimplified" datatype="html">
+        <source>Fragen mit vereinfachten Einstellungen</source>
+        <target>Preguntas con ajustes simplificados</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickOptions" datatype="html">
+        <source>Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.</source>
+        <target>Se omitirán algunos ajustes o datos de sesión de la versión anterior.</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfirm" datatype="html">
+        <source>Als Entwurf übernehmen</source>
+        <target>Importar como borrador</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickPunctuation" datatype="html">
+        <source>Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</source>
+        <target>La puntuación puede afectar a la evaluación de estas respuestas cortas</target>
+      </trans-unit>
       <trans-unit id="publisher.fileError" datatype="html">
         <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
         <target>Archivo de cuestionario no válido. Comprueba el formato, el tamaño, las direcciones de las imágenes y las referencias a los objetivos de aprendizaje.</target>
@@ -501,6 +537,58 @@
       <trans-unit id="publisher.login" datatype="html">
         <source>Anmelden</source>
         <target>Iniciar sesión</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordTitle" datatype="html">
+        <source>Passwort ändern</source>
+        <target>Cambiar contraseña</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordRules" datatype="html">
+        <source>Wähle ein neues Passwort mit 15 bis 256 Zeichen. Danach musst du dich auf allen Geräten neu anmelden.</source>
+        <target>Elige una contraseña nueva de 15 a 256 caracteres. Después tendrás que volver a iniciar sesión en todos tus dispositivos.</target>
+      </trans-unit>
+      <trans-unit id="publisher.currentPassword" datatype="html">
+        <source>Bisheriges Passwort</source>
+        <target>Contraseña actual</target>
+      </trans-unit>
+      <trans-unit id="publisher.newPassword" datatype="html">
+        <source>Neues Passwort</source>
+        <target>Nueva contraseña</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordConfirm" datatype="html">
+        <source>Passwort wiederholen</source>
+        <target>Repetir contraseña</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSave" datatype="html">
+        <source>Passwort speichern</source>
+        <target>Guardar contraseña</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordWrong" datatype="html">
+        <source>Prüfe dein bisheriges Passwort.</source>
+        <target>Comprueba tu contraseña actual.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLength" datatype="html">
+        <source>Verwende 15 bis 256 Zeichen.</source>
+        <target>Usa entre 15 y 256 caracteres.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordSame" datatype="html">
+        <source>Wähle ein anderes Passwort als bisher.</source>
+        <target>Elige una contraseña distinta de la actual.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordMismatch" datatype="html">
+        <source>Die neuen Passwörter stimmen nicht überein.</source>
+        <target>Las nuevas contraseñas no coinciden.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordLimit" datatype="html">
+        <source>Zu viele Versuche. Warte eine Minute und versuche es erneut.</source>
+        <target>Demasiados intentos. Espera un minuto y vuelve a intentarlo.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordChanged" datatype="html">
+        <source>Passwort geändert. Melde dich mit deinem neuen Passwort an.</source>
+        <target>Contraseña cambiada. Inicia sesión con tu nueva contraseña.</target>
+      </trans-unit>
+      <trans-unit id="publisher.passwordUnknown" datatype="html">
+        <source>Die Änderung konnte nicht bestätigt werden. Melde dich erneut an und versuche zuerst das neue Passwort.</source>
+        <target>No se pudo confirmar el cambio. Vuelve a iniciar sesión y prueba primero la nueva contraseña.</target>
       </trans-unit>
       <trans-unit id="publisher.logout" datatype="html">
         <source>Abmelden</source>

@@ -3,67 +3,160 @@
   <div role="status" aria-live="polite">
     @if (pending()) {
       <span i18n="@@publisher.pending">Bitte warten …</span>
-      <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
-        Abbrechen
-      </button>
+      @if (!changingPassword()) {
+        <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
+          Abbrechen
+        </button>
+      }
+    } @else if (notice()) {
+      <p>{{ notice() }}</p>
     }
   </div>
   @if (error()) {
-    <p class="publisher-error" role="alert">{{ error() }}</p>
+    <p id="publisher-error" class="publisher-error" role="alert">{{ error() }}</p>
   }
   @if (identity(); as user) {
     <h2>{{ user.publisher }}</h2>
     <p>{{ user.displayName }}</p>
-    <mat-form-field appearance="outline">
-      <mat-label i18n="@@publisher.workspace">Arbeitsbereich</mat-label>
-      <select
-        matNativeControl
-        [value]="selected()"
-        [disabled]="pending()"
-        (change)="selectWorkspace($any($event.target).value)"
+    @if (changingPassword()) {
+      <form
+        (submit)="changePassword($event, currentPassword, newPassword, confirmation)"
+        [attr.aria-busy]="pending()"
+        aria-labelledby="password-title"
       >
-        @for (item of user.workspaces; track item.workspaceId) {
-          <option [value]="item.workspaceId">{{ item.name }}</option>
-        }
-      </select>
-    </mat-form-field>
-    @if (workspace(); as current) {
-      <p role="status">{{ roles[current.role] }}</p>
-      <a
-        matButton="filled"
-        [routerLink]="pending() ? null : quizCommands()"
-        [attr.aria-disabled]="pending()"
-        i18n="@@publisher.openQuizzes"
-        >Quizverwaltung öffnen</a
-      >
-      @if (current.actions.includes('MANAGE_MEMBERS')) {
+        <h2 id="password-title" i18n="@@publisher.passwordTitle">Passwort ändern</h2>
+        <p id="password-rules" i18n="@@publisher.passwordRules">
+          Wähle ein neues Passwort mit 15 bis 256 Zeichen. Danach musst du dich auf allen Geräten
+          neu anmelden.
+        </p>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@publisher.currentPassword">Bisheriges Passwort</mat-label>
+          <input
+            matInput
+            #currentPassword
+            name="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            required
+            [readOnly]="pending()"
+            [attr.aria-invalid]="invalidField() === 'currentPassword'"
+            [attr.aria-errormessage]="
+              invalidField() === 'currentPassword' ? 'publisher-error' : null
+            "
+            (input)="clearFieldError()"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@publisher.newPassword">Neues Passwort</mat-label>
+          <input
+            matInput
+            #newPassword
+            name="newPassword"
+            type="password"
+            autocomplete="new-password"
+            required
+            [readOnly]="pending()"
+            aria-describedby="password-rules"
+            [attr.aria-invalid]="invalidField() === 'newPassword'"
+            [attr.aria-errormessage]="invalidField() === 'newPassword' ? 'publisher-error' : null"
+            (input)="clearFieldError()"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@publisher.passwordConfirm">Passwort wiederholen</mat-label>
+          <input
+            matInput
+            #confirmation
+            name="confirmation"
+            type="password"
+            autocomplete="new-password"
+            required
+            [readOnly]="pending()"
+            [attr.aria-invalid]="invalidField() === 'confirmation'"
+            [attr.aria-errormessage]="invalidField() === 'confirmation' ? 'publisher-error' : null"
+            (input)="clearFieldError()"
+          />
+        </mat-form-field>
         <button
-          matButton="tonal"
+          matButton="filled"
+          type="submit"
+          [disabled]="pending()"
+          i18n="@@publisher.passwordSave"
+        >
+          Passwort speichern
+        </button>
+        <button
+          matButton="text"
           type="button"
           [disabled]="pending()"
-          (click)="showMembers()"
-          i18n="@@publisher.members"
+          (click)="togglePassword(false)"
+          i18n="@@publisher.cancel"
         >
-          Mitglieder anzeigen
+          Abbrechen
         </button>
-        @if (members(); as list) {
-          <ul>
-            @for (member of list; track member.accountId) {
-              <li>{{ member.displayName }} · {{ roles[member.rights.role] }}</li>
-            }
-          </ul>
+      </form>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@publisher.workspace">Arbeitsbereich</mat-label>
+        <select
+          matNativeControl
+          [value]="selected()"
+          [disabled]="pending()"
+          (change)="selectWorkspace($any($event.target).value)"
+        >
+          @for (item of user.workspaces; track item.workspaceId) {
+            <option [value]="item.workspaceId">{{ item.name }}</option>
+          }
+        </select>
+      </mat-form-field>
+      @if (workspace(); as current) {
+        <p role="status">{{ roles[current.role] }}</p>
+        <a
+          matButton="filled"
+          [routerLink]="pending() ? null : quizCommands()"
+          [attr.aria-disabled]="pending()"
+          i18n="@@publisher.openQuizzes"
+          >Quizverwaltung öffnen</a
+        >
+        @if (current.actions.includes('MANAGE_MEMBERS')) {
+          <button
+            matButton="tonal"
+            type="button"
+            [disabled]="pending()"
+            (click)="showMembers()"
+            i18n="@@publisher.members"
+          >
+            Mitglieder anzeigen
+          </button>
+          @if (members(); as list) {
+            <ul>
+              @for (member of list; track member.accountId) {
+                <li>{{ member.displayName }} · {{ roles[member.rights.role] }}</li>
+              }
+            </ul>
+          }
         }
       }
+      <button
+        matButton="tonal"
+        type="button"
+        name="changeButton"
+        [disabled]="pending()"
+        (click)="togglePassword(true)"
+        i18n="@@publisher.passwordTitle"
+      >
+        Passwort ändern
+      </button>
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="pending()"
+        (click)="logout()"
+        i18n="@@publisher.logout"
+      >
+        Abmelden
+      </button>
     }
-    <button
-      matButton="outlined"
-      type="button"
-      [disabled]="pending()"
-      (click)="logout()"
-      i18n="@@publisher.logout"
-    >
-      Abmelden
-    </button>
   } @else {
     <form (submit)="login($event, username, password)" [attr.aria-busy]="pending()">
       <mat-form-field appearance="outline">

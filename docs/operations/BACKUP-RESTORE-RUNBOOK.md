@@ -55,6 +55,8 @@ und Kerntabellen ohne Verbindung zum Produktions-PostgreSQL und ohne dessen
 Volume. Der vierteljährliche Test auf einem frischen Host belegt zusätzlich,
 dass weder Produktionshost noch dessen lokaler Cache benötigt werden.
 
+Bei einem Dump mit den [Zeilenregeln für Buchstarts](../implementation/phase-0b/0b.7-zielprobe.md#betriebsweg-für-verlagsläufe) referenzieren die Regeln die Rolle `arsnova_publisher_app`. PostgreSQL sichert Rollen getrennt vom Datenbankdump. Auch `--no-acl` entfernt diese Referenzen nicht. Vor der ersten Installation der Regeln das aktualisierte `arsnova-restore-check.sh` gemäß [Servereinrichtung](#server-einrichten) installieren. Der isolierte Test legt eine Platzhalterrolle ohne Anmelderecht an. `scripts/backup/tests/postgres-readiness-integration.sh` prüft die Wiederherstellung mit einer solchen Regel.
+
 Backup und Restore verwenden zusätzlich zu ihren eigenen Reentrancy-Locks
 denselben lokalen Repository-Lock `/run/lock/arsnova-restic.lock`. Der Restore
 beginnt planmäßig frühestens 30 Minuten nach dem maximal zweistündigen
@@ -259,9 +261,50 @@ als root aus.
    DUMP="$(sudo find /var/lib/arsnova-disaster-restore -type f -name postgres.dump -print -quit)"
    test -n "$DUMP"
    "${COMPOSE[@]}" up -d postgres
+   ```
+
+   Bei aktivierten Zeilenregeln vor `pg_restore` im **frischen, abgeschotteten Cluster** einmalig die Platzhalterrolle mit dem folgenden SQL anlegen. Bei Beständen ohne solche Regeln entfällt dieser Schritt.
+
+   ```sql
+   CREATE ROLE arsnova_publisher_app NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+   ```
+
+   ```bash
    sudo cat "$DUMP" | "${COMPOSE[@]}" exec -T postgres sh -eu -c \
      'exec pg_restore --clean --if-exists --exit-on-error --no-owner --no-acl --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"'
    ```
+
+   Vor dem App-Start die wiederhergestellte Kontrollzeile auf `enabled=false` setzen und die Sperre prüfen. Der Dump enthält weder die Rollenkennwörter noch die durch `--no-acl` ausgeschlossenen Rechte. Die erforderlichen Rechte, die Leserolle und die getrennten Anmeldungen im gesperrten Betrieb wiederherstellen und abnehmen. Die [einmalige Ersteinrichtung](../../scripts/deploy/publisher-runs.sql) nicht erneut über den Bestand laufen lassen. Die gesicherte Clusterbindung niemals automatisch auf den Ersatz übertragen.
+
+   **Manuelle Neubindung vor Schritt 7 bei Verlagsbetrieb**
+
+   1. Verkehr, Hintergrundschreiber und alte Replikate sperren. Den bisherigen Cluster gegen Wiederanlauf sichern. Das Ziel bleibt isoliert. Die zuständigen Betreiber und die berechtigte Redaktion gleichen den Stand mit einer vom Dump unabhängigen, aktuellen, autorisierten Quelle gemäß [Buchlinks und Sperren](#gedruckte-buchlinks-bei-verlagsinstanzen) ab. Auch Kontosperren, Passwortversionen, entzogene Rechte, Löschungen, Aufbewahrungsfristen und laufende Sitzungen berücksichtigen. Keine alten Sitzungen freigeben. Bei fehlendem Nachweis oder Widerspruch abbrechen und die Sperren beibehalten.
+   2. Die bisherige Identität aus der bestätigten Quelle mit `SELECT "clusterIdentity", enabled, replicas FROM public."QuizRunControl" WHERE id=1` am Ziel vergleichen. Eine Zeile, alte Identität, `false` und die freigegebene Replikatliste erwarten. Die Zielidentität getrennt als Eigentümer am verifizierten Ersatz ermitteln und mit der Freigabe für dieses Ziel vergleichen. Die Identität umfasst PostgreSQL-System-ID und Datenbank-OID.
+
+      ```sql
+      SELECT s.system_identifier::text || ':' || d.oid::text
+      FROM pg_control_system() s, pg_database d WHERE d.datname=current_database();
+      ```
+
+   3. Je Replikat mit einer frischen Anmeldung als `arsnova_publisher_app` und passendem `PGAPPNAME` (etwa `arsnova-publisher-v1:1` und `arsnova-publisher-v1:2`) die folgende Abfrage ausführen. Kein `SET ROLE` verwenden. Bei abweichender Clusteridentität vor der Bindung `false | 0 | false` erwarten. Die [App-Verbindungsprüfung](../../apps/backend/src/lib/publisherRuntime.ts) muss die Verbindung in diesem Zustand ablehnen.
+
+      ```sql
+      SELECT current_user='arsnova_publisher_app' AND session_user=current_user
+             AND row_security_active('public."Session"'::regclass)
+             AND row_security_active('public."PublisherProfile"'::regclass)
+             AND public.arsnova_publisher_ready() AS ready,
+             public.arsnova_run_contract(), enabled
+      FROM public."QuizRunControl" WHERE id=1;
+      ```
+
+   4. Erst nach dokumentierter Freigabe mit dem Eigentümerzugang zum isolierten Ziel die [manuelle Neubindung](../../scripts/backup/rebind-publisher.sql) ausführen. `SOURCE_IDENTITY` und `TARGET_IDENTITY` müssen aus den beiden getrennten Nachweisen stammen. Die Transaktion ändert ausschließlich die Identität und bricht bei falschem Ziel, falscher Quelle oder offener Startsperre ab.
+
+      ```bash
+      psql -X -v source_identity="$SOURCE_IDENTITY" -v target_identity="$TARGET_IDENTITY" \
+        -f scripts/backup/rebind-publisher.sql
+      ```
+
+   5. Die Abfrage aus Punkt 3 mit neuen Verbindungen wiederholen. Auf jedem vorgesehenen Replikat muss jetzt `true | 0 | false` erscheinen. Ein nicht zugelassener Replikatname muss weiter scheitern. Bei jeder Abweichung gesperrt bleiben. Erst danach Schritt 7 ausführen. Die Freigabe der Buchstarts bleibt eine getrennte Betriebsentscheidung nach der Abnahme. Die [isolierte Probe](../../scripts/backup/tests/postgres-readiness-integration.sh) verwendet einen echten Dump und eine neue Datenbank-OID. Sie ersetzt keinen Abgleich mit der aktuellen Quelle.
 
 7. Migrationen und reguläres Digest-Deploy ausführen (`DEPLOY_IMAGE` +
    `DEPLOY_SHA` → `./scripts/deploy.sh`; schreibt `.env.arsnova-image`). Das

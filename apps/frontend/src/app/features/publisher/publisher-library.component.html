@@ -1,6 +1,77 @@
 <section class="library">
   <h1 tabindex="-1" #heading i18n="@@publisher.drafts">Quizentwürfe</h1>
-  @if (canEdit) {
+  @if (review(); as preview) {
+    <section class="library" aria-labelledby="review-title">
+      <h2
+        id="review-title"
+        #reviewTitle
+        tabindex="-1"
+        aria-describedby="import-summary"
+        i18n="@@publisher.clickReview"
+      >
+        Import aus arsnova.click prüfen
+      </h2>
+      <div id="import-summary">
+        <p>
+          <strong>{{ preview.payload.document.quiz.name }}</strong>
+        </p>
+        <p>
+          <span i18n="@@publisher.clickCount">Anzahl importierbarer Fragen</span> ·
+          {{ preview.payload.document.quiz.questions.length }}
+        </p>
+        @if (preview.skipped) {
+          <p>
+            <strong i18n="@@publisher.clickSkipped">Übersprungene Fragen</strong> ·
+            {{ preview.skipped }}
+          </p>
+        }
+        @if (preview.mapped) {
+          <p>
+            <span i18n="@@publisher.clickMapped">Fragen mit geändertem Typ</span> ·
+            {{ preview.mapped }}
+          </p>
+        }
+        @if (preview.confidence) {
+          <p>
+            <span i18n="@@publisher.clickConfidence">Fragen mit Selbsteinschätzung</span> ·
+            {{ preview.confidence }}
+          </p>
+        }
+        @if (preview.simplified) {
+          <p>
+            <span i18n="@@publisher.clickSimplified">Fragen mit vereinfachten Einstellungen</span> ·
+            {{ preview.simplified }}
+          </p>
+        }
+        @if (preview.punctuation) {
+          <p>
+            <span i18n="@@publisher.clickPunctuation"
+              >Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</span
+            >
+            · {{ preview.punctuation }}
+          </p>
+        }
+        @if (preview.optionsLost) {
+          <p i18n="@@publisher.clickOptions">
+            Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.
+          </p>
+        }
+      </div>
+      <div class="actions">
+        <button
+          matButton="filled"
+          type="button"
+          (click)="confirmImport()"
+          i18n="@@publisher.clickConfirm"
+        >
+          Als Entwurf übernehmen
+        </button>
+        <button matButton="text" type="button" (click)="dismissImport()" i18n="@@publisher.cancel">
+          Abbrechen
+        </button>
+      </div>
+    </section>
+  } @else if (canEdit) {
     <div class="tools">
       <button
         matButton="filled"
@@ -16,6 +87,7 @@
         matButton="outlined"
         type="button"
         [disabled]="busy() || !ready()"
+        #importButton
         (click)="file.click()"
         i18n="@@publisher.import"
       >
@@ -44,14 +116,14 @@
     </button>
   </form>
   <div role="status" aria-live="polite">
-    @if (busy()) {
+    @if (running()) {
       <span i18n="@@publisher.pending">Bitte warten …</span>
       <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
         Abbrechen
       </button>
     } @else if (info()) {
       {{ info() }}
-    } @else if (ready() && !items().length && !error()) {
+    } @else if (!review() && ready() && !items().length && !error()) {
       <span i18n="@@publisher.empty">Keine Entwürfe gefunden.</span>
     }
   </div>

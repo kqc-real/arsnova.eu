@@ -46,6 +46,7 @@ export interface QuizImportWarning {
   detail?: string;
   questionNumber?: number;
   questionText?: string;
+  punctuationChanged?: boolean;
 }
 
 interface MappedQuestionResult {
@@ -170,7 +171,9 @@ function convertArsnovaClickExport(source: JsonRecord): NormalizedQuizImportPayl
 
     try {
       const mapped = mapQuestion(question, index);
-      questions.push(mapped.question);
+      // Warnungen verweisen auf die Originaldatei. Nach übersprungenen Fragen
+      // erhält die neue Kopie trotzdem eine lückenlose Reihenfolge.
+      questions.push({ ...mapped.question, order: questions.length });
       warnings.push(...mapped.warnings);
     } catch (error) {
       warnings.push({
@@ -586,6 +589,7 @@ function mapFreeTextQuestion(params: {
       questionText,
       message: 'Nicht alle Kurzantwort-Regeln konnten 1:1 übernommen werden.',
       detail: [...unsupportedSettings].join(', '),
+      ...(unsupportedSettings.has('configUsePunctuation') ? { punctuationChanged: true } : {}),
     });
   }
 
@@ -599,7 +603,8 @@ function mapFreeTextQuestion(params: {
   let mergedAnswerCount = 0;
 
   for (const answer of parsedAnswers.answers) {
-    const normalizedAnswer = normalizeShortTextValue(answer.text, normalizationOptions);
+    const text = trimWhitespace.value ? answer.text.trim() : answer.text;
+    const normalizedAnswer = normalizeShortTextValue(text, normalizationOptions);
     if (!normalizedAnswer) {
       continue;
     }
@@ -609,7 +614,7 @@ function mapFreeTextQuestion(params: {
     }
     seenNormalizedAnswers.add(normalizedAnswer);
     answers.push({
-      text: answer.text,
+      text,
       isCorrect: true,
     });
   }
@@ -822,8 +827,8 @@ function readClickFreeTextAnswers(value: unknown): ParsedClickFreeTextAnswers {
       continue;
     }
 
-    const text = readOptionalString(answer['answerText']);
-    if (!text) {
+    const text = answer['answerText'];
+    if (typeof text !== 'string' || !text.trim()) {
       discardedAnswerCount += 1;
       continue;
     }

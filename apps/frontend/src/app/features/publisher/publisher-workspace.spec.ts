@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { of } from 'rxjs';
+import { PublisherWorkspaceComponent } from './publisher-workspace.component';
 import { TestBed } from '@angular/core/testing';
 import { QuizPreviewComponent } from '../quiz/quiz-preview/quiz-preview.component';
 import { PUBLISHER_ROUTES } from './publisher.routes';
 import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  evaluateShortAnswer,
   PublisherDraftSchema,
   PublisherCreateQuizSchema,
   QuizExportV2Schema,
@@ -43,6 +46,49 @@ function identity(accountId = person, actions = ['VIEW', 'EDIT']) {
 }
 const row = { workspaceId: a, quizId: id, revision: 4, updatedByAccountId: person, document };
 const child = { snapshot: { data: { create: false } } };
+
+describe('Kennzeichnung des Arbeitsbereichs', () => {
+  afterEach(() => {
+    forgetPublisherSession();
+    TestBed.resetTestingModule();
+  });
+  it.each([
+    ['arsnova-eu', undefined, 'assets/icons/favicon.svg'],
+    ['arsnova-eu', '/assets/instance-branding/custom.svg', '/assets/instance-branding/custom.svg'],
+    ['verlag', undefined, null],
+  ])('wählt für %s mit Logo %s das passende Bild', async (logoKey, logoPath, expected) => {
+    changePublisherSession('session-a');
+    const paramMap = convertToParamMap({ workspaceId: a });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap } } },
+      ],
+    });
+    api.whoami.query.mockResolvedValue(identity());
+    api.presentation.query.mockResolvedValue({
+      editorialAccess: true,
+      version: 2,
+      locales: ['de', 'en', 'fr', 'it', 'es'],
+      branding: { name: 'Beispiel', logoKey, logoPath, primaryColor: '#002395' },
+    });
+    const fixture = TestBed.createComponent(PublisherWorkspaceComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.session.scope()).toBeTruthy());
+    fixture.detectChanges();
+    const brand = fixture.nativeElement.querySelector('.brand') as HTMLElement;
+    expect(brand.textContent).toContain('Beispiel');
+    if (expected) {
+      const image = brand.querySelector('img')!;
+      expect(image.getAttribute('src')).toBe(expected);
+      expect(image.alt).toBe('');
+      expect(brand.querySelector('.mark')).toBeNull();
+    } else {
+      expect(brand.querySelector('img')).toBeNull();
+      expect(brand.querySelector('.mark')!.textContent).toContain('VE');
+    }
+  });
+});
 
 describe('0b.3 · Verlagsadapter', () => {
   let session: PublisherQuizWorkspaceFacade;
@@ -417,6 +463,179 @@ describe('0b.3 · Verlagsadapter', () => {
       editor.getLearningObjectiveBundle(id),
     );
     expect(exported.quiz.questions[2].orderingItems).toEqual(q.orderingItems);
+  });
+
+  const clickFile = {
+    name: 'Beispiel',
+    state: 'INACTIVE',
+    questionList: [
+      { TYPE: 'Unknown', questionText: 'Unbekannt' },
+      {
+        TYPE: 'FreeTextQuestion',
+        questionText: 'Stadt',
+        answerOptionList: [{ answerText: 'Paris', configUsePunctuation: false }],
+      },
+      {
+        TYPE: 'TrueFalseSingleChoiceQuestion',
+        questionText: 'Frage',
+        answerOptionList: [
+          { answerText: 'Ja', isCorrect: true },
+          { answerText: 'Nein', isCorrect: false },
+        ],
+      },
+    ],
+  };
+
+  async function importView() {
+    api.listQuizzes.query.mockResolvedValue({ items: [], nextCursor: null });
+    const fixture = TestBed.createComponent(PublisherLibraryComponent);
+    const view = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const load = async (data: unknown, size = 100) => {
+      const file = { text: async () => JSON.stringify(data), size };
+      const input = { files: [file], value: 'demo.json' } as unknown as HTMLInputElement;
+      await view.importFile(input);
+      fixture.detectChanges();
+      expect(input.value).toBe('');
+    };
+    const router = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    return { fixture, view, load, router };
+  }
+
+  it('zeigt die ursprünglichen click-Fragenummern und sendet erst nach Prüfung genau eine Kopie', async () => {
+    const { fixture, view, load, router } = await importView();
+    await load(clickFile);
+    expect(view.review()).toMatchObject({
+      skipped: '1',
+      punctuation: '2',
+      simplified: '2',
+      mapped: '3',
+      optionsLost: true,
+    });
+    expect(view.busy()).toBe(true);
+    expect(fixture.nativeElement.ownerDocument.activeElement).toBe(
+      fixture.nativeElement.querySelector('#review-title'),
+    );
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    view.dismissImport();
+    fixture.detectChanges();
+    expect(view.review()).toBeNull();
+    expect(fixture.nativeElement.ownerDocument.activeElement).toBe(
+      fixture.nativeElement.querySelector('input[type=file] + button'),
+    );
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    await load(clickFile);
+    api.createQuiz.mutate.mockResolvedValue({ ...row, createdByAccountId: person, revision: 1 });
+    const save = view.confirmImport();
+    expect(view.running()).toBe(true);
+    await view.confirmImport();
+    await save;
+    expect(api.createQuiz.mutate).toHaveBeenCalledTimes(1);
+    const [request] = api.createQuiz.mutate.mock.calls[0]!;
+    expect(request.workspaceId).toBe(a);
+    expect(request.document.exportVersion).toBe(1);
+    expect(request.document.quiz.questions).toMatchObject([
+      { order: 0, type: 'SHORT_TEXT', text: 'Stadt' },
+      { order: 1, type: 'SINGLE_CHOICE', text: 'Frage' },
+    ]);
+    expect(router).toHaveBeenCalledWith([id], expect.anything());
+  });
+
+  it('verwirft leere, zu große und unzulässige Altdateien, schützt auch native Versionen', async () => {
+    const { view, load } = await importView();
+    const question = clickFile.questionList[1]!;
+    for (const data of [
+      { ...clickFile, questionList: [] },
+      { ...clickFile, questionList: [clickFile.questionList[0]] },
+      {
+        ...clickFile,
+        questionList: [{ ...question, questionText: '![X](http://example.test/a.png)' }],
+      },
+      { ...clickFile, exportVersion: 99 },
+    ]) {
+      await load(data);
+      expect(view.review()).toBeNull();
+      expect(view.error()).toContain('Ungültige Quizdatei');
+    }
+    await load(clickFile, Number.MAX_SAFE_INTEGER);
+    expect(view.error()).toContain('Ungültige Quizdatei');
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    api.createQuiz.mutate.mockResolvedValue({ ...row, createdByAccountId: person, revision: 1 });
+    await load(document);
+    expect(view.review()).toBeNull();
+    expect(api.createQuiz.mutate).toHaveBeenCalledWith(
+      { workspaceId: a, document },
+      expect.anything(),
+    );
+  });
+
+  it('bewertet ungekürzte click-Musterlösungen mit ihren Randzeichen', async () => {
+    const { view, load } = await importView();
+    await load({
+      name: 'Randzeichen',
+      questionList: [
+        {
+          TYPE: 'FreeTextQuestion',
+          questionText: 'Stadt',
+          answerOptionList: [
+            { answerText: ' Paris ', configTrimWhitespaces: false },
+            { answerText: '   ', configTrimWhitespaces: true },
+          ],
+        },
+      ],
+    });
+    const question = view.review()!.payload.document.quiz.questions[0]!;
+    expect(question.shortTextTrimWhitespace).toBe(false);
+    expect(question.answers.map((a) => a.text)).toEqual([' Paris ']);
+    const score = (studentAnswer: string) =>
+      evaluateShortAnswer({
+        studentAnswer,
+        modelAnswers: question.answers.map((a) => a.text),
+        maxPoints: 100,
+        settings: {
+          evaluationMode: question.shortTextEvaluationMode ?? 'exact',
+          trimWhitespace: question.shortTextTrimWhitespace ?? true,
+          normalizeWhitespace: question.shortTextNormalizeWhitespace ?? false,
+        },
+      }).points;
+    expect(score(' Paris ')).toBe(100);
+    expect(score('Paris')).toBe(0);
+  });
+
+  it('zeigt die Selbsteinschätzung getrennt von Typänderungen im Maximalbeispiel', async () => {
+    const { view, load, fixture } = await importView();
+    await load(
+      JSON.parse(
+        readFileSync('../../docs/examples/quiz-import/arsnova-click-maximal-export.json', 'utf8'),
+      ),
+    );
+    expect(view.review()?.payload.document.quiz.questions).toHaveLength(8);
+    expect(view.review()?.confidence).toBe(6);
+    expect(fixture.nativeElement.querySelector('#import-summary').textContent).toMatch(
+      /Fragen mit Selbsteinschätzung\s*·\s*6/,
+    );
+  });
+
+  it('verhindert die Übernahme nach einem Arbeitsbereichswechsel', async () => {
+    const { view, load } = await importView();
+    await load(clickFile);
+    expect(view.review()).not.toBeNull();
+    await session.connect(b);
+    await view.confirmImport();
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
+
+  it('verlangt nach unklarer Antwort eine neue Liste vor einem weiteren Import', async () => {
+    const { view, load } = await importView();
+    await load(clickFile);
+    api.createQuiz.mutate.mockRejectedValue(new Error('intern'));
+    await view.confirmImport();
+    expect(view.error()).toContain('nicht bestätigt');
+    expect(view.ready()).toBe(false);
+    await load(clickFile);
+    expect(view.review()).toBeNull();
+    expect(api.createQuiz.mutate).toHaveBeenCalledTimes(1);
   });
 
   it('wendet nur die passende Importzuordnung an und lehnt doppelte Angaben ab', () => {

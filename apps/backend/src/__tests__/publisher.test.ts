@@ -464,6 +464,39 @@ describe('Publisher', () => {
     for (const [sql] of db.$executeRaw.mock.calls)
       expect(sql.join('')).toContain('pg_advisory_xact_lock_shared');
   });
+  it('erhält auf arsnova.eu den freien Quizweg auch mit optionaler Redaktion', async () => {
+    const request = JSON.parse(
+      readFileSync('../../docs/implementation/phase-0c/arsnova.eu.preview.json', 'utf8'),
+    );
+    vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://arsnova.click');
+    await expect(runPublisherOperation(request)).rejects.toThrow('Publisher domain mismatch');
+
+    vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://arsnova.eu');
+    db.publisherProfile.findUnique.mockResolvedValue(null);
+    await expect(runPublisherOperation(request)).resolves.toMatchObject({
+      domain: 'arsnova.eu',
+      activeVersion: null,
+      proposedVersion: 1,
+      disableEnabledLinks: true,
+    });
+    expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+    expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+    await expect(caller.presentation()).resolves.toBeNull();
+    await expect(requireFreeQuizCreation(prisma)).resolves.toBeUndefined();
+
+    db.publisherProfile.findUnique.mockResolvedValue({
+      version: 1,
+      configuration: request.profile,
+    });
+    await expect(requireFreeQuizCreation(prisma)).resolves.toBeUndefined();
+    await expect(publisherRouter.createCaller({}).presentation()).resolves.toEqual({
+      version: 1,
+      branding: request.profile.branding,
+      locales: request.profile.locales,
+      creation: 'LOCAL_AND_EDITORIAL',
+      editorialAccess: true,
+    });
+  });
   it('prüft Ziel, unveränderliche Revision und aktive Daten auch für die Vorschau', async () => {
     for (const patch of [{ domain: 'b.example.test' }, { creation: 'LOCAL_AND_EDITORIAL' }]) {
       await expect(

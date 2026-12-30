@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
@@ -24,13 +25,13 @@ async function focused(page) {
   });
 }
 
-async function checkPage(page, label) {
+async function checkPage(page, label, selector = 'app-publisher') {
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     label + ' · Reflow',
   );
   const results = await new AxeBuilder({ page })
-    .include('app-publisher')
+    .include(selector)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   assert.deepEqual(
@@ -80,6 +81,129 @@ async function visit(browser, publisher, locale) {
     await user.waitFor();
     assert.equal(await heading.textContent(), titles[locale]);
     await checkPage(page, locale + ' · Login');
+    const index = 30 + Object.keys(titles).indexOf(locale);
+    const test = publisher.provision(index, 'ADMIN', 'Kennwort ' + locale);
+    await login(test.login);
+    await signedIn(index);
+    const change = root.locator('[name=changeButton]');
+    await change.press('Enter');
+    const current = root.locator('[name=currentPassword]');
+    const next = root.locator('[name=newPassword]');
+    const repeat = root.locator('[name=confirmation]');
+    await current.waitFor();
+    assert.ok(await current.evaluate((el) => el === document.activeElement));
+    await checkPage(page, locale + ' · Passwort');
+    if (locale === 'de') {
+      for (const width of [600, 840, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await checkPage(page, 'Passwort ' + width);
+      }
+      await page.setViewportSize({ width: 640, height: 900 });
+      await page.evaluate(() => (document.documentElement.style.zoom = '200%'));
+      await checkPage(page, 'Passwort 200 %');
+      await page.evaluate(() => (document.documentElement.style.zoom = ''));
+      await page.setViewportSize({ width: 320, height: 640 });
+    }
+    const replacement = randomUUID();
+    const enter = async (value, confirmation) => {
+      try {
+        await current.fill(value);
+        await next.fill(replacement);
+        await repeat.fill(confirmation);
+      } catch {
+        throw new Error('Passwortformular nicht bedienbar');
+      }
+      await repeat.press('Enter');
+    };
+    await enter('invalid', 'invalid');
+    await root.locator('[role=alert]').waitFor();
+    assert.ok(await repeat.evaluate((el) => el === document.activeElement));
+    const failed = page.waitForResponse('**/trpc/publisher.changePassword*');
+    await enter('invalid', replacement);
+    assert.equal((await failed).status(), 400);
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute('name') === 'currentPassword',
+    );
+    assert.ok((await next.inputValue()) === '');
+    await enter(test.login.password, replacement);
+    await user.waitFor();
+    await focused(page);
+    assert.equal(await root.locator('[role=alert]').count(), 0);
+    assert.ok(await root.locator('[role=status] p').count());
+    await page.reload();
+    await user.waitFor();
+    await login({ username: test.login.username, password: replacement });
+    await signedIn(index);
+    if (locale === 'de') {
+      publisher.operate({
+        operation: 'activate',
+        profile: {
+          ...publisher.profile,
+          version: 3,
+          branding: { ...publisher.profile.branding, logoKey: 'arsnova-eu' },
+        },
+      });
+      await root.locator('a').press('Enter');
+      const brand = page.locator('app-publisher-workspace .brand');
+      const icon = brand.locator('img[src="assets/icons/favicon.svg"]');
+      await icon.waitFor();
+      await icon.evaluate((el) => el.decode());
+      assert.ok(await icon.evaluate((el) => el.naturalWidth > 0 && el.alt === ''));
+      assert.equal(await brand.locator('.mark').count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const legacy = {
+        name: 'Importtest',
+        sessionConfig: { confidenceSliderEnabled: true },
+        questionList: [
+          { TYPE: 'Unsupported', questionText: 'Unbekannter Typ' },
+          {
+            TYPE: 'FreeTextQuestion',
+            questionText: 'Ort',
+            answerOptionList: [
+              { answerText: ' Rom ', configTrimWhitespaces: false, configUsePunctuation: false },
+            ],
+          },
+        ],
+      };
+      const upload = page.locator('.library input[type=file]');
+      const file = {
+        name: 'test.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(legacy)),
+      };
+      const review = page.locator('.library section[aria-labelledby=review-title]');
+      await page.waitForFunction(
+        () => document.querySelector('.library input[type=file] + button')?.disabled === false,
+      );
+      await upload.setInputFiles(file);
+      await review.locator('h2:focus').waitFor();
+      assert.match(await review.innerText(), /Fragen mit Selbsteinschätzung\s*·\s*1/);
+      assert.match(await review.innerText(), /Übersprungene Fragen\s*·\s*1/);
+      assert.match(await review.innerText(), /Satzzeichen[^·]+·\s*2/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await checkPage(page, 'Importvorschau', 'app-publisher-library');
+      await review.getByRole('button', { name: 'Abbrechen' }).press('Enter');
+      await page.locator('.library input[type=file] + button:focus').waitFor();
+      await upload.setInputFiles(file);
+      await review.locator('h2:focus').waitFor();
+      const copying = page.waitForResponse('**/trpc/publisher.createQuiz*');
+      await review.getByRole('button', { name: 'Als Entwurf übernehmen' }).press('Enter');
+      const saved = await copying;
+      assert.equal(saved.status(), 200);
+      const copy = (await saved.json()).result.data;
+      assert.equal(copy.document.quiz.questions.length, 1);
+      assert.equal(copy.document.quiz.questions[0].order, 0);
+      assert.equal(copy.document.quiz.questions[0].confidenceEnabled, true);
+      assert.equal(copy.document.quiz.questions[0].shortTextTrimWhitespace, false);
+      assert.equal(copy.document.quiz.questions[0].answers[0].text, ' Rom ');
+      await page.waitForURL((url) => url.pathname.endsWith('/' + copy.quizId));
+      await page.getByRole('link', { name: 'Zur Redaktion' }).press('Enter');
+      await signedIn(index);
+      publisher.operate({ operation: 'activate', profile: publisher.profile });
+    }
+    await root.locator('button').last().press('Enter');
+    await user.waitFor();
+    await focused(page);
     if (locale !== 'de' && locale !== 'fr') return;
     const owner = publisher.provision(0, 'ADMIN');
     const reader = publisher.provision(1, 'READER');
@@ -160,7 +284,8 @@ async function visit(browser, publisher, locale) {
     ]) {
       await login(account.login);
       await signedIn(index);
-      assert.equal(await root.locator('button').count(), 1);
+      assert.equal(await root.locator('button').count(), 2);
+      assert.equal(await change.count(), 1);
       assert.equal(await root.locator('li').count(), 0);
       assert.equal(await root.getByText('Person 0').count(), 0);
       const admin = publisher.apps.at(-1);

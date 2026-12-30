@@ -27,6 +27,7 @@ import {
   PublisherSaveQuizSchema,
   PublisherHandoverSchema,
   PublisherLoginSchema,
+  PublisherChangePasswordSchema,
   PublisherLogoutSchema,
   PublisherMembershipChangeSchema,
   PublisherMembersSchema,
@@ -44,7 +45,7 @@ import {
   router,
 } from '../trpc';
 import { publisherPresentation } from '../lib/publisherProfile';
-import { loginPublisher, logoutPublisher } from '../lib/publisherAuth';
+import { loginPublisher, logoutPublisher, rotatePublisherPassword } from '../lib/publisherAuth';
 import {
   changePublisherMembership,
   publisherIdentity,
@@ -126,6 +127,10 @@ export const publisherRouter = router({
     .input(PublisherLoginSchema)
     .output(PublisherSessionSchema)
     .mutation(({ input }) => loginPublisher(input.username, input.password)),
+  changePassword: publisherProcedure
+    .input(PublisherChangePasswordSchema)
+    .output(PublisherChangeResultSchema)
+    .mutation(({ ctx, input }) => rotatePublisherPassword({ session: ctx.publisher, input })),
   logout: publisherSessionProcedure
     .output(PublisherLogoutSchema)
     .mutation(({ ctx }) => logoutPublisher(ctx.publisher)),

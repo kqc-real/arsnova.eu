@@ -119,6 +119,11 @@ done
 [[ "$ready" == "true" ]] || fail "Temporäres PostgreSQL wurde nicht rechtzeitig bereit."
 
 docker exec "$CONTAINER_NAME" createdb -U postgres arsnova_restore_check
+# RLS policies name a cluster role that pg_dump cannot include. The disposable
+# cluster only needs the name. Never restore credentials or grant app access.
+docker exec -i "$CONTAINER_NAME" psql -X -U postgres -d arsnova_restore_check -v ON_ERROR_STOP=1 <<'SQL'
+CREATE ROLE arsnova_publisher_app NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+SQL
 docker exec -i "$CONTAINER_NAME" pg_restore \
   --username=postgres \
   --dbname=arsnova_restore_check \
