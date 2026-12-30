@@ -41,8 +41,6 @@
         [attr.aria-describedby]="
           hostAnalysisHints().length ? 'presenter-host-analysis-hints' : null
         "
-        i18n-aria-label="@@sessionPresent.returnToHostAria"
-        aria-label="Zur Host-Ansicht zurückkehren"
       >
         @if (hostAnalysisHints().length) {
           <mat-icon aria-hidden="true">insights</mat-icon>
@@ -50,7 +48,12 @@
         <span class="session-present__host-return-label">
           <span i18n="@@sessionPresent.returnToHost">Zurück zur Host-Ansicht</span>
           @if (hostAnalysisHints().length) {
-            <span id="presenter-host-analysis-hints" class="session-present__host-analysis-hints">
+            <!-- aria-describedby announces the hints separately from the action name. -->
+            <span
+              id="presenter-host-analysis-hints"
+              class="session-present__host-analysis-hints"
+              aria-hidden="true"
+            >
               @for (hint of hostAnalysisHints(); track hint) {
                 <span>{{ hint }}</span>
               }
@@ -1889,8 +1892,6 @@
                 [disabled]="quizControlPending()"
                 [disabledInteractive]="true"
                 (click)="skipPresenterQuestion()"
-                aria-label="Aktuelle Frage auslassen"
-                i18n-aria-label="@@sessionHost.skipQuestionAria"
               >
                 <span i18n="@@sessionHost.skipQuestion">Frage auslassen</span>
                 <kbd class="session-present__shortcut" aria-hidden="true">S</kbd>
