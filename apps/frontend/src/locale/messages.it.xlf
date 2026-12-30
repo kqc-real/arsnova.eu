@@ -446,6 +446,38 @@
         <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
         <target>Il file del quiz è pronto per il download.</target>
       </trans-unit>
+      <trans-unit id="publisher.clickReview" datatype="html">
+        <source>Import aus arsnova.click prüfen</source>
+        <target>Verifica l’importazione da arsnova.click</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickCount" datatype="html">
+        <source>Anzahl importierbarer Fragen</source>
+        <target>Numero di domande da importare</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSkipped" datatype="html">
+        <source>Übersprungene Fragen</source>
+        <target>Domande ignorate</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickMapped" datatype="html">
+        <source>Fragen mit geändertem Typ</source>
+        <target>Domande con cambio di tipo</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSimplified" datatype="html">
+        <source>Fragen mit vereinfachten Einstellungen</source>
+        <target>Domande con impostazioni semplificate</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickOptions" datatype="html">
+        <source>Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.</source>
+        <target>Alcune impostazioni o alcuni dati della sessione della versione precedente verranno omessi.</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfirm" datatype="html">
+        <source>Als Entwurf übernehmen</source>
+        <target>Importa come bozza</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickPunctuation" datatype="html">
+        <source>Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</source>
+        <target>La punteggiatura può influire sulla valutazione di queste risposte brevi</target>
+      </trans-unit>
       <trans-unit id="publisher.fileError" datatype="html">
         <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
         <target>File del quiz non valido. Controlla formato, dimensioni, indirizzi delle immagini e riferimenti agli obiettivi di apprendimento.</target>

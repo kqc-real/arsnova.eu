@@ -25,13 +25,13 @@ async function focused(page) {
   });
 }
 
-async function checkPage(page, label) {
+async function checkPage(page, label, selector = 'app-publisher') {
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     label + ' · Reflow',
   );
   const results = await new AxeBuilder({ page })
-    .include('app-publisher')
+    .include(selector)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   assert.deepEqual(
@@ -151,6 +151,45 @@ async function visit(browser, publisher, locale) {
       assert.ok(await icon.evaluate((el) => el.naturalWidth > 0 && el.alt === ''));
       assert.equal(await brand.locator('.mark').count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const legacy = {
+        name: 'Importtest',
+        questionList: [
+          { TYPE: 'Unsupported', questionText: 'Unbekannter Typ' },
+          {
+            TYPE: 'FreeTextQuestion',
+            questionText: 'Ort',
+            answerOptionList: [{ answerText: 'Rom', configUsePunctuation: false }],
+          },
+        ],
+      };
+      const upload = page.locator('.library input[type=file]');
+      const file = {
+        name: 'test.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(legacy)),
+      };
+      const review = page.locator('.library section[aria-labelledby=review-title]');
+      await page.waitForFunction(
+        () => document.querySelector('.library input[type=file] + button')?.disabled === false,
+      );
+      await upload.setInputFiles(file);
+      await review.locator('h2:focus').waitFor();
+      assert.match(await review.innerText(), /Übersprungene Fragen\s*·\s*1/);
+      assert.match(await review.innerText(), /Satzzeichen[^·]+·\s*2/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await checkPage(page, 'Importvorschau', 'app-publisher-library');
+      await review.getByRole('button', { name: 'Abbrechen' }).press('Enter');
+      await page.locator('.library input[type=file] + button:focus').waitFor();
+      await upload.setInputFiles(file);
+      await review.locator('h2:focus').waitFor();
+      const copying = page.waitForResponse('**/trpc/publisher.createQuiz*');
+      await review.getByRole('button', { name: 'Als Entwurf übernehmen' }).press('Enter');
+      const saved = await copying;
+      assert.equal(saved.status(), 200);
+      const copy = (await saved.json()).result.data;
+      assert.equal(copy.document.quiz.questions.length, 1);
+      assert.equal(copy.document.quiz.questions[0].order, 0);
+      await page.waitForURL((url) => url.pathname.endsWith('/' + copy.quizId));
       await page.getByRole('link', { name: 'Zur Redaktion' }).press('Enter');
       await signedIn(index);
       publisher.operate({ operation: 'activate', profile: publisher.profile });

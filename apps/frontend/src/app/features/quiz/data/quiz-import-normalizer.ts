@@ -46,6 +46,7 @@ export interface QuizImportWarning {
   detail?: string;
   questionNumber?: number;
   questionText?: string;
+  punctuationChanged?: boolean;
 }
 
 interface MappedQuestionResult {
@@ -170,7 +171,9 @@ function convertArsnovaClickExport(source: JsonRecord): NormalizedQuizImportPayl
 
     try {
       const mapped = mapQuestion(question, index);
-      questions.push(mapped.question);
+      // Warnungen verweisen auf die Originaldatei. Nach übersprungenen Fragen
+      // erhält die neue Kopie trotzdem eine lückenlose Reihenfolge.
+      questions.push({ ...mapped.question, order: questions.length });
       warnings.push(...mapped.warnings);
     } catch (error) {
       warnings.push({
@@ -586,6 +589,7 @@ function mapFreeTextQuestion(params: {
       questionText,
       message: 'Nicht alle Kurzantwort-Regeln konnten 1:1 übernommen werden.',
       detail: [...unsupportedSettings].join(', '),
+      ...(unsupportedSettings.has('configUsePunctuation') ? { punctuationChanged: true } : {}),
     });
   }
 

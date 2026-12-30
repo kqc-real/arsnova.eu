@@ -335,6 +335,30 @@
       <trans-unit id="publisher.downloaded" datatype="html">
         <source>Die Quizdatei wurde für den Download bereitgestellt.</source>
       </trans-unit>
+      <trans-unit id="publisher.clickReview" datatype="html">
+        <source>Import aus arsnova.click prüfen</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickCount" datatype="html">
+        <source>Anzahl importierbarer Fragen</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickSkipped" datatype="html">
+        <source>Übersprungene Fragen</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickMapped" datatype="html">
+        <source>Fragen mit geändertem Typ</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickSimplified" datatype="html">
+        <source>Fragen mit vereinfachten Einstellungen</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickOptions" datatype="html">
+        <source>Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickConfirm" datatype="html">
+        <source>Als Entwurf übernehmen</source>
+      </trans-unit>
+      <trans-unit id="publisher.clickPunctuation" datatype="html">
+        <source>Satzzeichen können bei diesen Kurzantworten die Bewertung ändern</source>
+      </trans-unit>
       <trans-unit id="publisher.fileError" datatype="html">
         <source>Ungültige Quizdatei. Prüfe Format, Größe, Bildadressen und Lernzielverweise.</source>
       </trans-unit>
