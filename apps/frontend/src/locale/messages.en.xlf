@@ -106,13 +106,13 @@
         <source>Link gesperrt</source>
         <target>Link disabled</target>
       </trans-unit>
-      <trans-unit id="book.policy" datatype="html">
-        <source>Richtlinie</source>
-        <target>Policy</target>
-      </trans-unit>
       <trans-unit id="book.setup" datatype="html">
         <source>Vor der Freigabe den Startschutz einrichten.</source>
         <target>Set up launch protection before enabling the link.</target>
+      </trans-unit>
+      <trans-unit id="book.afterRelease" datatype="html">
+        <source>Buchlink und QR-Code erscheinen erst nach der Freigabe.</source>
+        <target>The book link and QR code appear once the link is enabled.</target>
       </trans-unit>
       <trans-unit id="book.block" datatype="html">
         <source>Link sperren</source>
@@ -199,8 +199,8 @@
         <target>Republish</target>
       </trans-unit>
       <trans-unit id="book.none" datatype="html">
-        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
-        <target>You can print the address after publishing. Enable the link separately afterwards.</target>
+        <source>Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.</source>
+        <target>After publication, the editorial team enables the book link separately.</target>
       </trans-unit>
       <trans-unit id="book.restore" datatype="html">
         <source>Aus Archiv holen</source>
@@ -23688,14 +23688,6 @@
           <context context-type="linenumber">5427</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionHost.skipQuestionAria" datatype="html">
-        <source>Aktuelle Frage auslassen</source>
-        <target>Skip current question</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">5378</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionHost.skipQuestion" datatype="html">
         <source>Frage auslassen</source>
         <target>Skip question</target>
@@ -37810,10 +37802,6 @@
       <trans-unit id="sessionPresent.returnToHost" datatype="html">
         <source>Zurück zur Host-Ansicht</source>
         <target>Back to the host</target>
-        </trans-unit>
-      <trans-unit id="sessionPresent.returnToHostAria" datatype="html">
-        <source>Zur Host-Ansicht zurückkehren</source>
-        <target>Return to the host view</target>
         </trans-unit>
       <trans-unit id="sessionPresent.hostAnalysisConfidence" datatype="html">
         <source>Antwortsicherheit im Detail ansehen</source>

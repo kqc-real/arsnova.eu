@@ -361,7 +361,7 @@ async function main() {
     logStep('Teilnehmer stimmt auf Frage 2 ab und Host sieht die Stimme');
 
     const skipButton = host.getByRole('button', {
-      name: 'Aktuelle Frage auslassen',
+      name: 'Frage auslassen',
       exact: true,
     });
     await skipButton.waitFor({ state: 'visible', timeout: 10_000 });

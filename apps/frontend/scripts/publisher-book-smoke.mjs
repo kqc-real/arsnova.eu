@@ -175,8 +175,12 @@ async function exercise(browser, instance) {
     await focus(page);
     await panel.locator('[aria-busy=false]').waitFor();
   }
+  async function checkHidden() {
+    assert.equal(await panel.locator('.printable-book,.address,.copy,.print,img').count(), 0);
+    assert.ok(!(await panel.innerText()).includes('/publisher/book/'));
+  }
   async function checkLayout() {
-    for (const width of [320, 600, 840]) {
+    for (const width of [320, 600, 840, 1280]) {
       await page.setViewportSize({ width, height: 820 });
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -240,16 +244,15 @@ async function exercise(browser, instance) {
     assert.equal(first.linkEnabled, false);
     const address = first.address;
     assert.equal(new URL(address).origin, 'https://' + profile.domain);
-    await panel.locator('.copy').press('Enter');
-    assert.equal(await page.evaluate(() => window.bookCopy), address);
+    await checkHidden();
+    await panel.getByText(message(locale, 'book.afterRelease'), { exact: true }).waitFor();
     assert.equal(new URL(address).pathname.split('/')[1], locale);
     await assertLanguage(page, locale);
-    const printed = await printCode(page, address);
     await checkLayout();
     console.log(
       'OK ·',
       locale,
-      'Antwortverlust, identischer Auftrag, Einzelrechte, Kopieren und PDF-Druck vor Freigabe',
+      'Antwortverlust, identischer Auftrag, Einzelrechte, vor Freigabe keine Adresse und kein QR-Code',
     );
     // Neue Anmeldung nach explizitem Sitzungswechsel im selben Tab.
     await page.evaluate(() => sessionStorage.clear());
@@ -263,8 +266,13 @@ async function exercise(browser, instance) {
       await field.fill(randomUUID());
       await action('[type=submit]');
     }
+    await checkHidden();
     await checkLayout();
     await action('.toggle');
+    await panel.locator('.copy').press('Enter');
+    assert.equal(await page.evaluate(() => window.bookCopy), address);
+    const printed = await printCode(page, address);
+    await checkLayout();
     const slug = new URL(address).pathname.split('/').at(-1);
     const firstInfo = await apps[0].api().getLaunchInfo.query({ slug });
     assert.equal(firstInfo.publishedVersionId, first.publishedVersionId);
@@ -297,8 +305,9 @@ async function exercise(browser, instance) {
     assert.equal(back.history[0].sourceVersionId, first.publishedVersionId);
     assert.equal(back.linkEnabled, false);
     assert.equal(await apps[0].api().getLaunchInfo.query({ slug }), null);
-    assert.equal(await panel.locator('.address').innerText(), printed);
+    await checkHidden();
     await action('.toggle');
+    assert.equal(await panel.locator('.address').innerText(), printed);
     const expected = {
       publishedVersionId: back.publishedVersionId,
       profileVersion: 1,
@@ -312,25 +321,27 @@ async function exercise(browser, instance) {
       await panel.locator('.publish').waitFor();
       await action('.publish');
       const saved = await state(next);
-      const sealed = await printCode(page, saved.address);
+      await checkHidden();
       if (profile.startProtection === 'PASSWORD') {
         await panel.locator('input[type=password]').fill(randomUUID());
         await action('[type=submit]');
       }
       await action('.toggle');
+      const sealed = await printCode(page, saved.address);
       if (operation === 'archive') {
         await action('.archive');
-        assert.equal(await panel.locator('.address').innerText(), sealed);
+        await checkHidden();
         assert.equal(await panel.locator('.toggle,.publish').count(), 0);
         await action('.archive');
         assert.equal((await state(next)).linkEnabled, false);
+        await checkHidden();
         await action('.archive');
       } else {
         page.once('dialog', (d) => d.accept());
         await panel.locator('.delete').press('Enter');
-        await panel.locator('.address').waitFor({ state: 'detached' });
+        await panel.getByRole('status').getByText(message(locale, 'book.deleted')).waitFor();
         await focus(page);
-        assert.equal(await panel.locator('img').count(), 0);
+        await checkHidden();
       }
       prints.push({ address: sealed, expected: null });
     }
@@ -338,7 +349,7 @@ async function exercise(browser, instance) {
     console.log(
       'OK ·',
       locale,
-      '320/600/840 px, axe, Konflikt, Fokus, Sperre nach Freigabe, Archiv und Löschen',
+      '320/600/840/1280 px, axe, Konflikt, Fokus, Kopieren und PDF-Druck nach Freigabe, Sperre, Archiv und Löschen',
     );
   } finally {
     await context.close();

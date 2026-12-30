@@ -106,13 +106,13 @@
         <source>Link gesperrt</source>
         <target>Link bloccato</target>
       </trans-unit>
-      <trans-unit id="book.policy" datatype="html">
-        <source>Richtlinie</source>
-        <target>Regole</target>
-      </trans-unit>
       <trans-unit id="book.setup" datatype="html">
         <source>Vor der Freigabe den Startschutz einrichten.</source>
         <target>Configura la protezione di avvio prima di attivare il link.</target>
+      </trans-unit>
+      <trans-unit id="book.afterRelease" datatype="html">
+        <source>Buchlink und QR-Code erscheinen erst nach der Freigabe.</source>
+        <target>Il link del libro e il codice QR appaiono solo dopo l’attivazione del link.</target>
       </trans-unit>
       <trans-unit id="book.block" datatype="html">
         <source>Link sperren</source>
@@ -199,8 +199,8 @@
         <target>Ripubblica</target>
       </trans-unit>
       <trans-unit id="book.none" datatype="html">
-        <source>Erst nach der Veröffentlichung kannst du die Adresse drucken. Gib den Link anschließend separat frei.</source>
-        <target>Puoi stampare l’indirizzo dopo la pubblicazione. Attiva poi il link separatamente.</target>
+        <source>Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.</source>
+        <target>Dopo la pubblicazione, la redazione attiva il link del libro separatamente.</target>
       </trans-unit>
       <trans-unit id="book.restore" datatype="html">
         <source>Aus Archiv holen</source>
@@ -23635,14 +23635,6 @@
           <context context-type="linenumber">5427</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="sessionHost.skipQuestionAria" datatype="html">
-        <source>Aktuelle Frage auslassen</source>
-        <target>Salta la domanda corrente</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/session/session-host/session-host.component.html</context>
-          <context context-type="linenumber">5378</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="sessionHost.skipQuestion" datatype="html">
         <source>Frage auslassen</source>
         <target>Salta domanda</target>
@@ -37756,10 +37748,6 @@
         </trans-unit>
       <trans-unit id="sessionPresent.returnToHost" datatype="html">
         <source>Zurück zur Host-Ansicht</source>
-        <target>Torna alla vista di conduzione</target>
-        </trans-unit>
-      <trans-unit id="sessionPresent.returnToHostAria" datatype="html">
-        <source>Zur Host-Ansicht zurückkehren</source>
         <target>Torna alla vista di conduzione</target>
         </trans-unit>
       <trans-unit id="sessionPresent.hostAnalysisConfidence" datatype="html">
