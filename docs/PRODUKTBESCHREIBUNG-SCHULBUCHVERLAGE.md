@@ -52,7 +52,7 @@ Mara und ihr Kollege arbeiten am selben Lehrwerk. Beide melden sich mit ihrem pe
 2. **Ausarbeiten.** Sie bearbeitet Fragen, Antwortmöglichkeiten und Lösungen, ergänzt Erklärungen und verknüpft Aufgaben mit Lernzielen. Grundlegende Textformatierung und mathematische Formeln erleichtern die fachgerechte Darstellung.
 3. **Abbildungen einbinden.** Für den Wasserkreislauf hinterlegt sie die HTTPS-Adresse einer vom Verlag bereitgestellten Grafik und einen Alternativtext. In der Vorschau prüft sie, ob die Abbildung lesbar und die Frage verständlich ist.
 4. **Den Entwurf speichern.** Die Redaktion kann die Arbeit an einem anderen Gerät fortsetzen. Die bisherige Veröffentlichung bleibt im Unterricht verfügbar.
-5. **Veröffentlichen und aktivieren.** Nach der Veröffentlichung kann die Redaktion die Adresse für den QR-Code kopieren. Erst wenn eine dazu berechtigte Person den Link aktiviert, sind Starts möglich.
+5. **Veröffentlichen und aktivieren.** Nach der Veröffentlichung gibt eine berechtigte Person den Buchlink separat frei. Erst dann erscheinen Adresse und QR-Code und Lehrkräfte können das Quiz starten.
 
 ### Verlässliche Zuordnung über mehrere Bearbeitungen
 
@@ -73,7 +73,7 @@ Die Redaktion verankert den Quizlink beispielsweise im digitalen Schulbuch, in d
 
 | Für Lehrkräfte                                                                                                     | Für die Klasse                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Die Redaktion kann den QR-Code schon vor der Aktivierung drucken.                                                  | Die Lehrkraft zeigt nach dem Start den QR-Code oder den sechsstelligen Raumcode ihrer Sitzung.               |
+| Die Redaktion kann die Adresse kopieren und den QR-Code drucken, solange der Link freigegeben ist.                 | Die Lehrkraft zeigt nach dem Start den QR-Code oder den sechsstelligen Raumcode ihrer Sitzung.               |
 | Je nach Einstellung genügt der aktive Link oder es ist zusätzlich ein Passwort oder ein Zugangstoken erforderlich. | Die Lernenden treten dem laufenden Quiz bei. Sie benötigen weder das Startpasswort noch ein Redaktionskonto. |
 | Jeder eigenständige Start eröffnet einen neuen Raum mit eigener Steuerung.                                         | Die Antworten gehören zum jeweiligen Durchlauf der eigenen Klasse.                                           |
 
@@ -90,7 +90,7 @@ Bei jedem neuen Start erhält die Klasse eine Kopie der zu diesem Zeitpunkt ver�
 
 Soll die ursprüngliche Antwort wieder gelten, kann die Redaktion Fassung 1 als Fassung 3 veröffentlichen. Das aktuelle Passwort und bestehende Sperren bleiben wirksam. Bleibt die Bestätigung aus, kann die Redaktion den Auftrag wiederholen, ohne eine zusätzliche Fassung anzulegen.
 
-Für zwei Buchauflagen, die dauerhaft unterschiedliche Aufgaben benötigen, legt die Redaktion getrennte Vorlagen mit je einem eigenen Link an. Für eine vorübergehende Unterbrechung kann sie einen Link deaktivieren und anschließend für dieselbe Vorlage wieder freigeben. Im Archiv bleibt die Adresse sichtbar, aber bis zur erneuten Freigabe gesperrt. Mit der Löschung entfällt die Anzeige und die Adresse bleibt dauerhaft reserviert.
+Für zwei Buchauflagen, die dauerhaft unterschiedliche Aufgaben benötigen, legt die Redaktion getrennte Vorlagen mit je einem eigenen Link an. Für eine vorübergehende Unterbrechung kann sie einen Link deaktivieren und anschließend für dieselbe Vorlage wieder freigeben. Solange der Link gesperrt ist, bleiben Adresse und QR-Code ausgeblendet. Das gilt auch im Archiv und nach dem Zurückholen bis zur erneuten Freigabe. Nach dem Löschen bleibt die Adresse dauerhaft reserviert.
 
 ## Die Lehrkraft führt durch die Stunde
 
