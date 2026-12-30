@@ -249,7 +249,13 @@ if (fs.existsSync(frontendDist)) {
       });
     }
 
-    app.use(createPublisherHomeRouter(instanceDist, publicUrl, publisherPresentation));
+    app.use(
+      createPublisherHomeRouter(
+        (locale) => readFirstAvailableHtml(resolveFrontendDocument(locale, 'index.html')),
+        publicUrl,
+        publisherPresentation,
+      ),
+    );
     // Manifest-Icons werden in lokalisierten Builds auch unter /assets referenziert.
     app.use(createFrontendStaticFilesRouter(frontendDist, fallbackLocale ?? 'en', instanceDist));
 

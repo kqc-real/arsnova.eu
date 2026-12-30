@@ -7,8 +7,6 @@ import {
   type PublisherPresentation,
 } from '@arsnova/shared-types';
 import express from 'express';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 
 function escape(value: string) {
   return value
@@ -40,34 +38,41 @@ function renderHome(
     ['og:image:alt', meta.image ? meta.siteName : undefined],
     ['twitter:image', meta.image],
   ]);
-  const head = html
-    .slice(0, end)
-    .replace(
-      /<title\b[^>]*>[^<]*<\/title>|<meta\b[^>]*>|<script\b[^>]*\bid="arsnova-schema-org"[^>]*>[\s\S]*?<\/script>/gi,
-      (tag) => {
-        if (tag.startsWith('<script')) return whiteLabel ? '' : tag;
-        if (tag.startsWith('<title'))
-          return meta.title ? '<title>' + escape(prefix + meta.title) + '</title>' : tag;
-        const key = tag.match(/\s(?:name|property)="([^"]+)"/)?.[1];
-        if (!key) return tag;
-        if (meta.image && (key === 'og:image:width' || key === 'og:image:height')) return '';
-        const value = values.get(key);
-        return value === undefined
-          ? tag
-          : tag.replace(/\scontent="[^"]*"/, () => ' content="' + escape(value) + '"');
-      },
-    );
+  let source = html.slice(0, end);
+  if (whiteLabel) {
+    // Ausschließlich den JSON-LD-Block des eigenen Prerenderers auslassen,
+    // bevor Profilwerte eingesetzt werden. Andere Skripte bleiben unverändert.
+    const start = source.indexOf('<script id="arsnova-schema-org" type="application/ld+json">');
+    if (start >= 0) {
+      const close = source.indexOf('</script>', start);
+      if (close >= 0)
+        source = source.slice(0, start) + '\n' + source.slice(close + '</script>'.length);
+    }
+  }
+  const head = source.replace(/<title\b[^>]*>[^<]*<\/title>|<meta\b[^>]*>/gi, (tag) => {
+    if (tag.startsWith('<title'))
+      return meta.title ? '<title>' + escape(prefix + meta.title) + '</title>' : tag;
+    const key = tag.match(/\s(?:name|property)="([^"]+)"/)?.[1];
+    if (!key) return tag;
+    if (meta.image && (key === 'og:image:width' || key === 'og:image:height')) return '';
+    const value = values.get(key);
+    return value === undefined
+      ? tag
+      : tag.replace(/\scontent="[^"]*"/, () => ' content="' + escape(value) + '"');
+  });
   return head + html.slice(end);
 }
 
 /** Nur /<Sprache>/ ist dynamisch. Die vom Service Worker gehashte index.html bleibt unverändert. */
 export function createPublisherHomeRouter(
-  instanceDist: string,
+  readPage: (locale: (typeof APP_LOCALES)[number]) => string | null,
   publicUrl: string | undefined,
   loadProfile: () => Promise<PublisherPresentation | null>,
   timeoutMs = 500,
 ) {
   const router = express.Router();
+  // Die fünf Vorlagen sind pro Build unveränderlich. Nur beim Start lesen.
+  const pages = new Map(APP_LOCALES.map((locale) => [locale, readPage(locale)]));
   const origin = resolveInstanceOrigin(publicUrl);
   const prefix = instanceTitlePrefix(resolveInstanceName(origin));
   // Gleichzeitige Aufrufe teilen die Abfrage. Nach der Antwort bleibt kein Profil im Cache.
@@ -86,12 +91,13 @@ export function createPublisherHomeRouter(
   router.get(/^\/([a-z]{2})\/$/, async (req, res, next) => {
     const locale = APP_LOCALES.find((lang) => lang === req.params[0]);
     if (!locale) return next();
+    const html = pages.get(locale);
+    if (!html) return next();
     try {
       pending ??= fetchProfile();
       const profile = await pending;
       const meta = publisherHomeMetadata(profile, locale, origin);
       if (!meta) return next();
-      const html = await readFile(join(instanceDist, locale, 'index.html'), 'utf8');
       res
         .set('Cache-Control', 'no-store')
         .type('html')

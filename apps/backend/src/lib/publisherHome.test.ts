@@ -26,7 +26,7 @@ const profile: PublisherPresentation = {
   },
 };
 const template =
-  '<html><head><title i18n="demo">Start</title><meta name="description" content="Text"><meta property="og:title" content="Start"><meta property="og:image" content="icon"><meta property="og:image:width" content="512"><meta name="twitter:image" content="icon"><script id="arsnova-schema-org" type="application/ld+json">{}</script></head><body>Start</body></html>';
+  '<html><head><title i18n="demo">Start</title><meta name="description" content="Text"><meta property="og:title" content="Start"><meta property="og:image" content="icon"><meta property="og:image:width" content="512"><meta name="twitter:image" content="icon"><script id="boot">init()</script><script id="arsnova-schema-org" type="application/ld+json">{}</script></head><body>Start</body></html>';
 
 describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
   it.each([
@@ -41,7 +41,10 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
       await writeFile(join(dir, 'de/index.html'), template);
       const load = vi.fn<() => Promise<PublisherPresentation | null>>().mockResolvedValue(profile);
       const app = express();
-      app.use(createPublisherHomeRouter(dir, origin, load, 200));
+      const readPage = vi.fn((locale: string) => (locale === 'de' ? template : null));
+      app.use(createPublisherHomeRouter(readPage, origin, load, 200));
+      expect(readPage).toHaveBeenCalledTimes(5);
+      readPage.mockClear();
       app.use(express.static(dir));
       const server = app.listen(0, '127.0.0.1');
       try {
@@ -51,6 +54,7 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
         const root = 'http://127.0.0.1:' + address.port + '/de/';
         expect(await (await fetch(root + 'index.html')).text()).toBe(template);
         expect((await fetch(root + 'help')).status).toBe(404);
+        expect((await fetch(root.replace('/de/', '/en/'))).status).toBe(404);
         expect(load).not.toHaveBeenCalled();
         const response = await fetch(root + '?homescreen=1');
         expect(response.headers.get('cache-control')).toBe('no-store');
@@ -59,7 +63,13 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
         expect(html).toContain('<title>' + prefix + title + '</title>');
         expect(html).toContain('property="og:title" content="' + title + '"');
         expect(html).toContain('name="description" content="&quot;Test&quot; &amp; $&amp;"');
-        expect(html).not.toContain('<script');
+        expect(html.match(/<script[^>]*>.*?<\/script>/g)).toEqual([
+          '<script id="boot">init()</script>',
+        ]);
+        expect(html).not.toContain('arsnova-schema-org');
+        const noWhiteLabel = { ...profile, branding: { ...profile.branding, design: { seo } } };
+        load.mockResolvedValueOnce(noWhiteLabel);
+        expect(await (await fetch(root)).text()).toContain('id="arsnova-schema-org"');
         expect(html).not.toContain('og:image:width');
         expect(html.split(origin + '/publisher-assets/quiz.png')).toHaveLength(3);
         expect(html).toContain('<body>Start</body>');
@@ -71,6 +81,7 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
         for (const result of concurrent) expect(await result.text()).toBe(template);
         expect(load).toHaveBeenCalledTimes(1);
         expect(await (await fetch(root)).text()).toBe(html);
+        expect(readPage).not.toHaveBeenCalled();
       } finally {
         await new Promise<void>((done) => server.close(() => done()));
         await rm(dir, { recursive: true, force: true });
