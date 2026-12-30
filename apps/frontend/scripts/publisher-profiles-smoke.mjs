@@ -147,16 +147,25 @@ async function checkDelayedPresentation(context, base, profile) {
       await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
     });
     const requested = page.waitForRequest(/publisher\.presentation/);
-    await page.goto(base);
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
     await requested;
-    await page.locator('#home-host-tab-quiz').waitFor({ state: 'attached' });
-    assert.equal(await page.locator('#home-host-tab-qa').count(), 0);
+    // Das statische Prerender-HTML enthält beide Schaltflächen. Auf den
+    // ersten Angular-Durchlauf mit noch ausstehender Profilantwort warten.
+    await page.waitForFunction(
+      () =>
+        !!document.querySelector('#home-host-tab-quiz') &&
+        !document.querySelector('#home-host-tab-qa'),
+      undefined,
+      { timeout: 4500 },
+    );
     assert.deepEqual(await head(), expected);
     release();
     await page.locator('#home-host-tab-qa').waitFor({ state: 'attached' });
     assert.deepEqual(await head(), expected);
-    const close = page.locator('.home-motd-sheet__head button');
-    if (await close.isVisible()) await close.press('Enter');
+    // Die Willkommensmeldung kann erst während des Klicks aus der Testdatenbank eintreffen.
+    await page.addLocatorHandler(page.locator('.home-motd-sheet__head button'), async (button) => {
+      await button.click();
+    });
     await page.locator('[data-footer-focus="footer-help"]').click();
     await page.waitForFunction(() => document.title.includes('Hilfe'));
     assert.notEqual((await head()).image, expected.image);
