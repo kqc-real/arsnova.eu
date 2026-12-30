@@ -173,11 +173,11 @@ Für eine technische Evaluation auf ARM64 oder x86-64 reicht ein lokaler Lauf mi
 - Für den isolierten Profiltest zusätzlich Bash, `sed` und Docker mit BuildKit und Buildx. Playwright und Chromium werden über das Projekt installiert. Unter Windows die Befehle in WSL2 mit Ubuntu ausführen.
 - Für `npm run dev` Python 3.10–3.13 für den lokalen spaCy-Sidecar. Die Kern-App kann separat gestartet werden.
 
+Die [Werkzeugliste mit Prüfbefehlen](./docs/SETUP.md#entwicklungswerkzeuge) unterscheidet die lokale Entwicklung vom Profiltest. Beide Wege beginnen mit einem Checkout und `npm ci`.
+
 ### Schnellstart
 
 ```bash
-Die [Werkzeugliste mit Prüfbefehlen](./docs/SETUP.md#entwicklungswerkzeuge) unterscheidet die lokale Entwicklung vom Profiltest. Beide Wege beginnen mit einem Checkout und `npm ci`.
-
 git clone https://github.com/kqc-real/arsnova.eu.git
 cd arsnova.eu
 cp .env.example .env
@@ -191,10 +191,6 @@ Danach ist die App lokal unter **http://localhost:4200** erreichbar. Backend, tR
 `setup:dev` startet PostgreSQL und Redis, wendet Migrationen an, erzeugt den Prisma-Client, baut die Bibliotheken und installiert den projektgebundenen Chromium-Build. `dev` startet zusätzlich spaCy und den Themenencoder. Für die Kern-App kannst du nach dem Setup `npm run dev:backend` und `npm run dev:frontend` in zwei Terminals ausführen. Weitere Startprofile stehen im [Onboarding](./docs/onboarding.md#entwicklungsserver-starten).
 
 Für den Admin-Bereich (`/admin`) muss in `.env` ein starkes `ADMIN_SECRET` gesetzt sein.
-
-### Erklärvideos abspielen und veröffentlichen
-
-Die MP4-Dateien werden getrennt vom Quellcode gepflegt. Für die Wiedergabe vor dem Start des Frontends oder vor einem lokalen Build mit Python 3 einmal `npm run videos:sync` ausführen. Bei einem flachen Klon oder neueren Videos das [Videoarchiv einbinden](docs/didaktik/erklaervideos/README.md#videoarchiv). Untertitel, Vorschaubilder und Transkripte sind im Checkout enthalten.
 
 ### Beide Instanzprofile lokal testen
 
@@ -212,6 +208,10 @@ Der [Profiltest](./docs/SETUP.md#isolierter-profiltest) baut das App-Image aus d
 Die Verlagsredaktion läuft im [tRPC-Router des App-Backends](./apps/backend/src/routers/publisher.ts). Sie verwaltet Arbeitsbereiche, Quizentwürfe, veröffentlichte Fassungen und Buchlinks. Bei aktivierter Redaktion melden sich berechtigte Personen mit ihrem eigenen Konto unter `/de/publisher/login` an. Das [Setup der Redaktion](./docs/SETUP.md#redaktionsbackend) erklärt die Rechte für Veröffentlichung, Schutzwahl und Freigabe. Der Profiltest erzeugt dafür temporäre Konten. `npm run setup:dev` allein richtet keine Redaktion ein.
 
 Im [offenen Testprofil](./deploy/production/profiles/arsnova.eu.json) bleibt die lokale Sammlung nutzbar und Buchstarts sind standardmäßig offen. Im [Schulbuchprofil](./deploy/production/profiles/arsnova.click.json) erstellt nur die Redaktion Quizze. Ein Passwort ist voreingestellt. Beide Profile erlauben die Wahl von offenem Start, Passwort oder Token je Quiz. Lehrkräfte starten über den freigegebenen Buchlink eine eigene Klasse. [Q&A und Blitzlicht](./docs/implementation/phase-0c/0c.1-startschutz.md#qa-und-blitzlicht) lassen sich je Instanz unabhängig freigeben. Im Schulbuchprofil stehen beide unter »Für Lehrkräfte und Redaktion«.
+
+### Erklärvideos abspielen und veröffentlichen
+
+Die MP4-Dateien werden getrennt vom Quellcode gepflegt. Für die Wiedergabe vor dem Start des Frontends oder vor einem lokalen Build mit Python 3 einmal `npm run videos:sync` ausführen. Bei einem flachen Klon oder neueren Videos das [Videoarchiv einbinden](docs/didaktik/erklaervideos/README.md#videoarchiv). Untertitel, Vorschaubilder und Transkripte sind im Checkout enthalten.
 
 **Video-Deployment** für vorbereitete Fassungen im Projektverzeichnis ausführen:
 
