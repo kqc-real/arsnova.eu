@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  APP_LOCALES,
   CreateQuizInputSchema,
   PublisherOperationSchema,
   PublisherProfileSchema,
@@ -42,6 +43,29 @@ test('Beide dokumentierten Instanzprofile entsprechen dem Labor und sind gültig
     const request = PublisherOperationSchema.parse({ operation: 'preview', profile });
     assert.deepEqual(request.profile, profileFor(id, 'de,fr'));
   }
+});
+
+function readPreview(domain) {
+  const file = new URL(
+    `../../docs/implementation/phase-0c/${domain}.preview.json`,
+    import.meta.url,
+  );
+  const request = PublisherOperationSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
+  assert.equal(request.operation, 'preview');
+  assert.equal(request.profile.domain, domain);
+  return request.profile;
+}
+
+test('arsnova.eu lässt lokale Quizze, Redaktion, offene Buchstarts und beide Rückkehrwege zu', () => {
+  const profile = readPreview('arsnova.eu');
+  assert.equal(profile.creation, 'LOCAL_AND_EDITORIAL');
+  assert.deepEqual(profile.locales, APP_LOCALES);
+  assert.deepEqual(profile.features, { editorialAccess: true, peerInstruction: true });
+  assert.equal(profile.startProtection, 'OPEN');
+  assert.deepEqual(profile.resumeAfterClose, { teacher: true, participant: true });
+  assert.deepEqual(profile.results, { retention: '24H', laterExport: true });
+  assert.equal(profile.templateExport, 'WORKSPACE');
+  assert.deepEqual(profile.integrations, {});
 });
 
 test('Die Quizvorgaben erfassen jedes Feld genau einmal und unterscheiden fehlend, null und false', () => {

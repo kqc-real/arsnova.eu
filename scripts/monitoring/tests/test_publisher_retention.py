@@ -22,6 +22,67 @@ def sample(at, **values):
 
 
 class PublisherRetentionTest(unittest.TestCase):
+    def test_ilert_only_for_retention_scoped_hosts_and_protected_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            config = Path(work) / "ilert.json"
+            creds = {"events": "synthetic-integration-key", "ping": "https://beat.ilert.com/api/pings/synthetic-id"}
+            config.write_text(json.dumps(creds))
+            config.chmod(0o644)
+            with self.assertRaises(monitor.MonitorError):
+                monitor.ilert_config(config)
+            config.chmod(0o600)
+            self.assertEqual(monitor.ilert_config(config), (creds["events"], creds["ping"]))
+            with mock.patch.dict(monitor.os.environ, {"MONITORING_ILERT_CONFIG": str(config)}, clear=True):
+                with self.assertRaises(monitor.MonitorError):
+                    monitor.run([])
+                monitor.os.environ["MONITORING_WEBHOOK_URL"] = "https://example.invalid"
+                with self.assertRaises(monitor.MonitorError):
+                    monitor.run(["--publisher-retention"])
+            for bad in ["https://beat.ilert.com.example.org/api/pings/synthetic-id", "http://beat.ilert.com/api/pings/synthetic-id"]:
+                config.write_text(json.dumps({**creds, "ping": bad}))
+                with self.assertRaises(monitor.MonitorError):
+                    monitor.ilert_config(config)
+
+    def test_ilert_retries_grouping_heartbeat_and_recovery(self):
+        with tempfile.TemporaryDirectory() as work:
+            config = Path(work) / "ilert.json"
+            creds = {"events": "synthetic-integration-key", "ping": "https://beat.ilert.com/api/pings/synthetic-id"}
+            config.write_text(json.dumps(creds))
+            config.chmod(0o600)
+            env = {"MONITORING_ILERT_CONFIG": str(config), "MONITORING_INSTANCE": "probe"}
+            output = io.StringIO()
+            with (mock.patch.dict(monitor.os.environ, env, clear=True),
+                  mock.patch.object(monitor, "post_json") as send,
+                  mock.patch.object(monitor, "ping_heartbeat") as ping,
+                  contextlib.redirect_stdout(output)):
+                def run(at, dry=False, **values):
+                    with (mock.patch.object(monitor.time, "time", return_value=at),
+                          mock.patch.object(sys, "stdin", io.StringIO(sample(at, **values)))):
+                        return monitor.run(["--publisher-retention"] + (["--dry-run"] if dry else []))
+                run(100, dry=True, late=1)
+                send.assert_not_called()
+                ping.assert_not_called()
+                send.side_effect = monitor.MonitorError("unavailable")
+                with self.assertRaises(monitor.MonitorError):
+                    run(160, late=1)
+                ping.assert_not_called()
+                send.side_effect = None
+                run(220, late=1)
+                run(280, late=1, invalid=1)
+                run(340)
+                self.assertEqual(send.call_count, 3)
+                run(400)
+                self.assertEqual(ping.call_count, 4)
+                ping.assert_called_with(creds["ping"])
+                events = [c.args[1] for c in send.call_args_list]
+                self.assertTrue(all(c.args[0] == "https://api.ilert.com/api/events" for c in send.call_args_list))
+                self.assertEqual({e["alertKey"] for e in events}, {"retention-probe"})
+                self.assertEqual([e["eventType"] for e in events], ["ALERT", "ALERT", "ALERT", "RESOLVE"])
+                self.assertEqual(events[2]["customDetails"]["event"], "update")
+                state = (config.parent / "publisher-retention-probe.json").read_text()
+                for secret in creds.values():
+                    self.assertNotIn(secret, state + output.getvalue())
+
     def test_exact_fresh_aggregate_required(self):
         for raw in [
             "", "null", "[]", "{}", "truncated", sample(0), sample(849), sample(1001),

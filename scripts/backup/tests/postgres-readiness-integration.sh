@@ -47,3 +47,35 @@ done
 }
 
 docker exec "$CONTAINER_NAME" createdb -U postgres readiness_test
+
+# Model the isolated restore from a --no-acl dump. Policies still name their role.
+docker exec -i "$CONTAINER_NAME" psql -X -U postgres -d readiness_test -v ON_ERROR_STOP=1 <<'SQL'
+CREATE ROLE arsnova_publisher_app LOGIN;
+CREATE TABLE public."Session" (id integer);
+INSERT INTO public."Session" VALUES (1);
+ALTER TABLE public."Session" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY publisher_room ON public."Session" TO arsnova_publisher_app USING (false);
+SQL
+docker exec "$CONTAINER_NAME" pg_dump -U postgres --format=custom --no-owner --no-acl \
+  --file=/tmp/with-policy.dump readiness_test
+docker exec "$CONTAINER_NAME" dropdb -U postgres readiness_test
+docker exec "$CONTAINER_NAME" dropuser -U postgres arsnova_publisher_app
+docker exec "$CONTAINER_NAME" createdb -U postgres arsnova_restore_check
+restore_script="$(dirname "$0")/../arsnova-restore-check.sh"
+# Use the exact placeholder role definition from the installed script's source.
+role_sql="$(grep '^CREATE ROLE arsnova_publisher_app ' "$restore_script")"
+[[ -n "$role_sql" ]]
+docker exec "$CONTAINER_NAME" psql -X -U postgres -d arsnova_restore_check -v ON_ERROR_STOP=1 -c "$role_sql"
+docker exec "$CONTAINER_NAME" pg_restore -U postgres -d arsnova_restore_check \
+  --exit-on-error --no-owner --no-privileges /tmp/with-policy.dump
+docker exec -i "$CONTAINER_NAME" psql -X -U postgres -d arsnova_restore_check -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='arsnova_publisher_app'
+      AND NOT (rolcanlogin OR rolinherit OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls))
+    OR NOT EXISTS (SELECT FROM pg_policies WHERE schemaname='public' AND tablename='Session'
+      AND policyname='publisher_room' AND roles=ARRAY['arsnova_publisher_app']::name[])
+    OR (SELECT count(*) FROM public."Session") <> 1
+  THEN RAISE EXCEPTION 'Isolated publisher restore failed'; END IF;
+END $$;
+SQL

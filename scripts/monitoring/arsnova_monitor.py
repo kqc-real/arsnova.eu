@@ -11,6 +11,7 @@ import http.client
 import json
 import os
 import re
+import ssl
 import sys
 import tempfile
 import time
@@ -512,7 +513,132 @@ def validate_https_url(raw_url: str, label: str) -> str:
     return raw_url
 
 
-def post_json(url: str, payload: dict[str, Any], bearer_token: str | None = None) -> None:
+ILERT_EVENTS_URL = "https://api.ilert.com/api/events"
+
+
+def ilert_config(path: Path) -> tuple[str, str]:
+    """The two scoped integration credentials stay outside the app and logs."""
+    try:
+        if not path.is_absolute() or path.is_symlink() or not path.is_file():
+            raise ValueError
+        for item in (path.parent, path):
+            info = item.stat()
+            if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                raise ValueError
+        data = json.loads(path.read_text(encoding="utf-8"))
+        key, heartbeat = data["events"], data["ping"]
+        if not re.fullmatch(r"[a-zA-Z0-9._-]{12,180}", key):
+            raise ValueError
+        if not re.fullmatch(r"https://beat\.ilert\.com/api/pings/[a-zA-Z0-9._:~%+=-]{10,240}", heartbeat):
+            raise ValueError
+        return key, heartbeat
+    except (OSError, KeyError, TypeError, ValueError):
+        raise MonitorError("Ungültige oder ungeschützte ilert-Konfiguration.") from None
+
+
+def ilert_event(key: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """One open incident per retention monitor, including across delivery retries."""
+    instance = payload["instance"]
+    resolved = payload["event"] == "recovery"
+    ids = ", ".join(item["id"] for item in payload["alerts"])
+    title = "Entwarnung" if resolved else f'{payload["level"]} – {ids}'
+    return {
+        "integrationKey": key,
+        "alertKey": f"retention-{instance}",
+        "eventType": "RESOLVE" if resolved else "ALERT",
+        "summary": f"{instance} – Ergebnisfristen – {title}",
+        "customDetails": payload,
+    }
+
+
+EU_PATHS = ("/", "/de/", "/trpc/health.check")
+EU_TIMEOUT_SECONDS = 5
+
+
+def check_eu_content(path: str, content_type: str, body: bytes) -> str:
+    if path == "/trpc/health.check":
+        if content_type != "application/json":
+            return "content_type"
+        try:
+            data = extract_trpc_payload(json.loads(body), "health.check")
+        except (ValueError, RecursionError, MonitorError):
+            return "invalid_health"
+        if data.get("status") != "ok":
+            return "status"
+        if data.get("redis") != "ok":
+            return "redis"
+    elif content_type != "text/html":
+        return "content_type"
+    elif path == "/" and (b"arsnova.eu" not in body or b"/de/" not in body):
+        return "invalid_home"
+    elif path == "/de/" and (b"<app-root" not in body or b'base href="/de/"' not in body):
+        return "invalid_app"
+    return "ok"
+
+
+def probe_eu_https(path: str) -> str:
+    if path not in EU_PATHS:
+        raise MonitorError("Unbekanntes HTTPS-Prüfziel.")
+    request = urllib.request.Request(
+        "https://arsnova.eu" + path,
+        headers={"User-Agent": "arsnova-monitor/1", "Cache-Control": "no-cache"},
+    )
+    # Use the system trust store and hostname validation. No proxy or redirects.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirectHandler())
+    try:
+        with opener.open(request, timeout=EU_TIMEOUT_SECONDS) as response:
+            if response.status != 200:
+                return f"http_{response.status}"
+            body = response.read(1024 * 1024 + 1)
+            if len(body) > 1024 * 1024:
+                return "too_large"
+            return check_eu_content(path, response.headers.get_content_type(), body)
+    except urllib.error.HTTPError as error:
+        error.close()
+        return f"http_{error.code}"
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        cause = getattr(error, "reason", error)
+        if isinstance(cause, ssl.SSLError):
+            return "tls"
+        return "timeout" if isinstance(cause, TimeoutError) else "network"
+
+
+def eu_https_checks() -> dict[str, str]:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(EU_PATHS)) as pool:
+        return dict(zip(EU_PATHS, pool.map(probe_eu_https, EU_PATHS)))
+
+
+def monitor_eu_https(state_file: Path, key: str, instance: str) -> dict[str, Any]:
+    """The retention lock covers this second, independent alert state."""
+    checks = eu_https_checks()
+    failures = {path: code for path, code in checks.items() if code != "ok"}
+    # One warning across all paths. The shared policy requires two observations
+    # for activation and two complete successes for recovery.
+    result = {"alerts": [{"id": "https_unavailable", "level": "warning"}] if failures else []}
+    state = load_state(state_file)
+    event, next_state, _ = notification_decision(state, result, int(time.time()))
+    next_state["checks"] = checks
+    if event:
+        recovery = event == "recovery"
+        test = instance == "arsnova-eu-https-test"
+        reason = "wieder erreichbar" if recovery else ", ".join(
+            f"{path} ({code})" for path, code in failures.items()
+        )
+        payload = {
+            "integrationKey": key,
+            "alertKey": "arsnova-eu-https-test" if test else "arsnova-eu-https",
+            "eventType": "RESOLVE" if recovery else "ALERT",
+            "summary": ("[TEST] " if test else "") + f"arsnova.eu – HTTPS – {reason}",
+            "customDetails": {"checks": checks, "event": event, "test": test},
+        }
+        post_json(ILERT_EVENTS_URL, payload, timeout=EU_TIMEOUT_SECONDS)
+    save_state(state_file, next_state)
+    return {"checks": checks, "activeLevel": next_state["activeLevel"], "notification": event}
+
+
+def post_json(
+    url: str, payload: dict[str, Any], bearer_token: str | None = None, *, timeout: int = REQUEST_TIMEOUT_SECONDS,
+) -> None:
     validate_https_url(url, "MONITORING_WEBHOOK_URL")
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
     request = urllib.request.Request(url, data=data, method="POST")
@@ -522,23 +648,23 @@ def post_json(url: str, payload: dict[str, Any], bearer_token: str | None = None
         request.add_header("Authorization", f"Bearer {bearer_token}")
     opener = urllib.request.build_opener(NoRedirectHandler())
     try:
-        with opener.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+        with opener.open(request, timeout=timeout) as response:
             if not 200 <= response.status < 300:
                 raise MonitorError(f"Alarm-Webhook antwortet mit HTTP {response.status}.")
-    except (urllib.error.URLError, TimeoutError) as error:
+    except (OSError, http.client.HTTPException) as error:
         raise MonitorError("Alarm-Webhook konnte nicht zugestellt werden.") from error
 
 
-def ping_heartbeat(url: str) -> None:
+def ping_heartbeat(url: str, *, timeout: int = REQUEST_TIMEOUT_SECONDS) -> None:
     validate_https_url(url, "MONITORING_HEARTBEAT_URL")
     request = urllib.request.Request(url, data=b"", method="POST")
     request.add_header("User-Agent", "arsnova-monitor/1")
     opener = urllib.request.build_opener(NoRedirectHandler())
     try:
-        with opener.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+        with opener.open(request, timeout=timeout) as response:
             if not 200 <= response.status < 300:
                 raise MonitorError(f"Monitoring-Heartbeat antwortet mit HTTP {response.status}.")
-    except (urllib.error.URLError, TimeoutError) as error:
+    except (OSError, http.client.HTTPException) as error:
         raise MonitorError("Monitoring-Heartbeat konnte nicht zugestellt werden.") from error
 
 
@@ -624,6 +750,8 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     mode.add_argument("--test-alert", action="store_true", help="Sendet einen synthetischen Alarm.")
     mode.add_argument("--publisher-retention", action="store_true",
                       help="Liest eine frische Fristmessung als JSON von der Standardeingabe.")
+    parser.add_argument("--arsnova-eu-https", action="store_true",
+                        help="Prüft zusätzlich arsnova.eu vor dem ilert-Heartbeat der Fristprüfung.")
     parser.add_argument("--dry-run", action="store_true", help="Wertet aus, sendet aber keinen Webhook.")
     return parser.parse_args(list(argv))
 
@@ -642,6 +770,19 @@ def run(argv: Iterable[str]) -> int:
         raise MonitorError(
             "MONITORING_INSTANCE darf nur A-Z, a-z, 0-9, Punkt, Unterstrich und Bindestrich enthalten."
         )
+    ilert_path = os.environ.get("MONITORING_ILERT_CONFIG")
+    ilert_key = None
+    if ilert_path:
+        if not args.publisher_retention or webhook_url or bearer_token or heartbeat_url:
+            raise MonitorError("ilert nur separat für die Fristprüfung konfigurieren.")
+        config_file = Path(ilert_path)
+        ilert_key, heartbeat_url = ilert_config(config_file)
+        webhook_url = ILERT_EVENTS_URL
+        state_file = config_file.parent / "state.json"
+    if args.arsnova_eu_https and (
+        not ilert_key or instance not in ("arsnova-eu-retention", "arsnova-eu-https-test")
+    ):
+        raise MonitorError("Die HTTPS-Prüfung benötigt den ilert-Fristauftrag für arsnova.eu.")
     if not args.dry_run and not webhook_url:
         raise MonitorError("MONITORING_WEBHOOK_URL fehlt.")
     if webhook_url:
@@ -659,6 +800,11 @@ def run(argv: Iterable[str]) -> int:
             raw = ""
         if args.dry_run:
             result, _ = retention_result(raw, int(time.time()), 0)
+            if args.arsnova_eu_https:
+                checks = eu_https_checks()
+                result["https"] = {"checks": checks}
+                print(json.dumps(result, ensure_ascii=False))
+                return 0 if result["telemetryAvailable"] and all(v == "ok" for v in checks.values()) else 1
             print(json.dumps(result, ensure_ascii=False))
             return 0 if result["telemetryAvailable"] else 1
     elif len(diagnostic_secret) < 32:
@@ -711,6 +857,8 @@ def run(argv: Iterable[str]) -> int:
             ),
         )
 
+        retention_delivery_error = None
+        https = None
         if event is not None:
             payload = build_notification(
                 notification["notificationResult"],
@@ -722,13 +870,29 @@ def run(argv: Iterable[str]) -> int:
             if args.dry_run:
                 print(json.dumps(payload, ensure_ascii=False))
             else:
-                post_json(webhook_url, payload, bearer_token)
+                if ilert_key:
+                    payload = ilert_event(ilert_key, payload)
+                if args.arsnova_eu_https:
+                    try:
+                        post_json(webhook_url, payload, timeout=EU_TIMEOUT_SECONDS)
+                    except MonitorError as error:
+                        # Still check HTTPS. Only commit the states whose delivery succeeded.
+                        retention_delivery_error = error
+                else:
+                    post_json(webhook_url, payload, bearer_token)
 
-        if not args.dry_run:
+        if not args.dry_run and not retention_delivery_error:
             save_state(state_file, next_state)
+        if args.arsnova_eu_https:
+            https = monitor_eu_https(state_file.with_name(f"https-{instance}.json"), ilert_key, instance)
+        if retention_delivery_error:
+            raise retention_delivery_error
 
     if heartbeat_url and not args.dry_run:
-        ping_heartbeat(heartbeat_url)
+        if args.arsnova_eu_https:
+            ping_heartbeat(heartbeat_url, timeout=EU_TIMEOUT_SECONDS)
+        else:
+            ping_heartbeat(heartbeat_url)
     print(
         json.dumps(
             {
@@ -739,6 +903,7 @@ def run(argv: Iterable[str]) -> int:
                     alert["id"] for alert in notification["notificationResult"]["alerts"]
                 ],
                 "notification": event,
+                **({"https": https} if https is not None else {}),
             },
             ensure_ascii=False,
         )

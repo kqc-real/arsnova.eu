@@ -55,6 +55,8 @@ und Kerntabellen ohne Verbindung zum Produktions-PostgreSQL und ohne dessen
 Volume. Der vierteljährliche Test auf einem frischen Host belegt zusätzlich,
 dass weder Produktionshost noch dessen lokaler Cache benötigt werden.
 
+Bei einem Dump mit den [Zeilenregeln für Buchstarts](../implementation/phase-0b/0b.7-zielprobe.md#betriebsweg-für-verlagsläufe) referenzieren die Regeln die Rolle `arsnova_publisher_app`. PostgreSQL sichert Rollen getrennt vom Datenbankdump. Auch `--no-acl` entfernt diese Referenzen nicht. Vor der ersten Installation der Regeln das aktualisierte `arsnova-restore-check.sh` gemäß [Servereinrichtung](#server-einrichten) installieren. Der isolierte Test legt eine Platzhalterrolle ohne Anmelderecht an. `scripts/backup/tests/postgres-readiness-integration.sh` prüft die Wiederherstellung mit einer solchen Regel.
+
 Backup und Restore verwenden zusätzlich zu ihren eigenen Reentrancy-Locks
 denselben lokalen Repository-Lock `/run/lock/arsnova-restic.lock`. Der Restore
 beginnt planmäßig frühestens 30 Minuten nach dem maximal zweistündigen
@@ -259,9 +261,20 @@ als root aus.
    DUMP="$(sudo find /var/lib/arsnova-disaster-restore -type f -name postgres.dump -print -quit)"
    test -n "$DUMP"
    "${COMPOSE[@]}" up -d postgres
+   ```
+
+   Bei aktivierten Zeilenregeln vor `pg_restore` im **frischen, abgeschotteten Cluster** einmalig die Platzhalterrolle mit dem folgenden SQL anlegen. Bei Beständen ohne solche Regeln entfällt dieser Schritt.
+
+   ```sql
+   CREATE ROLE arsnova_publisher_app NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+   ```
+
+   ```bash
    sudo cat "$DUMP" | "${COMPOSE[@]}" exec -T postgres sh -eu -c \
      'exec pg_restore --clean --if-exists --exit-on-error --no-owner --no-acl --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"'
    ```
+
+   Vor dem App-Start die wiederhergestellte Kontrollzeile auf `enabled=false` setzen und die Sperre prüfen. Der Dump enthält weder die Rollenkennwörter noch die durch `--no-acl` ausgeschlossenen Rechte. Die erforderlichen Rechte, die Leserolle und die getrennten Anmeldungen im gesperrten Betrieb wiederherstellen und abnehmen. Die [einmalige Ersteinrichtung](../../scripts/deploy/publisher-runs.sql) nicht erneut über den Bestand laufen lassen. Die gesicherte Clusterbindung niemals automatisch auf den Ersatz übertragen.
 
 7. Migrationen und reguläres Digest-Deploy ausführen (`DEPLOY_IMAGE` +
    `DEPLOY_SHA` → `./scripts/deploy.sh`; schreibt `.env.arsnova-image`). Das

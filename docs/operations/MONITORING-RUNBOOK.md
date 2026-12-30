@@ -455,11 +455,36 @@ PGSERVICE=publisher_readonly PGCONNECT_TIMEOUT=5 \
 
 Der Probelauf gibt den aktuellen Befund ohne Versand und ohne Änderung der Zustandsdatei aus. Bei fehlender Messung ist sein Rückgabewert 1. Bei gültigen Daten das Feld `level` prüfen. Ausschließlich die aggregierte Ausgabe mit Messzeit übergeben. Vollständige Sicht und Leserecht auf die benötigten Spalten sowie Ausführungsrecht auf die Zeitfunktion separat bestätigen. Die Abfrage verweigert bei aktiver Zeilenfilterung eine Erfolgsmeldung. Weder die eingeschränkte App-Rolle noch einen administrativen Zugang als Ersatz verwenden.
 
-Vor einem Einsatz einen eigenen minütlichen Auftrag je Instanz mit begrenzter Laufzeit und extern überwachtem Ausbleiben einrichten. Ein Fehlschlag des Lesers muss den Monitor mit leerer Eingabe erreichen. Getrennte Kennung `MONITORING_INSTANCE`, geschützten Webhook und eigenen Heartbeat verwenden. Die Sicherheitsüberwachung unverändert weiterbetreiben. Ohne `--dry-run` gelten die Zustellregeln oben. Der Zustand liegt je Kennung unter `/var/lib/arsnova-monitoring/publisher-retention-<Kennung>.json`.
+Vor einem Einsatz einen eigenen minütlichen Auftrag je Instanz mit begrenzter Laufzeit und extern überwachtem Ausbleiben einrichten. Ein Fehlschlag des Lesers muss den Monitor mit leerer Eingabe erreichen. Getrennte Kennung `MONITORING_INSTANCE`, geschützten Webhook und eigenen Heartbeat verwenden. Die Sicherheitsüberwachung unverändert weiterbetreiben. Ohne `--dry-run` gelten die Zustellregeln oben. Der Zustand liegt standardmäßig je Kennung unter `/var/lib/arsnova-monitoring/publisher-retention-<Kennung>.json`.
 
 - Messzeit in UTC als Unix-Sekunden. Uhren synchronisieren. Bei fehlenden Feldern, ungültigen Werten, Zukunftszeit, mehr als 150 Sekunden Alter oder wiederholter beziehungsweise rückläufiger Messzeit sofort `monitor_probe_failed` untersuchen. Bestehende Fristalarme bleiben aktiv.
 - `retention_invalid` und `retention_late` sind sofort kritisch. Fristregel beziehungsweise eine Überschreitung um mindestens eine Stunde prüfen. Bei `retention_pending` und `retention_projections` nach zwei aufeinanderfolgenden Messungen die Bereinigung und den Ersatzdienst kontrollieren. Ein Hold allein ist kein Rückstand. Projektionen auch bei Hold prüfen.
 - Vor der Freigabe den tatsächlichen Empfang, die Wiederholung bei Zustellfehler, die Entwarnung nach zwei gesunden Proben und den Ausfall des Auftrags separat belegen. Bei Rücknahme laufende Fristen weiter überwachen. Den Auftrag erst nach belegter Übernahme oder Wegfall aller Fristen abschalten.
+
+#### ilert auf arsnova.eu
+
+Der Cron-Auftrag `arsnova-eu-retention-ilert` startet jede Minute als Betriebsbenutzer `~/.arsnova-eu-stage4/retention-ilert` mit einem Zeitlimit von 52 Sekunden. Der [Auftrag](../../scripts/monitoring/arsnova-eu-retention.sh) liest die Fristmessung mit einer eigenen Leserolle. Er verwendet die getrennt installierte Kopie `arsnova_monitor_ilert.py` des [Monitors](../../scripts/monitoring/arsnova_monitor.py) mit `--publisher-retention --arsnova-eu-https` und `MONITORING_INSTANCE=arsnova-eu-retention`. Änderungen im Repository aktualisieren diese Kopie nicht automatisch.
+
+1. In ilert zwei Alarmquellen einrichten. Die bestehende Events-API-Quelle »arsnova.eu – Ergebnisfristen« bündelt Fristmeldungen über den Schlüssel `retention-<Kennung>`. Für die Erreichbarkeit verwendet sie den separaten Alarmschlüssel `arsnova-eu-https`. Die zweite Quelle überwacht den Heartbeat mit einem Zeitlimit von drei Minuten. Für beide Quellen sofortige E-Mail und Benachrichtigung bei Entwarnung aktivieren.
+2. `MONITORING_ILERT_CONFIG` auf den absoluten Pfad einer privaten JSON-Datei setzen. Auf dem Ziel liegt sie als `ilert.json` im Verzeichnis des Auftrags. Datei und Verzeichnis gehören dem Betriebsbenutzer mit Modus `0600` bzw. `0700`. Das Feld `events` enthält den Integrationsschlüssel der Events API, `ping` die vollständige HTTPS-Adresse unter `beat.ilert.com/api/pings/`. Beide geheim halten. Die allgemeinen Variablen für Webhook, Bearer-Token und Heartbeat müssen für diesen Aufruf leer sein.
+3. Der Monitor sendet `ALERT` und nach zwei gesunden Messungen `RESOLVE` an `https://api.ilert.com/api/events`. Nur bei erfolgreicher Verarbeitung folgt das Lebenszeichen, auch bei einer erfolgreich gemeldeten Störung. Scheitert die Alarmzustellung, bleibt der letzte Zustand für den nächsten Versuch erhalten und das Lebenszeichen entfällt. Der Heartbeat überwacht den Prüfauftrag einschließlich seines Versandwegs. Eine gemeldete HTTPS-Störung unterbricht das Lebenszeichen nicht. Fällt der gesamte Server aus, schlägt ilert drei Minuten nach dem letzten empfangenen Lebenszeichen Alarm.
+4. Zur Diagnose `~/.arsnova-eu-stage4/retention-ilert --dry-run` verwenden. Der Aufruf sendet nichts. Neben der Konfiguration liegen die getrennten Zustände `publisher-retention-<Kennung>.json` und `https-<Kennung>.json` sowie die letzten 60 Ergebnisse in `ilert-history.json`. Bei einem Ausfall zuerst Cron, Zeitstempel, Datenbankleser und HTTPS-Verbindung zu ilert kontrollieren. Für eine erneute Zustellprobe eine eigene Testkennung verwenden. Keine Zugangsdaten in Ausgabe, Tickets oder Git übernehmen.
+
+##### HTTPS-Prüfung auf dem ARM64-Host
+
+Nach der Fristmessung und vor dem Heartbeat prüft der Auftrag drei feste HTTPS-Adressen parallel. Die Verbindung erfordert ein gültiges Zertifikat für arsnova.eu und HTTP 200. Der Monitor folgt keinen Weiterleitungen, sendet keine Anmeldedaten und verwendet ein Zeitlimit von fünf Sekunden je Netzwerkoperation. Ein einzelner fehlgeschlagener Abruf löst noch keinen Alarm aus.
+
+| Pfad                 | Erwartete Antwort                            |
+| -------------------- | -------------------------------------------- |
+| `/`                  | HTML mit »arsnova.eu« und Verweis auf `/de/` |
+| `/de/`               | HTML mit `app-root` und Basis-Pfad `/de/`    |
+| `/trpc/health.check` | JSON mit `status=ok` und `redis=ok`          |
+
+Bei zwei aufeinanderfolgenden gestörten Messungen öffnet ilert einen HTTPS-Alarm. Nach zwei vollständig erfolgreichen Messungen schließt der Monitor ihn. Das Zeitfenster für aufeinanderfolgende Messungen beträgt höchstens 150 Sekunden. Die Benachrichtigung enthält nur die Prüfpfade und die jeweiligen Befunde. Die Antwortinhalte bleiben auf dem Host.
+
+Der lokale Eintrag in `/etc/hosts` führt über Loopback zum HTTPS-Dienst. Störungen des öffentlichen DNS oder der externen Netzwerkstrecke können unentdeckt bleiben. Die Prüfung umfasst weder das Ausführen von JavaScript noch eine Unterrichtssitzung.
+
+Zum Aktualisieren beide Dateien außerhalb des Git-Checkouts im privaten Verzeichnis des Betriebsbenutzers bereitstellen. Unter `check.lock` die bisherigen Dateien sichern, dann den Monitor als `arsnova_monitor_ilert.py` mit Modus `0600` und die Auftragsvorlage als `retention-ilert` mit Modus `0700` ersetzen. Die Sperre vor der Prüfung lösen. Zuerst `--dry-run` und anschließend zwei reguläre Minutenläufe mit `deliveryOk=true` und drei erfolgreichen Einträgen unter `https.checks` prüfen. Zur Rücknahme unter derselben Sperre beide Dateien aus der Sicherung wiederherstellen. Fristzustand, Zugangsdaten und Crontab beibehalten. Offene HTTPS-Alarme separat prüfen.
 
 ## Log-Minimierung und Aufbewahrung
 
