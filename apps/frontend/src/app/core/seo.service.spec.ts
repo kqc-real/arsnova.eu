@@ -12,6 +12,7 @@ import { PublisherAppearance } from './publisher-appearance';
 describe('SeoService', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    document.querySelector('meta[name="arsnova-publisher-home"]')?.remove();
     document.querySelector('meta[name="arsnova-instance-url"]')?.remove();
   });
 
@@ -170,6 +171,57 @@ describe('SeoService', () => {
     expect(links()).toHaveLength(6);
     expect(links().every((link) => link.href.endsWith('/video/'))).toBe(true);
   });
+
+  it.each(['navigation', 'null', 'success'])(
+    'erhält den serverseitigen Einstieg bei Verzögerung und Fehler bis %s',
+    (outcome) => {
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'de' }],
+      });
+      const service = TestBed.inject(SeoService);
+      const appearance = TestBed.inject(PublisherAppearance);
+      const route = vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/');
+      document.getElementById('arsnova-schema-org')?.remove();
+      document.title = 'Meine Schule';
+      const marker = document.createElement('meta');
+      marker.name = 'arsnova-publisher-home';
+      marker.content = 'de';
+      document.head.appendChild(marker);
+      service.applyFromRouter();
+      appearance.begin();
+      route.mockReturnValue('/de/?homescreen=1');
+      service.applyFromRouter();
+      appearance.end();
+      service.applyFromRouter();
+      expect(document.title).toBe('Meine Schule');
+      expect(document.getElementById('arsnova-schema-org')).toBeNull();
+      if (outcome === 'navigation') {
+        route.mockReturnValue('/help');
+        service.applyFromRouter();
+        expect(document.title).toContain('Hilfe');
+      } else {
+        if (outcome === 'success') {
+          appearance.apply({
+            version: 10,
+            locales: ['de'],
+            editorialAccess: true,
+            creation: 'EDITORIAL',
+            branding: {
+              name: 'Neue Marke',
+              logoKey: 'quiz',
+              primaryColor: '#006a65',
+              design: { whiteLabel: true },
+            },
+          });
+        }
+        service.applyFromRouter({ profileResolved: true });
+        if (outcome === 'success') expect(document.title).toBe('Neue Marke');
+        else expect(document.getElementById('arsnova-schema-org')).not.toBeNull();
+      }
+      expect(marker.isConnected).toBe(false);
+      expect(document.title).not.toBe('Meine Schule');
+    },
+  );
 
   it.each(SUPPORTED_LOCALES)(
     'übernimmt die Startseiten-Metadaten im Browser für %s und setzt sie wieder zurück',

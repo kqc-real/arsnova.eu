@@ -42,7 +42,7 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
       const load = vi.fn<() => Promise<PublisherPresentation | null>>().mockResolvedValue(profile);
       const app = express();
       const readPage = vi.fn((locale: string) => (locale === 'de' ? template : null));
-      app.use(createPublisherHomeRouter(readPage, origin, load, 200));
+      app.use(createPublisherHomeRouter(readPage, origin, load, 30));
       expect(readPage).toHaveBeenCalledTimes(5);
       readPage.mockClear();
       app.use(express.static(dir));
@@ -60,6 +60,7 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
         expect(response.headers.get('cache-control')).toBe('no-store');
         const html = await response.text();
         const title = 'Quiz &amp; Lernen &lt;/title&gt;&lt;script&gt;1&lt;/script&gt;';
+        expect(html).toContain('<meta name="arsnova-publisher-home" content="de">');
         expect(html).toContain('<title>' + prefix + title + '</title>');
         expect(html).toContain('property="og:title" content="' + title + '"');
         expect(html).toContain('name="description" content="&quot;Test&quot; &amp; $&amp;"');
@@ -76,11 +77,32 @@ describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
         load.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('offline'));
         for (let i = 0; i < 2; i++) expect(await (await fetch(root)).text()).toBe(template);
         expect(await (await fetch(root)).text()).toBe(html);
-        load.mockClear().mockImplementationOnce(() => new Promise(() => {}));
-        const concurrent = await Promise.all([fetch(root), fetch(root)]);
-        for (const result of concurrent) expect(await result.text()).toBe(template);
-        expect(load).toHaveBeenCalledTimes(1);
-        expect(await (await fetch(root)).text()).toBe(html);
+        for (const failure of [false, true]) {
+          let finish!: () => void;
+          const delayed = new Promise<PublisherPresentation>((resolve, reject) => {
+            finish = () => (failure ? reject(new Error('late timeout')) : resolve(profile));
+          });
+          load.mockClear().mockReturnValueOnce(delayed);
+          const concurrent = await Promise.all([fetch(root), fetch(root)]);
+          for (const result of concurrent) expect(await result.text()).toBe(template);
+          for (let i = 0; i < 4; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 35));
+            expect(await (await fetch(root)).text()).toBe(template);
+          }
+          expect(load).toHaveBeenCalledTimes(1);
+          finish();
+          await delayed.catch(() => null);
+          const updated = { ...copy, title: 'Neues Profil' };
+          load.mockResolvedValueOnce({
+            ...profile,
+            version: 4,
+            branding: { ...profile.branding, design: { seo: { ...seo, de: updated } } },
+          });
+          expect(await (await fetch(root)).text()).toContain(
+            '<title>' + prefix + 'Neues Profil</title>',
+          );
+          expect(load).toHaveBeenCalledTimes(2);
+        }
         expect(readPage).not.toHaveBeenCalled();
       } finally {
         await new Promise<void>((done) => server.close(() => done()));

@@ -120,6 +120,56 @@ async function seriousScreens(context, base, school, domain, screenshots, source
   }
 }
 
+async function checkDelayedPresentation(context, base, profile) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const design = profile.branding.design;
+  const expected = {
+    title: '[TEST] ' + design.seo.de.title,
+    description: design.seo.de.description,
+    image: 'https://' + profile.domain + design.shareImagePath,
+    schema: false,
+  };
+  const head = () =>
+    page.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.content,
+      image: document.querySelector('meta[property="og:image"]')?.content,
+      schema: !!document.getElementById('arsnova-schema-org'),
+    }));
+  let release;
+  const blocked = new Promise((resolve) => {
+    release = resolve;
+  });
+  try {
+    await page.route(/publisher\.presentation/, async (route) => {
+      await blocked;
+      await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+    });
+    const requested = page.waitForRequest(/publisher\.presentation/);
+    await page.goto(base);
+    await requested;
+    await page.locator('#home-host-tab-quiz').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#home-host-tab-qa').count(), 0);
+    assert.deepEqual(await head(), expected);
+    release();
+    await page.locator('#home-host-tab-qa').waitFor({ state: 'attached' });
+    assert.deepEqual(await head(), expected);
+    const close = page.locator('.home-motd-sheet__head button');
+    if (await close.isVisible()) await close.press('Enter');
+    await page.locator('[data-footer-focus="footer-help"]').click();
+    await page.waitForFunction(() => document.title.includes('Hilfe'));
+    assert.notEqual((await head()).image, expected.image);
+    assert.equal(await page.locator('meta[name="arsnova-publisher-home"]').count(), 0);
+    console.log(
+      'OK · Profilabruf verzögert, HTTP 503, Startseitenkopf erhalten, Hilfe aktualisiert',
+    );
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 async function browserCheck(browser, instance, lesson, school) {
   // Browser-Ursprung bleibt synthetisch, die App liefert ihr konfiguriertes Instanz-Metadatum.
   const origin = school ? 'https://a.example.test' : 'https://b.example.test';
@@ -423,6 +473,7 @@ async function browserCheck(browser, instance, lesson, school) {
           }
           console.log('OK · Profilwechsel und Rücknahme mit unverändertem Frontend');
         }
+        if (school) await checkDelayedPresentation(context, base, instance.profile);
         await seriousScreens(context, base, school, instance.profile.domain, screenshots, page);
         await page.goto(origin + new URL(lesson.address).pathname);
         await page.locator('app-publisher-book form button').waitFor();

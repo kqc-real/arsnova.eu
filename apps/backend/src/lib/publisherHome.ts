@@ -24,6 +24,7 @@ function renderHome(
   meta: NonNullable<ReturnType<typeof publisherHomeMetadata>>,
   prefix: string,
   whiteLabel: boolean,
+  locale: (typeof APP_LOCALES)[number],
 ) {
   const end = html.indexOf('</head>');
   if (end < 0) return html;
@@ -60,7 +61,7 @@ function renderHome(
       ? tag
       : tag.replace(/\scontent="[^"]*"/, () => ' content="' + escape(value) + '"');
   });
-  return head + html.slice(end);
+  return head + '<meta name="arsnova-publisher-home" content="' + locale + '">' + html.slice(end);
 }
 
 /** Nur /<Sprache>/ ist dynamisch. Die vom Service Worker gehashte index.html bleibt unverändert. */
@@ -75,7 +76,7 @@ export function createPublisherHomeRouter(
   const pages = new Map(APP_LOCALES.map((locale) => [locale, readPage(locale)]));
   const origin = resolveInstanceOrigin(publicUrl);
   const prefix = instanceTitlePrefix(resolveInstanceName(origin));
-  // Gleichzeitige Aufrufe teilen die Abfrage. Nach der Antwort bleibt kein Profil im Cache.
+  // Gleichzeitige Aufrufe teilen die Abfrage. Nach Abschluss bleibt kein Profil im Cache.
   let pending: Promise<PublisherPresentation | null> | undefined;
   function fetchProfile() {
     // Ein langsamer Profilspeicher darf die statische Startseite nicht aufhalten.
@@ -83,10 +84,15 @@ export function createPublisherHomeRouter(
     const fallback = new Promise<null>((resolve) => {
       timer = setTimeout(() => resolve(null), timeoutMs);
     });
-    return Promise.race([Promise.resolve().then(loadProfile), fallback]).finally(() => {
-      clearTimeout(timer);
-      pending = undefined;
-    });
+    // Die Antwortfrist beendet keine Datenbankabfrage. Bis zu deren Abschluss
+    // erhalten auch spätere Anfragen denselben (ggf. schon statischen) Rückfall.
+    const active = Promise.resolve()
+      .then(loadProfile)
+      .finally(() => {
+        clearTimeout(timer);
+        pending = undefined;
+      });
+    return Promise.race([active, fallback]);
   }
   router.get(/^\/([a-z]{2})\/$/, async (req, res, next) => {
     const locale = APP_LOCALES.find((lang) => lang === req.params[0]);
@@ -101,7 +107,7 @@ export function createPublisherHomeRouter(
       res
         .set('Cache-Control', 'no-store')
         .type('html')
-        .send(renderHome(html, meta, prefix, !!profile?.branding.design?.whiteLabel));
+        .send(renderHome(html, meta, prefix, !!profile?.branding.design?.whiteLabel, locale));
     } catch {
       // Ein fehlendes Profil oder eine nicht verfügbare Datenbank darf den Einstieg nicht blockieren.
       next();

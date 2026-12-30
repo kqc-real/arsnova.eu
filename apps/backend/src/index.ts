@@ -27,7 +27,7 @@ import { includesContactProcedure, TRPC_MAX_BODY_SIZE_BYTES } from './lib/reques
 import { runReplica } from './lib/quizRuns';
 import { productionRuns } from './lib/publisherRuntime';
 import { createPublisherHomeRouter } from './lib/publisherHome';
-import { publisherPresentation } from './lib/publisherProfile';
+import { publisherHomePresentation } from './lib/publisherProfile';
 import { startSessionCleanupScheduler, stopSessionCleanupScheduler } from './lib/sessionCleanup';
 import {
   startSessionPurgeInvalidationSubscriber,
@@ -253,7 +253,7 @@ if (fs.existsSync(frontendDist)) {
       createPublisherHomeRouter(
         (locale) => readFirstAvailableHtml(resolveFrontendDocument(locale, 'index.html')),
         publicUrl,
-        publisherPresentation,
+        publisherHomePresentation,
       ),
     );
     // Manifest-Icons werden in lokalisierten Builds auch unter /assets referenziert.

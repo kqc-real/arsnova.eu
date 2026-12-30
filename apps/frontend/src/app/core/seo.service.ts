@@ -25,15 +25,26 @@ export class SeoService {
   private readonly localeId = inject(LOCALE_ID);
 
   /** Nach Navigation und einmal beim Init (AppComponent / SSR) aufrufen. */
-  applyFromRouter(): void {
+  applyFromRouter(options?: { profileResolved: boolean }): void {
     const treeUrl = normalizeRouterUrl(
       this.router.lastSuccessfulNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url),
     );
-    this.applyForPath(treeUrl);
-  }
-
-  private applyForPath(treeUrl: string): void {
     const { locale, pathRest } = parseLocalePath(treeUrl, this.localeId);
+    // Initialisierung und erstes NavigationEnd können vor der Profilantwort eintreffen.
+    // Bei Fehler oder Offline-Start den ausgelieferten Kopf auf dieser Route bewahren.
+    const initial = this.doc.head.querySelector<HTMLMetaElement>(
+      'meta[name="arsnova-publisher-home"]',
+    );
+    if (initial) {
+      if (
+        pathRest === '/' &&
+        initial.content === locale &&
+        !options?.profileResolved &&
+        !this.appearance.profile()
+      )
+        return;
+      initial.remove();
+    }
     const origin = getInstanceOrigin();
     const video = pathRest === '/video';
     const podcast = pathRest === '/podcast';
