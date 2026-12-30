@@ -1449,6 +1449,8 @@ model PublisherQuiz {
   archivedAt         DateTime?
   policyRevision     Int                    @default(1)
   linkEnabled        Boolean                @default(false)
+  /// NULL übernimmt den Instanzstandard. Die Schutzwahl enthält kein Geheimnis.
+  launchOverride     PublisherLaunchMode?
   launchAccessMode   PublisherLaunchMode?
   launchSecretHash   String?
   allowSelection     Boolean                @default(false)

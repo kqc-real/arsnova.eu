@@ -51,7 +51,10 @@ import {
   SESSION_RESULTS_REPORT_PDF_UA_SAFE_STYLES,
   SESSION_RESULTS_REPORT_STYLES,
 } from './session-results-report-styles';
-import { buildSessionResultsPrintPageFooterCss } from './session-results-report-pdf-footer.util';
+import {
+  type ReportBrand,
+  buildSessionResultsPrintPageFooterCss,
+} from './session-results-report-pdf-footer.util';
 import { neutralizePdfUaInlineMarkup } from './session-results-report-pdf-ua.util';
 import {
   questionAnchorId,
@@ -91,6 +94,7 @@ export {
 export interface BuildSessionResultsReportOptions {
   localeId?: string;
   instanceName?: InstanceName;
+  brand?: ReportBrand;
   generatedAt?: string;
   /** Basis-URL für relative Bilder im Fragentext (z. B. https://arsnova.eu/de). */
   assetBaseUrl?: string;
@@ -1383,6 +1387,12 @@ export function buildSessionResultsReportHtml(
 ): string {
   const localeId = options.localeId ?? 'de';
   const instanceName = options.instanceName ?? DEFAULT_INSTANCE_NAME;
+  const { brand } = options;
+  const accent = brand?.accent;
+  const brandStyle =
+    accent && /^#[0-9a-f]{6}$/i.test(accent)
+      ? `.report-cover .report-cover-brand-text, .report-cover h1, .report-section h2, .report-footer {color:${accent}}`
+      : '';
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const finishedAt = formatReportDateTime(data.finishedAt, localeId);
   const questionTotal = data.totalQuestionCount;
@@ -1543,12 +1553,12 @@ export function buildSessionResultsReportHtml(
   <title>${escapeHtml(labels.documentTitle)}${formatLocaleDash(localeId)}${escapeHtml(data.quizName)}</title>
   <link rel="stylesheet" href="${EXPORT_REPORT_KATEX_CSS_URL}" crossorigin="anonymous" />
   <link rel="stylesheet" href="${EXPORT_REPORT_HLJS_CSS_URL}" crossorigin="anonymous" />
-  <style>${SESSION_RESULTS_REPORT_STYLES}${printPageFooterCss}${pdfUaSafeCss}</style>
+  <style>${SESSION_RESULTS_REPORT_STYLES}${printPageFooterCss}${brandStyle}${pdfUaSafeCss}</style>
 </head>
 <body>
   <section class="report-cover">
     <div class="report-cover-page">
-      ${renderCoverBrandHtml(instanceName)}
+      ${renderCoverBrandHtml(instanceName, brand)}
       <h1>${escapeHtml(labels.coverTitle)}</h1>
       <p class="report-cover-subtitle">${escapeHtml(labels.coverSubtitle)}</p>
       ${coverSummaryHtml}
@@ -1593,7 +1603,7 @@ export function buildSessionResultsReportHtml(
   ${teamLearningHtml}
   ${data.includeBonus ? `<p class="report-note">${escapeHtml(quizRunReportLabels(localeId).bonus)}</p>` : ''}
   ${bonusHtml}
-  <footer class="report-footer">${escapeHtml(labels.generatedBy.replace(DEFAULT_INSTANCE_NAME, instanceName))} · ${escapeHtml(footerMeta)}</footer>
+  <footer class="report-footer">${escapeHtml(brand?.footer ?? labels.generatedBy.replace(DEFAULT_INSTANCE_NAME, () => brand?.name ?? instanceName))} · ${escapeHtml(footerMeta)}</footer>
 </body>
 </html>`;
   const neutralized = neutralizePdfUaInlineMarkup(html);

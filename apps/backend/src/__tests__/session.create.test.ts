@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
@@ -26,7 +27,7 @@ const {
       findMany: vi.fn(),
       createMany: vi.fn(),
     },
-    publisherProfile: { findUnique: vi.fn(async () => null) },
+    publisherProfile: { findUnique: vi.fn().mockResolvedValue(null) },
     $executeRaw: vi.fn(),
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prismaMock)),
   },
@@ -108,6 +109,34 @@ describe('session.create (Story 2.1a)', () => {
       quickFeedbackOpen: false,
       quiz: { name: 'Mein Quiz', teamMode: false, teamCount: null, teamNames: [] },
     });
+  });
+
+  it.each([
+    { type: 'Q_AND_A' as const },
+    { qaEnabled: true },
+    { quickFeedbackEnabled: true },
+    { qaEnabled: true, quickFeedbackEnabled: true },
+    { quizId: QUIZ_ID, qaEnabled: true },
+  ])('sperrt einen abgeschalteten Kanal vor dem Anlegen des Raums (%j)', async (request) => {
+    const profile = JSON.parse(
+      readFileSync('../../deploy/production/profiles/arsnova.eu.json', 'utf8'),
+    );
+    vi.stubEnv('PUBLIC_FRONTEND_URL', 'https://arsnova.eu');
+    profile.features.qa = false;
+    profile.features.quickFeedback = false;
+    prismaMock.publisherProfile.findUnique.mockResolvedValue({
+      version: profile.version,
+      configuration: profile,
+    });
+    try {
+      await expect(caller.create(request)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        message: 'Live channel disabled',
+      });
+      expect(prismaMock.session.create).not.toHaveBeenCalled();
+    } finally {
+      prismaMock.publisherProfile.findUnique.mockResolvedValue(null);
+    }
   });
 
   it.each([{ quizId: QUIZ_ID }, {}, { qaEnabled: true }])(

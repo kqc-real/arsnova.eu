@@ -2964,3 +2964,103 @@ html.preset-playful
     display: contents;
   }
 }
+
+html.publisher-type {
+  body {
+    font-family: var(--publisher-body);
+    font-weight: var(--publisher-body-weight);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--publisher-heading);
+    font-weight: var(--publisher-heading-weight);
+  }
+}
+
+// Schulbuchprofil. Das ausgelieferte Profil wählt das Farbschema unabhängig
+// von Sprache, Betriebssystem und der persönlichen Wahl des Presets.
+html.schoolbook:root {
+  --school-paper: light-dark(#fffaf0, #122524);
+  --school-ink: light-dark(#083d3b, #e1f6ee);
+  --school-mark: light-dark(#e79326, #ffc374);
+  --school-heading: Georgia, 'Times New Roman', serif;
+  --app-cta-bg: light-dark(#00645f, #82dacd);
+  --app-cta-fg: light-dark(#ffffff, #003730);
+  @include mat.theme-overrides(
+    (
+      primary: var(--app-cta-bg),
+      on-primary: var(--app-cta-fg),
+      primary-container: light-dark(#c2f0e5, #00524d),
+      on-primary-container: light-dark(#003731, #d4fff8),
+      secondary: light-dark(#416561, #a4d5ce),
+      on-secondary: light-dark(#ffffff, #123432),
+      secondary-container: light-dark(#d5ebe4, #284d49),
+      on-secondary-container: light-dark(#153f3d, #c5eee7),
+      tertiary: light-dark(#894800, #ffbf78),
+      on-tertiary: light-dark(#ffffff, #4a2600),
+      tertiary-container: light-dark(#ffe4bd, #603600),
+      on-tertiary-container: light-dark(#4a2600, #ffe4bd),
+      surface: var(--school-paper),
+      on-surface: var(--school-ink),
+      on-surface-variant: light-dark(#405451, #c9d9d5),
+      surface-container-lowest: light-dark(#ffffff, #0b1c1b),
+      surface-container-low: light-dark(#fffefa, #192e2d),
+      surface-container: light-dark(#f5f2e7, #203735),
+      surface-container-high: light-dark(#eeeadd, #29423f),
+      surface-container-highest: light-dark(#e6e3d8, #354f4c),
+      outline: light-dark(#667c78, #98afaa),
+      outline-variant: light-dark(#c0cfc8, #4c6663),
+    )
+  );
+  // Die Hintergrundverläufe für »Spielerisch« stammen aus demselben Preset wie bei STANDARD.
+  &:not(.preset-playful) {
+    .app-footer,
+    .top-toolbar.top-toolbar--fixed {
+      background: var(--mat-sys-surface-container-low);
+    }
+  }
+  .top-toolbar.top-toolbar--fixed {
+    border-block-end: 0.2rem solid var(--mat-sys-primary);
+    border-radius: var(--mat-sys-corner-medium);
+  }
+  .top-toolbar .top-toolbar__brand-title,
+  app-publisher h1,
+  app-publisher-book h1,
+  app-publisher-workspace h1 {
+    font-family: var(--school-heading);
+    color: var(--school-ink);
+    font-weight: var(--publisher-heading-weight, 700);
+  }
+  app-home .home-hero-band:has(.school-cover) {
+    padding: 0;
+    margin-block-start: 1rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  &:not(.preset-playful) app-home .home-card.home-card--stage-main,
+  app-publisher .l-page,
+  app-publisher-book > .library {
+    background: var(--mat-sys-surface-container-low);
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-inline-start: 0.375rem solid var(--mat-sys-primary);
+    border-radius: var(--mat-sys-corner-medium);
+    box-shadow: var(--mat-sys-level1);
+    box-sizing: border-box;
+  }
+  app-publisher .l-page,
+  app-publisher-book > .library {
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+}
+
+html.schoolbook:root:not(.preset-playful) {
+  app-home .home-card.home-card--stage-main:has(.home-code-entry) {
+    background: var(--mat-sys-surface-container-lowest);
+    border-inline-start: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-extra-large);
+    box-shadow: 0 0.32rem 0 var(--mat-sys-primary-container);
+  }
+}

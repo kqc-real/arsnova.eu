@@ -48,7 +48,10 @@ import { resolveYjsRelayConfig, YjsRelayServer } from './lib/yjsRelay';
 import { createCspReportRouter } from './lib/cspReportIngest';
 import { createCspReportOnlyMiddleware } from './lib/cspReportOnly';
 import { createHttpCorsMiddleware } from './lib/httpCors';
-import { createFrontendStaticFilesRouter } from './lib/frontendStaticFiles';
+import {
+  createFrontendStaticFilesRouter,
+  createPublisherAssetsRouter,
+} from './lib/frontendStaticFiles';
 import { prepareFrontendInstanceDist } from './lib/frontendInstanceDist';
 import { createFrontendInstanceMediaRouter } from './lib/frontendInstanceMedia';
 import { beginWordCloudAnalysisCacheShutdown } from './lib/wordCloudAnalysisCache';
@@ -152,6 +155,7 @@ app.use('/trpc', (req, res, next) => {
 });
 
 // In Production: Angular-Build als statische Dateien ausliefern (Docker / lokaler Prod-Build)
+app.use(createPublisherAssetsRouter());
 const frontendDistBase = path.resolve(__dirname, '../../frontend/dist');
 const frontendDist = fs.existsSync(path.join(frontendDistBase, 'browser'))
   ? path.join(frontendDistBase, 'browser')

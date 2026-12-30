@@ -4,7 +4,7 @@ import {
   PublisherLaunchInputSchema,
   PublisherLaunchPolicySchema,
 } from './publisher-publication';
-import { PublisherProfileSchema } from './publisher';
+import { PublisherProfileV1Schema, PublisherProfileV2Schema } from './publisher';
 import {
   CreateSessionOutputSchema,
   QUIZ_UPLOAD_MAX_QUESTIONS,
@@ -65,13 +65,12 @@ export const PublisherBindingSchema = z.strictObject({
   workspaceId: z.uuid(),
   quizId: z.uuid(),
   revision: z.int().positive(),
-  rules: PublisherProfileSchema.pick({
+  rules: PublisherProfileV1Schema.pick({
     resumeAfterClose: true,
     results: true,
-    features: true,
     reveal: true,
     creation: true,
-  }),
+  }).extend({ features: PublisherProfileV2Schema.shape.features }),
   adjustments,
   options: PublisherOptionsSchema,
 });

@@ -1,7 +1,17 @@
 import { isDeepStrictEqual } from 'node:util';
-import { type Prisma } from '@prisma/client';
+import { Prisma, type PublisherLaunchMode } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
-import { PublisherProfileSchema, type PublisherProfile } from '@arsnova/shared-types';
+import {
+  PublisherProfileSchema,
+  publisherProtectionRule,
+  publisherLiveChannels,
+  type PublisherLiveChannels,
+  publisherLaunchMode,
+  type PublisherPresentation,
+  type PublisherProfile,
+  type PublisherProtectionStatus,
+  type PublisherProtection,
+} from '@arsnova/shared-types';
 import { prisma } from '../db';
 
 export function publisherWrite<T>(run: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
@@ -43,7 +53,7 @@ export async function currentPublisherProfile(db: Prisma.TransactionClient) {
   return profile;
 }
 
-export async function publisherPresentation() {
+export async function publisherPresentation(): Promise<PublisherPresentation | null> {
   const profile = await configuredProfile(prisma);
   if (!profile) return null;
   const { version, branding, locales, creation, features, integrations } = profile;
@@ -53,6 +63,11 @@ export async function publisherPresentation() {
     locales,
     creation,
     editorialAccess: features.editorialAccess,
+    ...(profile.schemaVersion === 2 && {
+      liveChannels: publisherLiveChannels(profile),
+      ...(profile.operatorTexts && { operatorTexts: profile.operatorTexts }),
+      ...(profile.appearance && { appearance: profile.appearance }),
+    }),
     ...(integrations.importFields && { importFields: integrations.importFields }),
   };
 }
@@ -63,6 +78,20 @@ export async function requireFreeQuizCreation(tx: Prisma.TransactionClient) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(1101, 1)`;
   if ((await configuredProfile(tx))?.creation === 'EDITORIAL') {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Editorial creation required' });
+  }
+}
+
+// Das Öffnen eines Kanals und der Profilwechsel sind gegeneinander gesperrt.
+// Laufende Kanäle bleiben nutzbar. Die Menüauswahl erteilt keine Freigabe.
+export async function requireLiveChannels(
+  tx: Prisma.TransactionClient,
+  requested: Partial<PublisherLiveChannels>,
+) {
+  if (!requested.qa && !requested.quickFeedback) return;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(1101, 1)`;
+  const allowed = publisherLiveChannels(await configuredProfile(tx));
+  if ((requested.qa && !allowed.qa) || (requested.quickFeedback && !allowed.quickFeedback)) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Live channel disabled' });
   }
 }
 
@@ -94,25 +123,63 @@ async function checkProfileChange(
   return previous.success ? previous.data : null;
 }
 
-function disablesLinks(previous: PublisherProfile | null, profile: PublisherProfile) {
-  return previous?.startProtection !== profile.startProtection;
+export function protectionStatus(
+  profile: PublisherProfile,
+  override?: PublisherLaunchMode | null,
+): PublisherProtectionStatus {
+  const rule = publisherProtectionRule(profile);
+  const choice = override === 'NONE' ? 'OPEN' : (override ?? null);
+  return { rule, choice, blocked: choice !== null && !rule.allowed.includes(choice) };
+}
+
+export function effectiveMode(profile: PublisherProfile, override?: PublisherLaunchMode | null) {
+  const { rule, choice } = protectionStatus(profile, override);
+  return publisherLaunchMode(choice ?? rule.default);
+}
+
+// Nur die geerbte Vorgabe und nicht mehr zulässige Ausnahmen können sich ändern.
+// Vorschau und Aktivierung verwenden dieselbe Auswahl unter der Instanzsperre.
+function affectedPolicies(previous: PublisherProfile | null, profile: PublisherProfile) {
+  const old = previous && publisherProtectionRule(previous);
+  const next = publisherProtectionRule(profile);
+  const reset = !old || old.default !== next.default;
+  const removed = old?.allowed.filter((value) => !next.allowed.includes(value)) ?? [];
+  if (!reset && !removed.length) return null;
+  const affected = [
+    ...(reset ? [Prisma.sql`"launchOverride" IS NULL`] : []),
+    ...removed.map(
+      (value: PublisherProtection) =>
+        Prisma.sql`"launchOverride" = ${publisherLaunchMode(value)}::"PublisherLaunchMode"`,
+    ),
+  ];
+  return Prisma.sql`"publishedVersionId" IS NOT NULL AND (${Prisma.join(affected, ' OR ')})`;
 }
 
 export function previewPublisherProfile(profile: PublisherProfile) {
   return publisherContent(async (tx) => {
     const current = await checkProfileChange(tx, profile, true);
     // Nur validierte Profilfelder ausgeben, niemals den ungeprüften Datenbankinhalt.
-    const changes = PublisherProfileSchema.keyof()
-      .options.filter(
-        (field) => field !== 'version' && !isDeepStrictEqual(current?.[field], profile[field]),
-      )
-      .map((field) => ({ field, before: current?.[field] ?? null, after: profile[field] }));
+    const fields = new Set([...Object.keys(current ?? {}), ...Object.keys(profile)]);
+    const before: Record<string, unknown> = current ?? {};
+    const after: Record<string, unknown> = profile;
+    const changes = [...fields]
+      .filter((field) => field !== 'version' && !isDeepStrictEqual(before[field], after[field]))
+      .map((field) => ({ field, before: before[field] ?? null, after: after[field] ?? null }));
+    const affected = affectedPolicies(current, profile);
+    const extended = profile.schemaVersion === 2 || current?.schemaVersion === 2;
+    const [impact] =
+      extended && affected
+        ? await tx.$queryRaw<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM "PublisherQuiz" WHERE "linkEnabled" AND ${affected}
+    `
+        : [];
     return {
       domain: profile.domain,
       activeVersion: current?.version ?? null,
       proposedVersion: profile.version,
       changes,
-      disableEnabledLinks: disablesLinks(current, profile),
+      disableEnabledLinks: extended ? !!impact?.count : affected !== null,
+      ...(extended && { affectedEnabledLinks: impact?.count ?? 0 }),
     };
   });
 }
@@ -159,8 +226,17 @@ export async function activatePublisherProfile(
       (previous?.version ?? null) !== expectedActiveVersion
     )
       throw new Error('Active profile changed');
-    if (disablesLinks(previous, profile)) {
-      await suspendLinks(tx);
+    const affected = affectedPolicies(previous, profile);
+    if (affected) {
+      // Auch bei einem gesperrten Link darf die Rücknahme kein altes Geheimnis wiederherstellen.
+      const mode = effectiveMode(profile);
+      await tx.$executeRaw`
+        UPDATE "PublisherQuiz"
+        SET "linkEnabled" = false, "policyRevision" = "policyRevision" + 1,
+            "launchSecretHash" = NULL,
+            "launchAccessMode" = CASE WHEN "launchOverride" IS NULL THEN ${mode}::"PublisherLaunchMode" END
+        WHERE ${affected}
+      `;
     }
     await tx.publisherProfile.updateMany({
       where: { activeSlot: true },

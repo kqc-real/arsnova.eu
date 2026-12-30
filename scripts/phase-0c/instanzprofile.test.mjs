@@ -5,7 +5,7 @@ import {
   APP_LOCALES,
   CreateQuizInputSchema,
   PublisherOperationSchema,
-  PublisherProfileSchema,
+  PublisherProfileV1Schema,
 } from '@arsnova/shared-types';
 import { profileFor } from '../phase-0b/publishers.mjs';
 
@@ -36,7 +36,7 @@ test('Beide dokumentierten Instanzprofile entsprechen dem Labor und sind gültig
   const rows = table('V1-Feld');
   assert.deepEqual(
     rows.map(([field]) => field).sort(),
-    PublisherProfileSchema.keyof().options.sort(),
+    PublisherProfileV1Schema.keyof().options.sort(),
   );
   for (const [index, id] of ['a', 'b'].entries()) {
     const profile = Object.fromEntries(rows.map((row) => [row[0], JSON.parse(row[index + 1])]));
@@ -66,6 +66,18 @@ test('arsnova.eu lässt lokale Quizze, Redaktion, offene Buchstarts und beide R�
   assert.deepEqual(profile.results, { retention: '24H', laterExport: true });
   assert.equal(profile.templateExport, 'WORKSPACE');
   assert.deepEqual(profile.integrations, {});
+});
+
+test('arsnova.click bleibt eine V1-Vorschau mit den Unterrichts- und Exportregeln für Westermann', () => {
+  const profile = readPreview('arsnova.click');
+  assert.equal(profile.creation, 'EDITORIAL');
+  assert.equal(profile.features.editorialAccess, true);
+  assert.equal(profile.startProtection, 'PASSWORD');
+  assert.deepEqual(profile.modes, ['LIVE']);
+  assert.equal(profile.reveal, 'HOST');
+  assert.deepEqual(profile.resumeAfterClose, { teacher: false, participant: false });
+  assert.deepEqual(profile.results, { retention: 'NONE', laterExport: false });
+  assert.equal(profile.templateExport, 'ACCOUNT');
 });
 
 test('Die Quizvorgaben erfassen jedes Feld genau einmal und unterscheiden fehlend, null und false', () => {
@@ -102,4 +114,83 @@ test('Vier Ebenen, drei Regelzustände und neun Arbeitsbereiche haben eigene Pr�
     [1, 2, 3, 4, 5, 6, 7, 8, 9],
   );
   for (const [id, , , stage] of rows) assert.match(stage, /0c\.[0-6]/, id);
+});
+
+test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Marke und Fristen', () => {
+  for (const domain of ['arsnova.eu', 'arsnova.click']) {
+    const source = new URL('../../deploy/production/profiles/' + domain + '.json', import.meta.url);
+    const raw = JSON.parse(readFileSync(source, 'utf8'));
+    const { profile } = PublisherOperationSchema.parse({ operation: 'preview', profile: raw });
+    const click = domain === 'arsnova.click';
+    assert.equal(profile.domain, domain);
+    assert.equal(typeof profile.features.qa, 'boolean');
+    assert.equal(typeof profile.features.quickFeedback, 'boolean');
+    assert.equal(profile.schemaVersion, 2);
+    assert.equal(profile.appearance, click ? 'SCHOOLBOOK' : 'STANDARD');
+    assert.equal(profile.creation, click ? 'EDITORIAL' : 'LOCAL_AND_EDITORIAL');
+    assert.equal(profile.startProtection.default, click ? 'PASSWORD' : 'OPEN');
+    assert.deepEqual([...profile.startProtection.allowed].sort(), ['OPEN', 'PASSWORD', 'TOKEN']);
+    assert.equal(profile.templateExport, click ? 'ACCOUNT' : 'WORKSPACE');
+    assert.deepEqual(profile.results, { retention: click ? 'NONE' : '24H', laterExport: !click });
+    assert.deepEqual(profile.resumeAfterClose, { teacher: !click, participant: !click });
+    assert.deepEqual(profile.locales, APP_LOCALES);
+    if (click) {
+      assert.equal(profile.branding.name, 'Westermann');
+      const design = profile.branding.design;
+      assert.deepEqual(design.navigation.channels, ['CLASSROOM', 'EVENT', 'QUICK']);
+      assert.equal(design.whiteLabel, true);
+      assert.equal(design.colors.light.primary, profile.branding.primaryColor);
+      assert.notEqual(design.colors.dark.primary, profile.branding.primaryColor);
+      for (const lang of APP_LOCALES) {
+        const { welcome, title, subtitle, links, learner } = design.texts[lang];
+        assert.ok(learner.joinTitle);
+        // Ohne Begrüßung würde die Startseite den Namen aus der Kopfzeile wiederholen.
+        assert.ok(welcome);
+        const home = [
+          welcome,
+          title,
+          subtitle,
+          ...Object.values(learner),
+          ...Object.values(learner.live),
+          ...links.map((link) => link.label),
+        ];
+        assert.doesNotMatch(home.join(' '), /westermann/i, lang);
+      }
+      assert.match(design.texts.de.learner.teacherHint, /Quicklink/);
+      const live = design.texts.de.learner.live;
+      assert.doesNotMatch(Object.values(live).join(' '), /Publikum/);
+      assert.match(live.bothHint, /Unterricht.*Q&A.*Blitzlicht/);
+      assert.doesNotMatch(live.qaHint, /Blitzlicht/);
+      assert.doesNotMatch(live.quickFeedbackHint, /Q&A/);
+      const invalid = structuredClone(profile);
+      invalid.branding.design.colors.dark.onSurface = design.colors.dark.surface;
+      assert.equal(
+        PublisherOperationSchema.safeParse({ operation: 'preview', profile: invalid }).success,
+        false,
+      );
+      assert.ok(
+        JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 4 }).length < 16384,
+      );
+      assert.equal(profile.quizRules.switches.showLeaderboard.value, true);
+      assert.equal(profile.quizRules.switches.allowCustomNicknames.value, true);
+    } else assert.equal(profile.quizRules, undefined);
+  }
+});
+
+test('0c · Profilsetup und persönliche Entwicklungsdaten bleiben getrennt', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  const entry = 'scripts/phase-0c/test-profiles.sh';
+  assert.equal(pkg.scripts['setup:profiles'], 'bash ' + entry);
+  assert.doesNotMatch(pkg.scripts['setup:dev'], /setup:profiles/);
+  const setup = readFileSync(new URL('test-profiles.sh', import.meta.url), 'utf8');
+  assert.match(setup, /npm run playwright:install/);
+  assert.match(setup, /docker build .*--metadata-file/);
+  assert.match(setup, /node scripts\/phase-0c\/profiles\.mjs/);
+  assert.doesNotMatch(setup, /setup:dev|prisma:migrate|docker compose/);
+  for (const file of ['README.md', 'docs/SETUP.md', 'docs/onboarding.md']) {
+    const guide = readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+    assert.match(guide, /npm run setup:profiles/, file);
+    assert.match(guide, /Redaktionsbackend/, file);
+    assert.match(guide, /\/de\/publisher\/login/, file);
+  }
 });

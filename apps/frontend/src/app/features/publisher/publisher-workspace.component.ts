@@ -1,3 +1,4 @@
+import { PublisherAppearance } from '../../core/publisher-appearance';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -31,8 +32,10 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
       <a matButton="outlined" [routerLink]="login" i18n="@@publisher.back">Zur Redaktion</a>
       @if (session.scope(); as current) {
         <div class="brand" [style.--publisher-accent]="current.profile.branding.primaryColor">
-          @if (current.profile.branding.logoPath; as path) {
+          @if (appearance.logo() ?? current.profile.branding.logoPath; as path) {
             <img [src]="path" width="48" height="48" alt="" />
+          } @else if (current.profile.appearance === 'SCHOOLBOOK') {
+            <img src="assets/icons/schoolbook.svg" width="48" height="48" alt="" />
           } @else if (current.profile.branding.logoKey === 'arsnova-eu') {
             <img src="assets/icons/favicon.svg" width="48" height="48" alt="" />
           } @else {
@@ -47,6 +50,9 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
         </div>
       }
     </header>
+    @if (session.scope() && appearance.texts()?.editorialNote; as note) {
+      <p class="publisher-note">{{ note }}</p>
+    }
     @if (session.scope(); as current) {
       @for (context of [current]; track context) {
         <router-outlet />
@@ -74,6 +80,7 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
   </div>`,
 })
 export class PublisherWorkspaceComponent {
+  readonly appearance = inject(PublisherAppearance);
   readonly session = inject(PublisherQuizWorkspaceFacade);
   private readonly route = inject(ActivatedRoute);
   private readonly destroy = inject(DestroyRef);

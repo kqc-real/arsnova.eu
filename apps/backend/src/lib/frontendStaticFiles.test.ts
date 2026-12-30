@@ -6,7 +6,10 @@ import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createFrontendStaticFilesRouter } from './frontendStaticFiles';
+import {
+  createPublisherAssetsRouter,
+  createFrontendStaticFilesRouter,
+} from './frontendStaticFiles';
 import { prepareFrontendInstanceDist, writeFrontendInstanceDist } from './frontendInstanceDist';
 import { createFrontendInstanceMediaRouter } from './frontendInstanceMedia';
 import { PDF_EXPORT_LEASE_KEY, PdfConcurrencyLimiter } from './pdfConcurrencyLimiter';
@@ -117,6 +120,7 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     writeFrontendInstanceDist(frontendDist, variantDist, instanceOrigin);
 
     const app = express();
+    app.use(createPublisherAssetsRouter());
     app.use(createFrontendInstanceMediaRouter(frontendDist, instanceOrigin));
     const videos = join(frontendDist, 'fixtures');
     await mkdir(join(videos, 'teaching'), { recursive: true });
@@ -132,6 +136,24 @@ describe('Frontend-Dateien vor dem SPA-Fallback', () => {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Testserver ohne TCP-Adresse');
     baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  it('liefert lokale Markenbilder ohne SPA-Fallback oder lange Cachezeit', async () => {
+    const root = baseUrl + '/publisher-assets/';
+    const icon = await fetch(root + 'buch-192.png');
+    expect(icon.status).toBe(200);
+    expect(icon.headers.get('content-type')).toBe('image/png');
+    expect(icon.headers.get('cache-control')).toBe('no-cache');
+    for (const name of [
+      'missing.png',
+      'buch.svg',
+      'subdir/file.png',
+      'file%2fother.png',
+      'private.json',
+      'other.webmanifest',
+    ]) {
+      expect((await fetch(root + name)).status).toBe(404);
+    }
   });
 
   it('migriert ein leeres Archiv für bereits offene und neue Tabs', async () => {

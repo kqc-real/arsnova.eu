@@ -583,6 +583,17 @@
               >
                 <mat-icon aria-hidden="true">qr_code_2</mat-icon>
               </button>
+              @if (
+                isImmersiveMode() && appearance.design()?.classroom?.showLogo && appearance.logo();
+                as logo
+              ) {
+                <img
+                  [src]="logo"
+                  [alt]="appearance.design()?.classroom?.showName ? appearance.name() : ''"
+                  width="32"
+                  height="32"
+                />
+              }
               <div class="session-host__live-code-block">
                 <p class="session-host__live-code">
                   <span class="sr-only">{{ sessionCodeDisplayAria(s.code) }}</span>
@@ -4326,7 +4337,7 @@
             }
           </div>
         }
-      } @else if (activeChannel() === 'quiz') {
+      } @else if (activeChannel() === 'quiz' && appearance.channelAllowed('quiz')) {
         <section
           class="session-host__quiz-pending"
           role="status"
@@ -4485,6 +4496,7 @@
                       mat-stroked-button
                       type="button"
                       data-testid="qa-settings"
+                      [disabled]="!appearance.channelAllowed('qa') && !isChannelOpen('qa')"
                       (click)="openQaConfigurationDialog()"
                     >
                       <mat-icon aria-hidden="true">tune</mat-icon>
@@ -6344,7 +6356,7 @@
         <mat-icon aria-hidden="true">logout</mat-icon>
         <span i18n="@@sessionHost.endGlobalSessionAnchor">Session beenden</span>
       </button>
-      @if (isImmersiveMode()) {
+      @if (isImmersiveMode() && appearance.navigation()?.feedback !== false) {
         <div class="session-host__more-actions-divider" role="separator"></div>
         <button
           mat-menu-item

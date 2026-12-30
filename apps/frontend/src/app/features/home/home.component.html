@@ -14,61 +14,163 @@
       aria-labelledby="home-hero-title"
       [attr.inert]="syncLinkVisible() ? '' : null"
     >
-      <h1 id="home-hero-title" class="home-hero">
-        <span class="home-hero-channels">
-          <span i18n="@@homeHero.channelQuiz">Quiz</span>
-          <span class="home-hero-host-sep" aria-hidden="true">·</span>
-          <span i18n="@@homeHero.channelQa">Q&amp;A</span>
-          <span class="home-hero-host-sep" aria-hidden="true">·</span>
-          <span i18n="@@homeHero.channelBlitzlicht">Blitzlicht</span>
-        </span>
-        <span class="home-hero-divider" i18n="@@homeHero.line1Dash"> – </span>
-        <span class="home-hero-break-mobile" i18n="@@homeHero.line2">live in einer App</span>
-      </h1>
-      <p class="home-hero-usp mobile-only" i18n="@@homeHero.uspAudienceMobile">
-        Für Gruppen mit bis zu 500 Personen.
-      </p>
-      <p class="home-hero-usp desktop-only" i18n="@@homeHero.uspAudience">
-        Für Schulen, Hochschulen &amp; Events – bis zu 500 Personen.
-      </p>
-      <ul class="home-hero-usp-chips">
-        <li class="home-hero-usp-chip" i18n="@@homeHero.uspChipFree">Kostenlos</li>
-        <li class="home-hero-usp-chip" i18n="@@homeHero.uspChipOpenSource">Open Source</li>
-        <li class="home-hero-usp-chip" i18n="@@homeHero.uspChipNoSignup">Ohne Anmeldung</li>
-        <li
-          class="home-hero-usp-chip home-hero-usp-chip--desktop"
-          data-eu-hosting
-          [hidden]="!showEuHosting"
-          i18n="@@homeHero.uspChipEuHosting"
-        >
-          In der EU gehostet
-        </li>
-      </ul>
-      <div class="home-media">
-        <a
-          href="video/"
-          class="home-product-video"
-          matButton="outlined"
-          aria-haspopup="dialog"
-          (click)="openMedia($event, 'video')"
-        >
-          <mat-icon aria-hidden="true">play_circle</mat-icon>
-          <span class="home-media-long">{{ overview.title }}</span>
-          <span class="home-media-short" i18n="@@compassVideo.video">Video</span>
-          <span class="home-media-time"> · {{ overviewDuration }}</span>
-        </a>
-        <a
-          href="podcast/"
-          class="home-podcast"
-          matButton="outlined"
-          aria-haspopup="dialog"
-          [attr.aria-busy]="podcastLoading() || null"
-          (click)="openMedia($event, 'podcast')"
-        >
-          <mat-icon aria-hidden="true">headphones</mat-icon>
-          {{ podcastLabel }}<span class="home-media-time"> · {{ podcastDuration }}</span>
-        </a>
-      </div>
+      @if (appearance.schoolbook() || appearance.texts() || appearance.whiteLabel()) {
+        <div class="school-cover" [style.--publisher-cover]="appearance.background()">
+          @if (appearance.logo(); as logo) {
+            <img [src]="logo" alt="" width="76" height="76" />
+          }
+          <div>
+            <p class="school-imprint">{{ appearance.texts()?.welcome ?? appearance.name() }}</p>
+            @if (appearance.texts(); as copy) {
+              <h1 id="home-hero-title">{{ copy.title }}</h1>
+              <p>{{ copy.subtitle }}</p>
+            } @else {
+              <h1 id="home-hero-title" i18n="@@school.title">Quiz zum Schulbuch</h1>
+              <p i18n="@@school.join">
+                Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.
+              </p>
+            }
+          </div>
+          @if (appearance.texts()?.learner && themePreset.preset() === 'spielerisch') {
+            <svg
+              class="school-cards"
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 174 124"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <g transform="rotate(-15 65 64)">
+                <rect
+                  x="31"
+                  y="21"
+                  width="68"
+                  height="90"
+                  rx="11"
+                  fill="var(--mat-sys-on-primary-fixed)"
+                />
+                <rect
+                  x="31"
+                  y="17"
+                  width="68"
+                  height="90"
+                  rx="11"
+                  fill="var(--mat-sys-tertiary-fixed-dim)"
+                  stroke="var(--mat-sys-on-primary-fixed)"
+                  stroke-width="3"
+                />
+                <path
+                  d="M53 49a12 12 0 1 1 19 10q-7 4-7 12m0 12v1"
+                  stroke="var(--mat-sys-on-tertiary-fixed)"
+                  stroke-width="7"
+                />
+              </g>
+              <g transform="rotate(13 111 68)">
+                <rect
+                  x="79"
+                  y="30"
+                  width="62"
+                  height="80"
+                  rx="10"
+                  fill="var(--mat-sys-on-primary-fixed)"
+                />
+                <rect
+                  x="79"
+                  y="26"
+                  width="62"
+                  height="80"
+                  rx="10"
+                  stroke="var(--mat-sys-on-primary-fixed)"
+                  stroke-width="3"
+                  fill="var(--mat-sys-surface-container-lowest)"
+                />
+                <circle cx="110" cy="66" r="22" fill="var(--mat-sys-primary)" />
+                <path d="m99 66 8 8 15-17" stroke="var(--mat-sys-on-primary)" stroke-width="6" />
+              </g>
+              <path
+                d="M150 3q0 15-13 17 13 1 13 16 1-15 14-16-13-2-14-17Z"
+                fill="var(--mat-sys-tertiary-fixed-dim)"
+                stroke="var(--mat-sys-on-primary-fixed)"
+                stroke-width="2"
+              />
+              <path
+                d="m9 37 8 3m-6-21 8 8m5-18 4 9m129 61 8-2m-11 13 7 4"
+                stroke="var(--mat-sys-on-primary-container)"
+                stroke-width="4"
+              />
+            </svg>
+          }
+        </div>
+      } @else {
+        <h1 id="home-hero-title" class="home-hero">
+          <span class="home-hero-channels">
+            @if (appearance.channelVisible('CLASSROOM')) {
+              <span i18n="@@homeHero.channelQuiz">Quiz</span>
+            }
+            @if (appearance.channelVisible('EVENT')) {
+              @if (appearance.channelVisible('CLASSROOM')) {
+                <span class="home-hero-host-sep" aria-hidden="true">·</span>
+              }
+              <span i18n="@@homeHero.channelQa">Q&amp;A</span>
+            }
+            @if (appearance.channelVisible('QUICK')) {
+              @if (appearance.channelVisible('CLASSROOM') || appearance.channelVisible('EVENT')) {
+                <span class="home-hero-host-sep" aria-hidden="true">·</span>
+              }
+              <span i18n="@@homeHero.channelBlitzlicht">Blitzlicht</span>
+            }
+          </span>
+          <span class="home-hero-divider" i18n="@@homeHero.line1Dash"> – </span>
+          <span class="home-hero-break-mobile" i18n="@@homeHero.line2">live in einer App</span>
+        </h1>
+        <p class="home-hero-usp mobile-only" i18n="@@homeHero.uspAudienceMobile">
+          Für Gruppen mit bis zu 500 Personen.
+        </p>
+        <p class="home-hero-usp desktop-only" i18n="@@homeHero.uspAudience">
+          Für Schulen, Hochschulen &amp; Events – bis zu 500 Personen.
+        </p>
+        <ul class="home-hero-usp-chips">
+          <li class="home-hero-usp-chip" i18n="@@homeHero.uspChipFree">Kostenlos</li>
+          <li class="home-hero-usp-chip" i18n="@@homeHero.uspChipOpenSource">Open Source</li>
+          <li class="home-hero-usp-chip" i18n="@@homeHero.uspChipNoSignup">Ohne Anmeldung</li>
+          <li
+            class="home-hero-usp-chip home-hero-usp-chip--desktop"
+            data-eu-hosting
+            [hidden]="!showEuHosting"
+            i18n="@@homeHero.uspChipEuHosting"
+          >
+            In der EU gehostet
+          </li>
+        </ul>
+        @if (appearance.navigation()?.productInfo !== false) {
+          <div class="home-media">
+            <a
+              href="video/"
+              class="home-product-video"
+              matButton="outlined"
+              aria-haspopup="dialog"
+              (click)="openMedia($event, 'video')"
+            >
+              <mat-icon aria-hidden="true">play_circle</mat-icon>
+              <span class="home-media-long">{{ overview.title }}</span>
+              <span class="home-media-short" i18n="@@compassVideo.video">Video</span>
+              <span class="home-media-time"> · {{ overviewDuration }}</span>
+            </a>
+            <a
+              href="podcast/"
+              class="home-podcast"
+              matButton="outlined"
+              aria-haspopup="dialog"
+              [attr.aria-busy]="podcastLoading() || null"
+              (click)="openMedia($event, 'podcast')"
+            >
+              <mat-icon aria-hidden="true">headphones</mat-icon>
+              {{ podcastLabel }}<span class="home-media-time"> · {{ podcastDuration }}</span>
+            </a>
+          </div>
+        }
+      }
     </section>
 
     <mat-card
@@ -83,10 +185,14 @@
             <mat-icon class="home-card__icon">meeting_room</mat-icon>
           </span>
           <div class="home-card__header-copy">
-            <p class="home-card__eyebrow" i18n="@@homeJoinCard.eyebrow">Für Teilnehmende</p>
-            <h2 mat-card-title class="home-card__title" i18n="@@homeJoinCard.title">
-              Session beitreten
-            </h2>
+            @if (appearance.texts()?.learner; as learner) {
+              <h2 mat-card-title class="home-card__title">{{ learner.joinTitle }}</h2>
+            } @else {
+              <p class="home-card__eyebrow" i18n="@@homeJoinCard.eyebrow">Für Teilnehmende</p>
+              <h2 mat-card-title class="home-card__title" i18n="@@homeJoinCard.title">
+                Session beitreten
+              </h2>
+            }
           </div>
         </div>
       </mat-card-header>
@@ -124,7 +230,11 @@
         }
 
         <p class="home-code-prompt">
-          <span i18n="@@home.step1">6-stelligen Code eingeben</span>
+          @if (appearance.texts()?.learner; as learner) {
+            {{ learner.codePrompt }}
+          } @else {
+            <span i18n="@@home.step1">6-stelligen Code eingeben</span>
+          }
         </p>
 
         <div class="home-join-row">
@@ -208,91 +318,128 @@
 
     <hr class="home-role-divider" />
 
-    <div class="home-host-chooser">
-      <h2
-        id="home-host-title"
-        class="home-host-intro"
-        i18n="@@homeHostIntro.eyebrow"
-        [attr.inert]="syncLinkVisible() ? '' : null"
-      >
-        Session starten
-      </h2>
-      <div
-        class="home-preset"
-        role="group"
-        i18n-aria-label="@@topToolbar.choosePresetAria"
-        aria-label="Preset auswählen"
-        [attr.inert]="syncLinkVisible() ? '' : null"
-      >
-        <button
-          type="button"
-          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          (click)="themePreset.setPreset('spielerisch')"
+    @if (appearance.texts()?.learner; as learner) {
+      <details class="school-teacher" #teacher (toggle)="!teacher.open && clearHostPanel()">
+        <summary id="home-host-title">{{ learner.teacherTitle }}</summary>
+        <p>{{ learner.teacherHint }}</p>
+        @if (classroomHint(); as hint) {
+          <p class="school-teacher__hint">{{ hint }}</p>
+        }
+        @if (appearance.channelVisible('EVENT') || appearance.channelVisible('QUICK')) {
+          <div class="home-host-chooser">
+            <ng-container [ngTemplateOutlet]="hostOptions" />
+          </div>
+        }
+        @if (appearance.profile()?.editorialAccess) {
+          <a
+            matButton="outlined"
+            [routerLink]="localizedPath('/publisher/login')"
+            i18n="@@publisher.back"
+            >Zur Redaktion</a
+          >
+        }
+        @for (link of appearance.texts()?.links ?? []; track $index) {
+          <a matButton="text" [href]="link.url" rel="noreferrer">{{ link.label }}</a>
+        }
+      </details>
+    } @else {
+      <div class="home-host-chooser">
+        <h2
+          id="home-host-title"
+          class="home-host-intro"
+          i18n="@@homeHostIntro.eyebrow"
+          [attr.inert]="syncLinkVisible() ? '' : null"
         >
-          <mat-icon aria-hidden="true">celebration</mat-icon>
-          <span i18n>Spielerisch</span>
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="themePreset.preset() === 'serious'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          (click)="themePreset.setPreset('serious')"
+          Session starten
+        </h2>
+        <div
+          class="home-preset"
+          role="group"
+          i18n-aria-label="@@topToolbar.choosePresetAria"
+          aria-label="Preset auswählen"
+          [attr.inert]="syncLinkVisible() ? '' : null"
         >
-          <mat-icon aria-hidden="true">work</mat-icon>
-          <span i18n>Seriös</span>
-        </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            (click)="themePreset.setPreset('spielerisch')"
+          >
+            <mat-icon aria-hidden="true">celebration</mat-icon>
+            <span i18n>Spielerisch</span>
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="themePreset.preset() === 'serious'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            (click)="themePreset.setPreset('serious')"
+          >
+            <mat-icon aria-hidden="true">work</mat-icon>
+            <span i18n>Seriös</span>
+          </button>
+        </div>
+        <ng-container [ngTemplateOutlet]="hostOptions" />
       </div>
+    }
+    <ng-template #hostOptions>
       <div class="home-scenario" [attr.inert]="syncLinkVisible() ? '' : null">
         <div class="home-scenario__options" role="group" aria-labelledby="home-host-title">
-          <button
-            type="button"
-            matButton="outlined"
-            id="home-host-tab-quiz"
-            class="home-scenario__option"
-            [attr.aria-pressed]="activeHostPanel() === 'CLASSROOM'"
-            aria-controls="home-host-panel"
-            (click)="selectHostPanel('CLASSROOM')"
-          >
-            <span class="home-scenario__option-body">
-              <mat-icon class="home-scenario__option-icon" aria-hidden="true">quiz</mat-icon>
-              <span class="home-scenario__option-label" i18n="@@homeScenario.classroomLabel"
-                >Quiz</span
-              >
-            </span>
-          </button>
-          <button
-            type="button"
-            matButton="outlined"
-            id="home-host-tab-qa"
-            class="home-scenario__option"
-            [attr.aria-pressed]="activeHostPanel() === 'EVENT'"
-            aria-controls="home-host-panel"
-            (click)="selectHostPanel('EVENT')"
-          >
-            <span class="home-scenario__option-body">
-              <mat-icon class="home-scenario__option-icon" aria-hidden="true">chat_bubble</mat-icon>
-              <span class="home-scenario__option-label" i18n="@@homeScenario.eventLabel"
-                >Q&amp;A</span
-              >
-            </span>
-          </button>
-          <button
-            type="button"
-            matButton="outlined"
-            id="home-host-tab-feedback"
-            class="home-scenario__option"
-            [attr.aria-pressed]="activeHostPanel() === 'QUICK'"
-            aria-controls="home-host-panel"
-            (click)="selectHostPanel('QUICK')"
-          >
-            <span class="home-scenario__option-body">
-              <mat-icon class="home-scenario__option-icon" aria-hidden="true">bolt</mat-icon>
-              <span class="home-scenario__option-label" i18n="@@homeScenario.quickLabel"
-                >Blitzlicht</span
-              >
-            </span>
-          </button>
+          @if (!appearance.texts()?.learner && appearance.channelVisible('CLASSROOM')) {
+            <button
+              type="button"
+              matButton="outlined"
+              id="home-host-tab-quiz"
+              class="home-scenario__option"
+              [attr.aria-pressed]="activeHostPanel() === 'CLASSROOM'"
+              aria-controls="home-host-panel"
+              (click)="selectHostPanel('CLASSROOM')"
+            >
+              <span class="home-scenario__option-body">
+                <mat-icon class="home-scenario__option-icon" aria-hidden="true">quiz</mat-icon>
+                <span class="home-scenario__option-label" i18n="@@homeScenario.classroomLabel"
+                  >Quiz</span
+                >
+              </span>
+            </button>
+          }
+          @if (appearance.channelVisible('EVENT')) {
+            <button
+              type="button"
+              matButton="outlined"
+              id="home-host-tab-qa"
+              class="home-scenario__option"
+              [attr.aria-pressed]="activeHostPanel() === 'EVENT'"
+              aria-controls="home-host-panel"
+              (click)="selectHostPanel('EVENT')"
+            >
+              <span class="home-scenario__option-body">
+                <mat-icon class="home-scenario__option-icon" aria-hidden="true"
+                  >chat_bubble</mat-icon
+                >
+                <span class="home-scenario__option-label" i18n="@@homeScenario.eventLabel"
+                  >Q&amp;A</span
+                >
+              </span>
+            </button>
+          }
+          @if (appearance.channelVisible('QUICK')) {
+            <button
+              type="button"
+              matButton="outlined"
+              id="home-host-tab-feedback"
+              class="home-scenario__option"
+              [attr.aria-pressed]="activeHostPanel() === 'QUICK'"
+              aria-controls="home-host-panel"
+              (click)="selectHostPanel('QUICK')"
+            >
+              <span class="home-scenario__option-body">
+                <mat-icon class="home-scenario__option-icon" aria-hidden="true">bolt</mat-icon>
+                <span class="home-scenario__option-label" i18n="@@homeScenario.quickLabel"
+                  >Blitzlicht</span
+                >
+              </span>
+            </button>
+          }
         </div>
       </div>
 
@@ -321,7 +468,11 @@
                 <mat-icon class="home-card__icon">quiz</mat-icon>
               </span>
               <div class="home-card__header-copy">
-                <p class="home-card__eyebrow" i18n="@@homeQuizCard.eyebrow">Fragen ans Publikum</p>
+                @if (!appearance.texts()?.learner) {
+                  <p class="home-card__eyebrow" i18n="@@homeQuizCard.eyebrow">
+                    Fragen ans Publikum
+                  </p>
+                }
                 <h3
                   mat-card-title
                   class="home-card__title home-card__scenario-focus-target"
@@ -338,160 +489,178 @@
             class="home-card__actions home-card__actions--stack"
             [cdkTrapFocus]="syncLinkVisible()"
           >
-            <div class="home-card__cta-stack" [attr.inert]="syncLinkVisible() ? '' : null">
-              @if (hasHostedQuiz()) {
+            @if (appearance.loading()) {
+              <span role="status" i18n="@@publisher.pending">Bitte warten …</span>
+            } @else if (appearance.profile()?.creation === 'EDITORIAL') {
+              @if (!appearance.texts()?.learner) {
+                <p i18n="@@school.teacher">
+                  Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.
+                </p>
+                @if (appearance.profile()?.editorialAccess) {
+                  <a
+                    matButton="outlined"
+                    [routerLink]="localizedPath('/publisher/login')"
+                    i18n="@@publisher.back"
+                    >Zur Redaktion</a
+                  >
+                }
+              }
+            } @else {
+              <div class="home-card__cta-stack" [attr.inert]="syncLinkVisible() ? '' : null">
+                @if (hasHostedQuiz()) {
+                  <a
+                    [matButton]="hostPanelChoice() === 'EVENT' ? 'tonal' : 'filled'"
+                    [routerLink]="localizedPath('/quiz')"
+                    [queryParams]="{ startLiveQuiz: latestHostedQuizId() }"
+                    class="home-cta home-choice-button home-live-last-quiz"
+                    data-testid="home-live-last-quiz"
+                    (mouseenter)="preloadQuiz()"
+                  >
+                    <span class="home-choice-button__copy">
+                      <span class="home-choice-button__label" i18n="@@homeHostCard.primaryCta"
+                        >Letztes Quiz starten</span
+                      >
+                      <span
+                        class="home-choice-button__description"
+                        i18n="@@homeHostCard.primaryCtaDescription"
+                        >Direkt live gehen</span
+                      >
+                    </span>
+                  </a>
+                }
                 <a
-                  [matButton]="hostPanelChoice() === 'EVENT' ? 'tonal' : 'filled'"
-                  [routerLink]="localizedPath('/quiz')"
-                  [queryParams]="{ startLiveQuiz: latestHostedQuizId() }"
-                  class="home-cta home-choice-button home-live-last-quiz"
-                  data-testid="home-live-last-quiz"
+                  matButton="tonal"
+                  [routerLink]="localizedPath('/quiz/new')"
+                  class="home-cta home-cta--secondary home-choice-button home-prepare-create"
                   (mouseenter)="preloadQuiz()"
                 >
                   <span class="home-choice-button__copy">
-                    <span class="home-choice-button__label" i18n="@@homeHostCard.primaryCta"
-                      >Letztes Quiz starten</span
+                    <span class="home-choice-button__label" i18n="@@homeHostCard.createQuizCta"
+                      >Neues Quiz</span
                     >
                     <span
                       class="home-choice-button__description"
-                      i18n="@@homeHostCard.primaryCtaDescription"
-                      >Direkt live gehen</span
+                      i18n="@@homeHostCard.createQuizCtaDescription"
+                      >Fragen vorbereiten</span
                     >
                   </span>
                 </a>
-              }
-              <a
-                matButton="tonal"
-                [routerLink]="localizedPath('/quiz/new')"
-                class="home-cta home-cta--secondary home-choice-button home-prepare-create"
-                (mouseenter)="preloadQuiz()"
-              >
-                <span class="home-choice-button__copy">
-                  <span class="home-choice-button__label" i18n="@@homeHostCard.createQuizCta"
-                    >Neues Quiz</span
-                  >
-                  <span
-                    class="home-choice-button__description"
-                    i18n="@@homeHostCard.createQuizCtaDescription"
-                    >Fragen vorbereiten</span
-                  >
-                </span>
-              </a>
-              <a
-                [matButton]="
-                  hostPanelChoice() === 'CLASSROOM' && !hasHostedQuiz() ? 'filled' : 'outlined'
-                "
-                [routerLink]="localizedPath('/quiz')"
-                class="home-cta home-cta--secondary home-choice-button home-library-button"
-                (mouseenter)="preloadQuiz()"
-              >
-                <span class="home-library-button__content">
-                  <span class="home-choice-button__copy">
-                    <span class="home-choice-button__label">
-                      @if (hostPanelChoice() === 'CLASSROOM') {
-                        <span i18n="@@homeScenario.selectQuiz">Quiz auswählen</span>
-                      } @else {
-                        <span i18n="@@homeHostCard.libraryCta">Quiz-Sammlung öffnen</span>
-                      }
-                    </span>
-                    <span
-                      class="home-choice-button__description"
-                      i18n="@@homeHostCard.libraryCtaDescription"
-                      >Quizze verwalten</span
-                    >
-                  </span>
-                  @if (quizCount() > 0) {
-                    <span class="home-library-button__count">{{ quizCountLabel() }}</span>
-                  }
-                </span>
-              </a>
-            </div>
-            <div class="home-prepare-text-actions">
-              <button
-                #syncToggleBtn
-                cdkFocusRegionStart
-                type="button"
-                matButton="text"
-                class="home-card__sync-btn home-prepare-text-action"
-                (click)="toggleSyncLinkEntry()"
-                [attr.aria-expanded]="syncLinkVisible()"
-                [attr.aria-controls]="syncLinkVisible() ? 'home-sync-entry' : null"
-              >
-                <mat-icon aria-hidden="true">devices</mat-icon>
-                <span i18n="@@homeHostCard.syncPanelCta">Geteilte Sammlung nutzen</span>
-              </button>
-            </div>
-            @if (syncLinkVisible()) {
-              <div id="home-sync-entry" class="home-sync-entry">
-                <p class="home-sync-entry__action-hint" i18n="@@homeHostCard.syncOpenHint">
-                  Füge den Link ein, den du von einem anderen Gerät bekommen hast.
-                </p>
-                <label
-                  class="home-sync-entry__label"
-                  for="home-sync-link"
-                  i18n="@@homeHostCard.syncLinkLabel"
-                  >Sync-Link</label
+                <a
+                  [matButton]="
+                    hostPanelChoice() === 'CLASSROOM' && !hasHostedQuiz() ? 'filled' : 'outlined'
+                  "
+                  [routerLink]="localizedPath('/quiz')"
+                  class="home-cta home-cta--secondary home-choice-button home-library-button"
+                  (mouseenter)="preloadQuiz()"
                 >
-                <div class="home-sync-entry__form">
-                  <input
-                    #syncLinkInput
-                    id="home-sync-link"
-                    class="home-sync-entry__input"
-                    type="url"
-                    [value]="syncLinkValue()"
-                    (input)="onSyncLinkInput($event)"
-                    (keydown.enter)="openSyncLink()"
-                    placeholder="sync-room-12345678"
-                    i18n-placeholder="@@homeHostCard.syncLinkPlaceholder"
-                    autocapitalize="off"
-                    autocomplete="off"
-                    spellcheck="false"
-                    i18n-aria-label="@@homeHostCard.syncLinkInputAria"
-                    aria-label="Link einer geteilten Sammlung einfügen"
-                  />
-                  <button
-                    matButton="tonal"
-                    type="button"
-                    class="home-sync-entry__submit"
-                    (click)="openSyncLink()"
-                    i18n="@@homeHostCard.syncLinkSubmit"
-                  >
-                    Sammlung nutzen
-                  </button>
-                </div>
-                @if (syncLinkError()) {
-                  <p class="home-error" role="alert">{{ syncLinkError() }}</p>
-                }
-              </div>
-            }
-            @if (showHostSharingHint()) {
-              <output
-                class="home-host-sharing-hint"
-                aria-live="polite"
-                [attr.inert]="syncLinkVisible() ? '' : null"
-              >
-                <mat-icon class="home-host-sharing-hint__icon" aria-hidden="true">link</mat-icon>
-                <span class="home-host-sharing-hint__content">
-                  <span class="home-host-sharing-hint__text">
-                    @if (hostSharingOriginSummary(); as originSummary) {
-                      <span i18n="@@homeHostCard.syncLinkedHintWithOrigin">
-                        Du nutzt die Sammlung von {{ originSummary }}.
+                  <span class="home-library-button__content">
+                    <span class="home-choice-button__copy">
+                      <span class="home-choice-button__label">
+                        @if (hostPanelChoice() === 'CLASSROOM') {
+                          <span i18n="@@homeScenario.selectQuiz">Quiz auswählen</span>
+                        } @else {
+                          <span i18n="@@homeHostCard.libraryCta">Quiz-Sammlung öffnen</span>
+                        }
                       </span>
+                      <span
+                        class="home-choice-button__description"
+                        i18n="@@homeHostCard.libraryCtaDescription"
+                        >Quizze verwalten</span
+                      >
+                    </span>
+                    @if (quizCount() > 0) {
+                      <span class="home-library-button__count">{{ quizCountLabel() }}</span>
                     }
                   </span>
-                  <button
-                    matButton="outlined"
-                    type="button"
-                    class="home-host-sharing-hint__action"
-                    (click)="unlinkSharedLibrary()"
+                </a>
+              </div>
+              <div class="home-prepare-text-actions">
+                <button
+                  #syncToggleBtn
+                  cdkFocusRegionStart
+                  type="button"
+                  matButton="text"
+                  class="home-card__sync-btn home-prepare-text-action"
+                  (click)="toggleSyncLinkEntry()"
+                  [attr.aria-expanded]="syncLinkVisible()"
+                  [attr.aria-controls]="syncLinkVisible() ? 'home-sync-entry' : null"
+                >
+                  <mat-icon aria-hidden="true">devices</mat-icon>
+                  <span i18n="@@homeHostCard.syncPanelCta">Geteilte Sammlung nutzen</span>
+                </button>
+              </div>
+              @if (syncLinkVisible()) {
+                <div id="home-sync-entry" class="home-sync-entry">
+                  <p class="home-sync-entry__action-hint" i18n="@@homeHostCard.syncOpenHint">
+                    Füge den Link ein, den du von einem anderen Gerät bekommen hast.
+                  </p>
+                  <label
+                    class="home-sync-entry__label"
+                    for="home-sync-link"
+                    i18n="@@homeHostCard.syncLinkLabel"
+                    >Sync-Link</label
                   >
-                    <mat-icon class="home-host-sharing-hint__action-icon" aria-hidden="true"
-                      >link_off</mat-icon
+                  <div class="home-sync-entry__form">
+                    <input
+                      #syncLinkInput
+                      id="home-sync-link"
+                      class="home-sync-entry__input"
+                      type="url"
+                      [value]="syncLinkValue()"
+                      (input)="onSyncLinkInput($event)"
+                      (keydown.enter)="openSyncLink()"
+                      placeholder="sync-room-12345678"
+                      i18n-placeholder="@@homeHostCard.syncLinkPlaceholder"
+                      autocapitalize="off"
+                      autocomplete="off"
+                      spellcheck="false"
+                      i18n-aria-label="@@homeHostCard.syncLinkInputAria"
+                      aria-label="Link einer geteilten Sammlung einfügen"
+                    />
+                    <button
+                      matButton="tonal"
+                      type="button"
+                      class="home-sync-entry__submit"
+                      (click)="openSyncLink()"
+                      i18n="@@homeHostCard.syncLinkSubmit"
                     >
-                    <span i18n="@@homeHostCard.syncUnlinkCta">Verknüpfung lösen</span>
-                  </button>
-                </span>
-              </output>
+                      Sammlung nutzen
+                    </button>
+                  </div>
+                  @if (syncLinkError()) {
+                    <p class="home-error" role="alert">{{ syncLinkError() }}</p>
+                  }
+                </div>
+              }
+              @if (showHostSharingHint()) {
+                <output
+                  class="home-host-sharing-hint"
+                  aria-live="polite"
+                  [attr.inert]="syncLinkVisible() ? '' : null"
+                >
+                  <mat-icon class="home-host-sharing-hint__icon" aria-hidden="true">link</mat-icon>
+                  <span class="home-host-sharing-hint__content">
+                    <span class="home-host-sharing-hint__text">
+                      @if (hostSharingOriginSummary(); as originSummary) {
+                        <span i18n="@@homeHostCard.syncLinkedHintWithOrigin">
+                          Du nutzt die Sammlung von {{ originSummary }}.
+                        </span>
+                      }
+                    </span>
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      class="home-host-sharing-hint__action"
+                      (click)="unlinkSharedLibrary()"
+                    >
+                      <mat-icon class="home-host-sharing-hint__action-icon" aria-hidden="true"
+                        >link_off</mat-icon
+                      >
+                      <span i18n="@@homeHostCard.syncUnlinkCta">Verknüpfung lösen</span>
+                    </button>
+                  </span>
+                </output>
+              }
             }
           </mat-card-actions>
         </mat-card>
@@ -513,7 +682,11 @@
                 <mat-icon class="home-card__icon">chat_bubble</mat-icon>
               </span>
               <div class="home-card__header-copy">
-                <p class="home-card__eyebrow" i18n="@@homeQaCard.eyebrow">Fragen vom Publikum</p>
+                @if (appearance.texts()?.learner?.live; as live) {
+                  <p class="home-card__eyebrow">{{ live.qaHeading }}</p>
+                } @else {
+                  <p class="home-card__eyebrow" i18n="@@homeQaCard.eyebrow">Fragen vom Publikum</p>
+                }
                 <h3
                   mat-card-title
                   class="home-card__title home-card__scenario-focus-target"
@@ -680,7 +853,7 @@
                     }
                   </span>
                   <span class="home-choice-button__description">
-                    @if (hostPanelChoice() === 'CLASSROOM') {
+                    @if (hostPanelChoice() === 'CLASSROOM' || appearance.texts()?.learner) {
                       <span i18n="@@homeScenario.classroomQaDescription"
                         >Gemeinsam Unklarheiten klären</span
                       >
@@ -740,9 +913,13 @@
                 <mat-icon class="home-card__icon">bolt</mat-icon>
               </span>
               <div class="home-card__header-copy">
-                <p class="home-card__eyebrow" i18n="@@homeBlitzlichtCard.eyebrow">
-                  Feedback vom Publikum
-                </p>
+                @if (appearance.texts()?.learner?.live; as live) {
+                  <p class="home-card__eyebrow">{{ live.quickFeedbackHeading }}</p>
+                } @else {
+                  <p class="home-card__eyebrow" i18n="@@homeBlitzlichtCard.eyebrow">
+                    Feedback vom Publikum
+                  </p>
+                }
                 <h3
                   mat-card-title
                   class="home-card__title home-card__scenario-focus-target"
@@ -827,7 +1004,7 @@
           </mat-card-content>
         </mat-card>
       </div>
-    </div>
+    </ng-template>
   </div>
 
   @if (motd()) {
@@ -929,7 +1106,7 @@
     </div>
   }
 
-  @if (hostProductFeedbackCode(); as pfCode) {
+  @if (appearance.navigation()?.feedback !== false && hostProductFeedbackCode(); as pfCode) {
     <div class="home-product-feedback-layer">
       <div class="home-product-feedback-scrim" aria-hidden="true"></div>
       <div class="home-product-feedback-sheet" role="complementary">

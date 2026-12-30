@@ -1,3 +1,9 @@
+@if (workspace.policySummary(); as summary) {
+  <p class="policy-summary">{{ summary }}</p>
+}
+@if (workspace.ruleNotice(); as notice) {
+  <p class="policy-summary" role="alert">{{ notice }}</p>
+}
 @if (workspace.message(); as message) {
   <p
     #workspaceMessage

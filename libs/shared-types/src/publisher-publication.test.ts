@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { PublisherDraftSchema } from './publisher-quiz';
+import { PublisherDraftSchema, publisherQuizConflicts } from './publisher-quiz';
 import { describe, expect, it } from 'vitest';
 import {
   PublisherPublicationDocumentSchema,
@@ -21,6 +21,38 @@ const order = {
 const policy = { ...target, expectedPolicyRevision: 1, expectedProfileVersion: 1 };
 const adjustments = { selection: true, order: false, timer: false, presentation: false };
 describe('0b.4 · Buchlinks', () => {
+  it('0c.1 · meldet alle verbotenen Optionen ohne Änderung an der Vorlage', () => {
+    const draft = PublisherDraftSchema.parse(
+      JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8')),
+    );
+    const quiz = {
+      ...draft.quiz,
+      enableSoundEffects: true,
+      showLeaderboard: false,
+      bonusTokenCount: 2,
+      backgroundMusic: 'track',
+    };
+    const conflicts = publisherQuizConflicts(quiz, {
+      questionTypes: ['RATING'],
+      switches: {
+        showLeaderboard: { state: 'REQUIRED', value: true },
+        enableSoundEffects: { state: 'BLOCKED' },
+      },
+      bonusTokenCount: 'BLOCKED',
+      backgroundMusic: 'BLOCKED',
+    });
+    expect(conflicts).toEqual(
+      expect.arrayContaining([
+        'quiz.showLeaderboard',
+        'quiz.questions[0].type',
+        'quiz.enableSoundEffects',
+        'quiz.bonusTokenCount',
+        'quiz.backgroundMusic',
+      ]),
+    );
+    expect(quiz.showLeaderboard).toBe(false);
+    expect(publisherQuizConflicts(quiz)).toEqual([]);
+  });
   it('erlaubt vollständig deaktivierte Entwürfe und verlangt eine aktive Frage zur Veröffentlichung', () => {
     const draft = JSON.parse(readFileSync('../../scripts/phase-0b/fixtures/quiz-v2.json', 'utf8'));
     for (const question of draft.quiz.questions) question.enabled = false;
@@ -58,6 +90,9 @@ describe('0b.4 · Buchlinks', () => {
   });
   it('gestattet nur bekannte Regeln, genau ein Geheimnis und keine implizite Linkfreigabe', () => {
     const input = { ...policy, adjustments };
+    for (const choice of [null, 'OPEN', 'PASSWORD', 'TOKEN'])
+      expect(PublisherLaunchPolicySchema.parse({ ...input, choice })).toMatchObject({ choice });
+    expect(PublisherLaunchPolicySchema.safeParse({ ...input, choice: 'NONE' }).success).toBe(false);
     for (const protection of [
       { mode: 'PASSWORD', secret: randomUUID() },
       { mode: 'TOKEN', secret: randomUUID() },

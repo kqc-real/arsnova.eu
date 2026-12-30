@@ -37,7 +37,13 @@ REGISTRY = "ghcr.io/kqc-real/arsnova.eu@sha256:"
 INITIAL_SHA = "3104a43b46909c0119707d52a3084cc52103d009"
 INITIAL_IMAGE = REGISTRY + "4902edca0dc84db237ce6242da07295a6341e1b9f8000ce0ff55d5d4c4976aa0"
 OLD_BUILD = "7048f2b7395d0a18494dcfc4c0ba611a7cf494e8b6d3762b14d4198597fe5eaa"
-# Das Testprojekt des Erststands hat keinen Migrations-Entrypoint.
+# Ausschließlich der geprüfte additive Schritt zwischen diesen beiden Prisma-Bäumen.
+QUIZ_TREE = "e2fff5dc6bd9b7da395aa5ef25e70b6179c66367"
+PROFILE_FILE = "deploy/production/profiles/arsnova.click.json"
+PROFILE_SHA256 = "df7247aed82bb8654d19896c6fea4a2d38a2041b23315e36bef9587d035535da"
+# SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
+HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
+HISTORY_AFTER = "1c86976f59c1d97930eb53f0d7f260ec4fbb2451f216a207f9dcdb47ff416dcc"
 CONTRACT = {
     "prisma": "824c67f47a45cc456a6e96bdfb5b3e041409d2aa",
     "scripts/deploy/publisher-runs.sql": "79aa751048f39ee993de0e1fdc1ee25715540b7c",
@@ -98,13 +104,18 @@ def requested():
     # Der Ausgangsstand kann im separaten, flachen Server-Checkout fehlen.
     # Dessen exakte Referenz ist bereits durch validate_release gebunden.
     if target.sha == INITIAL_SHA:
-        return target
+        return target, False
+    extended = False
     for path, digest in CONTRACT.items():
+        actual = command("git", "rev-parse", f"{target.sha}:{path}", cwd=ORIGINAL)
+        if path == "prisma" and actual == QUIZ_TREE:
+            extended = True
+            continue
         require(
-            command("git", "rev-parse", f"{target.sha}:{path}", cwd=ORIGINAL) == digest,
+            actual == digest,
             "Testbestand erfordert eine getrennte Datenbankprüfung",
         )
-    return target
+    return target, extended
 
 
 def deployed(raw):
@@ -287,7 +298,7 @@ END
 FROM "QuizRunControl", connected
 WHERE id=1 AND enabled AND current_database()='arsnova_staging'
  AND replicas=ARRAY['arsnova-publisher-v1:1','arsnova-publisher-v1:2']
- AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version = 2);
+ AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, 8));
 COMMIT;
 """
 
@@ -330,7 +341,7 @@ try {
 """
 
 
-def database_status(postgres):
+def database_status(postgres, sql=IDLE_SQL):
     return command(
         "docker",
         "exec",
@@ -345,8 +356,51 @@ def database_status(postgres):
         "arsnova_staging",
         "-d",
         "arsnova_staging",
-        stdin=IDLE_SQL,
+        stdin=sql,
     )
+
+
+def quiz_ready(postgres):
+    rows = database_status(postgres, """
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '5s';
+SELECT CASE
+  WHEN NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='public."PublisherQuiz"'::regclass
+                   AND attname='launchOverride' AND NOT attisdropped) THEN 'before'
+  WHEN EXISTS (SELECT FROM pg_attribute WHERE attrelid='public."PublisherQuiz"'::regclass
+               AND attname='launchOverride' AND NOT attisdropped AND NOT attnotnull
+               AND NOT atthasdef AND atttypid='public."PublisherLaunchMode"'::regtype) THEN 'after'
+END WHERE current_database()='arsnova_staging';
+SELECT migration_name, CASE WHEN finished_at IS NOT NULL THEN checksum ELSE 'unfinished' END
+FROM public._prisma_migrations WHERE rolled_back_at IS NULL ORDER BY migration_name COLLATE "C";
+COMMIT;
+""")
+    state, _, history = rows.partition("\n")
+    digest = hashlib.sha256(history.encode()).hexdigest()
+    require((state, digest) in (("before", HISTORY_BEFORE), ("after", HISTORY_AFTER)),
+            "Unbekannte Migrationshistorie oder Quizspalte")
+    return state == "after"
+
+
+def migrate_quiz(postgres, image):
+    if quiz_ready(postgres):
+        return
+    config = json.loads(compose("config", "--format", "json", image=image))
+    service = config["services"]["migrate"]
+    require(
+        service["image"] == image
+        and service["entrypoint"] == [
+            "/app/node_modules/.bin/prisma", "migrate", "deploy", "--schema", "/app/prisma/schema.prisma"
+        ]
+        and not service.get("command")
+        and not service.get("volumes") and not service.get("privileged")
+        and re.fullmatch(r"postgresql://arsnova_staging:[A-Za-z0-9_-]+@postgres:5432/arsnova_staging",
+                         service["environment"]["DATABASE_URL"]),
+        "Unerwartetes Migrationsziel",
+    )
+    compose("run", "--rm", "-T", "--no-deps", "--pull", "never", "migrate", image=image, timeout=90)
+    require(quiz_ready(postgres), "Quizmigration nicht bestätigt")
+    print("OK · Testdatenbank mit launchOverride")
 
 
 def idle(ids):
@@ -373,6 +427,7 @@ def public(release):
     sha = release.sha
     # Beide lokalen Zugänge und den externen Namen mit dem echten TLS-Zertifikat prüfen.
     builds = set()
+    profiles = set()
     for prefix in (
         "http://127.0.0.1:3000",
         "http://127.0.0.1:13100",
@@ -409,12 +464,15 @@ def public(release):
             "Version oder Health abweichend",
         )
         require(
-            profile["version"] == 2
-            and profile["branding"]["name"] == "Westermann (Test)"
+            ((profile["version"] == 2 and profile["branding"]["name"] == "Westermann (Test)")
+             or (profile["version"] == 8 and profile["branding"]["name"] == "Westermann"
+                 and profile.get("appearance") == "SCHOOLBOOK"
+                 and profile.get("liveChannels") == {"qa": True, "quickFeedback": True}))
             and profile["creation"] == "EDITORIAL"
             and profile["editorialAccess"] is True,
             "Falsches Testprofil",
         )
+        profiles.add(profile["version"])
         html = get("/de/publisher/login")
         build = re.search(r'name="arsnova-pwa-build" content="([a-f0-9]{64})"', html)
         require(
@@ -428,7 +486,10 @@ def public(release):
     require((OLD_BUILD in builds) == (sha == INITIAL_SHA), "Unerwartete PWA-Version")
     for port in (3001, 13101, 443, 13202):
         transport_probe(port)
-    print("Web, Profil 2, tRPC und Relay geprüft. PWA", builds.pop())
+    require(len(profiles) == 1, "Profilrevisionen weichen ab")
+    version = profiles.pop()
+    print("Web, Profil", version, "tRPC und Relay geprüft. PWA", builds.pop())
+    return version
 
 
 def transport_probe(port):
@@ -524,7 +585,7 @@ def replace_services(release, previous):
     return current
 
 
-def transition(source, target, edge, ids, raw):
+def transition(source, target, edge, ids, raw, extended):
     replacement = change_env(raw, source, target)
     require(
         read_env() == raw and fixed_files() == edge and services(source) == ids, "Ausgangslage geändert"
@@ -538,6 +599,8 @@ def transition(source, target, edge, ids, raw):
         require(inspect(edge, "State.Running") is False, "Zugang noch offen")
         idle(ids)
         require(read_env() == raw and fixed_files() == edge, "Konfiguration geändert")
+        if extended:
+            migrate_quiz(ids["postgres"], target.image)
         recovery = "restore"
         current = replace_services(target, ids)
         # Sobald neue Nutzer sichtbar sind oder die Zuordnung unklar wird,
@@ -567,9 +630,64 @@ def start_gateway(edge, release):
     public(release)
 
 
+def profile_request(container, operation, profile):
+    request = {"operation": operation, "profile": profile}
+    if operation == "activate":
+        request["expectedActiveVersion"] = 2
+    return json.loads(command(
+        "docker", "exec", "-i", container, "node", "apps/backend/dist/publisherOperator.js",
+        stdin=json.dumps(request, ensure_ascii=False, separators=(",", ":")),
+    ))
+
+
+def switch_profile(action, release, ids, profile):
+    require(profile["domain"] == "arsnova.click" and profile["version"] == 8
+            and profile["schemaVersion"] == 2, "Falsches Zielprofil")
+    preview = profile_request(ids["app-a"], "preview", profile)
+    require(preview["domain"] == profile["domain"] and preview["proposedVersion"] == 8
+            and preview["activeVersion"] in (2, 8), "Unerwartete Profilvorschau")
+    print("Vorschau", preview["activeVersion"], "→ 8, betroffene Buchlinks",
+          preview["affectedEnabledLinks"], "Änderungen", [c["field"] for c in preview["changes"]], flush=True)
+    require(preview["disableEnabledLinks"] is False and preview["affectedEnabledLinks"] == 0,
+            "Buchlink-Sperre angekündigt")
+    if preview["activeVersion"] == 8:
+        require(not preview["changes"] and public(release) == 8, "Revision 8 weicht ab")
+        return
+    # Bei gleichem Standard und ausschließlich zusätzlichen Schutzarten kann auch
+    # zwischen Vorschau und Bestätigung kein neu freigegebener Link betroffen sein.
+    change = next(c for c in preview["changes"] if c["field"] == "startProtection")
+    require(change["before"] == "PASSWORD" and change["after"]["default"] == "PASSWORD",
+            "Abweichender Startschutz")
+    if action == "profile-preview":
+        return
+    require(action == "profile-activate", "Ungültiger Profilauftrag")
+    idle(ids)
+    result = profile_request(ids["app-a"], "activate", profile)
+    require(result["version"] == 8 and public(release) == 8, "Profilwechsel nicht bestätigt")
+
+
+def operate_profile(action):
+    edge = fixed_files()
+    require(inspect(edge, "State.Running") is True, "Gateway inaktiv")
+    raw = read_env()
+    source = deployed(raw)
+    require(source.sha == os.environ.get("GITHUB_SHA")
+            and command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == QUIZ_TREE,
+            "Profilauftrag nur auf dem ausgelieferten Stand")
+    data = command("git", "show", f"{source.sha}:{PROFILE_FILE}", cwd=ORIGINAL)
+    require(hashlib.sha256((data + "\n").encode()).hexdigest() == PROFILE_SHA256,
+            "Abweichende Profilvorlage")
+    check_config(source.image)
+    ids = services(source)
+    require(quiz_ready(ids["postgres"]), "Zielschema fehlt")
+    public(source)
+    require(read_env() == raw and fixed_files() == edge, "Testziel geändert")
+    switch_profile(action, source, ids, json.loads(data))
+
+
 def operate(action):
     require(action in ("activate", "verify", "rollback"), "Unbekannte Aktion")
-    target = requested()
+    target, extended = requested()
     edge = fixed_files()
     require(inspect(edge, "State.Running") is True, "Gateway inaktiv")
     raw = read_env()
@@ -582,14 +700,19 @@ def operate(action):
     change_env(raw, source, target)
     check_config(source.image)
     ids = services(source)
-    public(source)
+    profile_version = public(source)
+    require(extended or profile_version == 2, "Vor Rückkehr zum Altstand Profil 2 wiederherstellen")
+    if extended:
+        ready = quiz_ready(ids["postgres"])
+        require(ready or (source != target and action == "activate" and profile_version == 2),
+                "Zielschema fehlt")
     if source != target:
         require(source.sha != target.sha and source.image != target.image, "Uneindeutiger Wechsel")
         if action == "activate":
             command("docker", "pull", "--platform", "linux/amd64", target.image, timeout=600)
         local_image(target)
         check_config(target.image)
-        transition(source, target, edge, ids, raw)
+        transition(source, target, edge, ids, raw, extended)
     print("OK", action, target.sha, target.image)
 
 
@@ -599,7 +722,7 @@ def interrupted(*_):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("activate", "verify", "rollback"))
+    parser.add_argument("action", choices=("activate", "verify", "rollback", "profile-preview", "profile-activate"))
     args = parser.parse_args()
     require(
         platform.system() == "Linux"
@@ -615,7 +738,10 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(sig, interrupted)
-        operate(args.action)
+        if args.action.startswith("profile-"):
+            operate_profile(args.action)
+        else:
+            operate(args.action)
 
 
 if __name__ == "__main__":

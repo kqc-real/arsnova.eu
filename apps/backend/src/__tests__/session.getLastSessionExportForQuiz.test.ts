@@ -287,6 +287,10 @@ describe('session.getLastSessionExportForQuiz', () => {
       expect(result.mimeType).toBe('application/pdf');
       expect(result.fileName).toBe('arsnova-results-test-ABC123.pdf');
       expect(result.contentBase64.length).toBeGreaterThan(0);
+      expect(buildSessionResultsPdfMock).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionCode: SESSION_CODE }),
+        expect.objectContaining({ localeId: 'de', usePublisherBrand: true }),
+      );
     },
   );
 
@@ -308,7 +312,7 @@ describe('session.getLastSessionExportForQuiz', () => {
       });
       expect(buildSessionResultsPdfMock).toHaveBeenCalledWith(
         expect.objectContaining({ sessionCode: SESSION_CODE }),
-        { localeId: 'de', profile: 'visual' },
+        { localeId: 'de', profile: 'visual', usePublisherBrand: true },
       );
     },
   );

@@ -1,3 +1,4 @@
+import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { compactFooter } from '../../../core/compact-footer';
 import { animalIconUrl } from '../../../shared/animal-icon-url';
@@ -511,6 +512,7 @@ export function getNumericEstimateMotivation(input: {
   ],
 })
 export class SessionVoteComponent implements OnInit, OnDestroy {
+  private readonly appearance = inject(PublisherAppearance);
   readonly animalIconUrl = animalIconUrl;
 
   readonly qaSessionQuestionLimit = QA_MAX_QUESTIONS_PER_SESSION;
@@ -913,7 +915,10 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     if (nickname) {
       return $localize`Frage von ${nickname}`;
     }
-    return question.isOwn ? $localize`Deine Frage` : $localize`Frage aus dem Publikum`;
+    return question.isOwn
+      ? $localize`Deine Frage`
+      : (this.appearance.texts()?.learner?.live?.questionLabel ??
+          $localize`Frage aus dem Publikum`);
   }
 
   qaAuthorSelectionAriaLabel(question: QaQuestionDTO): string {

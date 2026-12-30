@@ -2,7 +2,7 @@
 
 # 🎓 Onboarding: arsnova.eu
 
-**Stand:** 2. Dezember 2026 (`main`)
+**Stand zum lokalen Setup vom 30. Dezember 2026**
 
 Willkommen im Entwickler-Team von **arsnova.eu**. Dieses Dokument hilft dir als Studierende oder Studierender dabei, das Projekt zu verstehen, die Entwicklungsumgebung aufzusetzen und produktiv mitzuarbeiten.
 
@@ -12,14 +12,20 @@ Willkommen im Entwickler-Team von **arsnova.eu**. Dieses Dokument hilft dir als 
 
 ## 1. Quickstart: Entwicklungsumgebung einrichten
 
+Für einen neuen Rechner findest du im [Setup](SETUP.md) eine vollständige Werkzeugliste und zwei getrennte Wege. Für die eigene Unterrichtssitzung nimm den [Entwicklungsserver](#erster-lokaler-start). Für Profile, Buchlinks und Verlagskonten wähle den [isolierten Test der Redaktion](#redaktionsbackend-und-profiltest).
+
 ### Voraussetzungen
 
-| Tool                    | Version                                                                           | Prüfbefehl               |
-| ----------------------- | --------------------------------------------------------------------------------- | ------------------------ |
-| Node.js                 | **24.18.0** aus `.nvmrc`. Unterstützt werden `>=22.23.4 <23` und `>=24.15.0 <25`. | `node -v`                |
-| npm                     | npm aus der gewählten Node-Installation und das eingecheckte Lockfile.            | `npm -v`                 |
-| Docker & Docker Compose | aktuell                                                                           | `docker compose version` |
-| Git                     | aktuell                                                                           | `git -v`                 |
+| Werkzeug                              | Einsatz                                                                       | Prüfbefehl                                                  |
+| ------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Git                                   | Checkout und Versionsstand                                                    | `git --version`                                             |
+| Node.js                               | 24.18.0 aus `.nvmrc`. Unterstützt werden `>=22.23.4 <23` und `>=24.15.0 <25`. | `node --version`                                            |
+| npm                                   | Installation nach Lockfile                                                    | `npm --version`                                             |
+| Lokale Docker Engine                  | Beide Wege                                                                    | `docker info`                                               |
+| Docker Compose                        | Entwicklungsdienste                                                           | `docker compose version`                                    |
+| Bash, sed, Docker BuildKit mit Buildx | Isolierter Profiltest                                                         | `bash --version`, `command -v sed`, `docker buildx version` |
+| Playwright mit Chromium               | Wird beim Setup installiert                                                   | `npx playwright --version` nach `npm ci`                    |
+| Python 3.10–3.13 mit venv             | spaCy bei `npm run dev`                                                       | `python3 --version`                                         |
 
 Wähle die Version aus [`.nvmrc`](../.nvmrc) vor `npm ci`, etwa mit `nvm use` oder `fnm use`. `.npmrc` erzwingt die in [`package.json`](../package.json) definierten Node-Bereiche. `EBADENGINE` beim Installieren weist auf eine unpassende Version hin. GitHub Actions prüft Node 22 und 24.
 
@@ -82,6 +88,23 @@ Dann im Browser: **`http://localhost:4200`**
 `setup:dev` startet PostgreSQL und Redis, wendet Migrationen an, erzeugt den Prisma-Client, baut die beiden Bibliotheken und installiert das passende Playwright-Chromium. `dev` aktualisiert Migrationen, Prisma-Client und Bibliotheken vor dem Start der Entwicklungsprozesse. Deutsch ist der Standard. `npm run dev:en` öffnet die englische Fassung unter `http://localhost:4200/en/`.
 
 Das Standardprofil startet auch spaCy und den E5-Themenencoder. spaCy benötigt Python 3.10–3.13. Beim ersten Start installiert der Sidecar vier Sprachmodelle unter `docker/spacy/.venv` und trainiert das italienische Modell für Wortarterkennung und Grundformbündelung aus versionierten Sprachdaten. Der Themenencoder läuft in Docker. Für Quiz, Q&A und Blitzlicht kannst du die [Kern-App in zwei Terminals](#entwicklungsserver-starten) starten. Für den vollständigen KI-Pfad mit privater Qwen-Runtime gibt es [`npm run dev:ai`](#alle-ki-komponenten-starten-npm-run-devai).
+
+### Redaktionsbackend und Profiltest
+
+Die Verlagsredaktion gehört zum normalen Backend. In [publisher.ts](../apps/backend/src/routers/publisher.ts) findest du unter anderem Anmeldung, Arbeitsbereiche, Quizentwürfe, Veröffentlichungen und Buchlinks. Für den Einstieg in die Redaktion kannst du unmittelbar nach dem Klonen im Repository-Stamm mit laufendem Docker testen.
+
+```bash
+npm ci
+npm run setup:profiles
+```
+
+Der Befehl erzeugt je Instanz ein aktives Profil, einen Arbeitsbereich und ein temporäres Verwaltungskonto. Der Test veröffentlicht Quizze, startet getrennte Klassen und prüft die Anmeldung im Browser. Am Ende siehst du die Bestätigungen für beide Instanzen. Öffne anschließend `tmp/phase-0c/arsnova.eu.png` und `tmp/phase-0c/arsnova.click.png`. Die Container und Testkonten werden nach dem Lauf entfernt.
+
+**So erkennst du die Unterschiede.** Das Schulbuchprofil beginnt mit »Bist du bereit?« und der Codeeingabe. Unter »Für Lehrkräfte und Redaktion« kannst du Fragen aus der Klasse sammeln (Q&A), eine kurze Abstimmung starten (Blitzlicht) oder über »Zur Redaktion« die Anmeldung öffnen. Für das Quiz verwendest du den Quicklink. Die [Gestaltung](implementation/phase-0c/0c.1-startschutz.md#gestaltung-ohne-neuen-frontend-build) kommt aus dem Profil. Auf arsnova.eu steht die lokale Quizsammlung zur Verfügung. Beim Schulbuchprofil von arsnova.click führt der Aufruf der Sammlung zur Redaktionsanmeldung. Dort ist ein Passwort für den Buchstart voreingestellt. Auf beiden Instanzen darf die berechtigte Redaktion für ein einzelnes Quiz den Standard übernehmen oder ausdrücklich offen, Passwort oder Token wählen.
+
+**So funktioniert die Bedienung bei eingerichtetem Zugang.** Melde dich auf der betreffenden Instanz unter `/de/publisher/login` an und wähle deinen Arbeitsbereich. Öffne nach dem Speichern »Veröffentlichung und Buchlink«. Veröffentliche den Entwurf, lege den Startschutz fest und gib den Link gesondert frei. Je nach Mitgliedschaft können einzelne Aktionen fehlen. Der Buchlink führt Lehrkräfte zum Klassenstart. Dein persönliches Redaktionspasswort bleibt bei dir.
+
+**Wenn die Anmeldung fehlt.** Ein frischer Entwicklungsserver mit `setup:dev` hat noch kein aktives Verlagsprofil und kein Redaktionskonto. Der Zugang setzt ein passendes Profil, eine persönliche Kennung und eine aktive Mitgliedschaft voraus. Die [Anleitung für das Redaktionsbackend](SETUP.md#redaktionsbackend) erklärt die Rollen und die getrennten Berechtigungen. Die [Testanleitung](TESTING.md#instanzprofile-v2) beschreibt Wiederholung und Diagnose.
 
 ### Erste Testsession
 

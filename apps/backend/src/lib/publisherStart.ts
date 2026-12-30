@@ -16,6 +16,7 @@ import type { Context } from '../trpc';
 import { checkSharedSecretLoginAttempt } from './adminLoginProtection';
 import { matchesPassword } from './publisherAuth';
 import { publisherContent } from './publisherProfile';
+import { checkPublisherRules } from './publisherQuiz';
 import { resolveLaunchTarget } from './publisherPublication';
 import { capabilityHashesEqual, hashCapabilityIndex } from './capabilityCrypto';
 import { chargeFreeQuizStorage, writeQuizSnapshot } from './freeQuiz';
@@ -81,6 +82,7 @@ async function publication(tx: Tx, target: Target) {
   if (!record) changed();
   const parsed = PublisherPublicationDocumentSchema.safeParse(record.document);
   if (!parsed.success) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT' });
+  checkPublisherRules(target.profile, parsed.data);
   const quiz = parsed.data.quiz;
   const questions = quiz.questions.filter((q) => q.enabled).sort((a, b) => a.order - b.order);
   const adjustments = {

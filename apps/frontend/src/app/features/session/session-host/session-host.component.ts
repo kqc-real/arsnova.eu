@@ -1,4 +1,5 @@
-import { consumeClosingReport } from '../closing-report';
+import { PublisherAppearance } from '../../../core/publisher-appearance';
+import { brandedCsv, consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { describeQuizTeams, sameQuizTeams, type QuizTeamProfile } from '../quiz-teams';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
@@ -751,6 +752,7 @@ function musicTracksForPhase(
   ],
 })
 export class SessionHostComponent implements OnInit, OnDestroy {
+  readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   readonly localizedPath = localizePath;
@@ -2187,6 +2189,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (!session || session.hostEnded === true || this.sessionUnavailable()) return [];
     return (['quiz', 'qa', 'quickFeedback'] as const).filter(
       (channel) =>
+        this.appearance.channelAllowed(channel) &&
         !this.isChannelEnabled(channel) &&
         (this.effectiveStatus() !== 'FINISHED' ||
           this.qaHostWritesAllowed() ||
@@ -2247,7 +2250,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       this.session()?.channels?.qa?.moderationMode === false,
   );
   readonly canStartAnotherQuiz = computed(
-    () => this.effectiveStatus() === 'FINISHED' && this.qaHostWritesAllowed(),
+    () =>
+      this.appearance.channelAllowed('quiz') &&
+      this.effectiveStatus() === 'FINISHED' &&
+      this.qaHostWritesAllowed(),
   );
   /** Offenes Q&A überlebt Host-Leave und »Session beenden« in Quiz/Blitzlicht. */
   readonly keepQaOpenOnHostLeave = computed(() => {
@@ -2465,7 +2471,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     return !this.hasCurrentQuizQuestionForHost();
   });
   readonly canReplaceQuizBeforeStart = computed(() => {
-    if (!this.channels().quiz) return false;
+    if (!this.appearance.channelAllowed('quiz') || !this.channels().quiz) return false;
     if (this.effectiveStatus() !== 'LOBBY') return false;
     return this.displayedCurrentQuestionForHost() === null;
   });
@@ -6637,6 +6643,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   /** A one-shot local launch intent; server-confirmed channels remain authoritative. */
   private async completeQaQuickFeedbackStart(): Promise<void> {
     if (
+      !this.appearance.channelAllowed('quickFeedback') ||
       !this.hostScenario.hasQuickFeedbackAfterQa(this.code) ||
       this.destroyRef.destroyed ||
       this.qaQuickFeedbackPending() ||
@@ -6795,6 +6802,8 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (this.requestedInitialTab !== 'quiz') {
       return;
     }
+    if (this.appearance.loading()) await this.appearance.ready();
+    if (this.destroyRef.destroyed || !this.appearance.channelAllowed('quiz')) return;
     if (!this.channels().quiz) {
       await this.addChannel('quiz');
       return;
@@ -9395,7 +9404,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const response = await withSessionEndDeadline((signal) =>
         trpc.session.end.mutate({ ...runRequest(this.session()), code }, { signal }),
       );
-      return consumeClosingReport(this.document, this.localeId, response);
+      return consumeClosingReport(this.document, this.localeId, response, this.appearance.texts());
     } catch (error) {
       if (!this.isSessionAlreadyFinishedError(error)) {
         throw error;
@@ -11959,7 +11968,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   qaAuthorKindergartenAriaLabel(question: QaQuestionDTO): string {
     const nickname = this.qaQuestionAuthorNickname(question);
-    return nickname ? $localize`Frage von ${nickname}` : $localize`Frage aus dem Publikum`;
+    return nickname
+      ? $localize`Frage von ${nickname}`
+      : (this.appearance.texts()?.learner?.live?.questionLabel ??
+          $localize`Frage aus dem Publikum`);
   }
 
   qaQuestionAuthorNickname(question: QaQuestionDTO): string | null {
@@ -12985,7 +12997,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   }
 
   private async reopenQuickFeedbackAfterQuiz(): Promise<void> {
-    if (!this.code || this.channelActivationPending()) {
+    if (
+      !this.appearance.channelAllowed('quickFeedback') ||
+      !this.code ||
+      this.channelActivationPending()
+    ) {
       return;
     }
     this.channelActivationPending.set('quickFeedback');
@@ -13016,6 +13032,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
 
   private async startQuizSelectionFlow(): Promise<void> {
     if (
+      !this.appearance.channelAllowed('quiz') ||
       this.channelActivationPending() ||
       !this.code ||
       this.quizPickerDialogRef ||
@@ -13315,7 +13332,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
   private async enableChannel(
     channel: Extract<SessionChannelTab, 'qa' | 'quickFeedback'>,
   ): Promise<void> {
-    if (this.channelActivationPending() || !this.code) {
+    if (!this.appearance.channelAllowed(channel) || this.channelActivationPending() || !this.code) {
       return;
     }
     if (channel === 'qa' && this.qaChannelNeedsConfiguration()) {
@@ -13385,6 +13402,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (this.postProcessingEnded()) {
       return;
     }
+    if (!this.appearance.channelAllowed('qa') && !this.isChannelOpen('qa')) return;
     if (getStagedHostRecoveryCard(this.code) && !this.qaChannelNeedsConfiguration()) {
       await this.showStagedRecoveryCard(
         this.requestedQaCreateSetup && !this.qaCreateSetupCompleted
@@ -13929,7 +13947,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (active !== 'qa' && active !== 'quickFeedback') {
       return null;
     }
-    if (!this.isChannelEnabled(active)) {
+    if (
+      !this.isChannelEnabled(active) ||
+      (!this.isChannelOpen(active) && !this.appearance.channelAllowed(active))
+    ) {
       return null;
     }
     if (active === 'qa') {
@@ -13995,7 +14016,11 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     if (active !== 'qa' && active !== 'quickFeedback') {
       return;
     }
-    if (this.channelVisibilityPending() || !this.isChannelEnabled(active) || !this.code) {
+    if (
+      this.channelVisibilityPending() ||
+      !this.activeChannelVisibilityActionLabel() ||
+      !this.code
+    ) {
       return;
     }
 
@@ -14259,6 +14284,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           code: this.code.toUpperCase(),
           ...(this.shouldSkipCurrentResultQuestionOnNext() && { skipCurrentResultQuestion: true }),
         }),
+        this.appearance.texts(),
       );
       if (!acceptsRun(this.session(), result)) return;
       if (this.freetextWordCloudMaximized()) {
@@ -14372,6 +14398,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
           code: this.code.toUpperCase(),
           questionId,
         }),
+        this.appearance.texts(),
       );
       if (!acceptsRun(this.session(), result)) return;
       this.statusUpdate.set(result);
@@ -17850,7 +17877,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
         }
       }
 
-      this.downloadCsvExport(rows, buildSessionResultsCsvFilename(data.quizName, data.sessionCode));
+      this.downloadCsvExport(
+        brandedCsv(rows, this.appearance.texts()),
+        buildSessionResultsCsvFilename(data.quizName, data.sessionCode),
+      );
       this.exportStatus.set($localize`:@@sessionHost.exportCsvDone:Ergebnis-CSV exportiert.`);
       this.dismissHostSteeringCallout();
     } catch (error) {

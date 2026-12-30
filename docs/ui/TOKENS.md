@@ -246,3 +246,9 @@ Der lokale Ergebnisrückblick im Host übernimmt den Presenter-Projektionsvertra
 und stellt dafür eine begrenzte, viewportabhängige Messfläche bereit. So startet
 die Seiteneinteilung nie mit Höhe 0; lange Inhalte bleiben über die vorhandene
 Seitennavigation erreichbar.
+
+## Schulbuchprofil
+
+Die Klasse `html.schoolbook` folgt dem öffentlichen Profilfeld `appearance`. Sie kapselt Material-Farbrollen für beide Farbschemata. `--school-paper` und `--school-ink` bilden das Flächen- und Textpaar, `--school-mark` dient der dekorativen Markierung und `--school-heading` den Überschriften. Komponenten verwenden weiterhin die Material-Rollen. Das Profil ändert weder die persönliche Preset-Wahl noch die Bewegungspräferenz.
+
+Die [Laufzeitrollen](../implementation/phase-0c/0c.1-startschutz.md#gestaltung-ohne-neuen-frontend-build) unter `branding.design.colors` überschreiben die Material-Rollen für beide Presets auf der Dokumentwurzel. Sie gelten auch in Dialogen und Menüs. Die App folgt der gespeicherten Hell-/Dunkelwahl und bei »System« dem Medienabgleich. Ohne gespeicherte Preset-Wahl gilt »Spielerisch«. Beide Profile verwenden den gemeinsamen 145-Grad-Verlauf in `--app-bg-root` und den Verlauf der Fußleiste mit ihren jeweiligen Material-Farben. Profilwerte dürfen den Hintergrund des Presets nicht durch eine Vollfarbe ersetzen. Beim Entfernen der Gestaltung gibt der Dienst seine Schrift-, Farb- und Bildvorgaben wieder frei.

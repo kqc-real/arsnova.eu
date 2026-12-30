@@ -133,7 +133,17 @@ export class ThemePresetService {
     this.applyThemeColor(selected);
   }
 
+  private publisherLight?: string;
+  private publisherDark?: string;
+  setPublisherThemeColors(light?: string, dark?: string) {
+    this.publisherLight = light;
+    this.publisherDark = dark;
+    this.applyThemeColor(this.theme());
+  }
+
   private applyThemeColor(selected: ThemeValue): void {
+    const light = this.publisherLight ?? THEME_COLOR_LIGHT;
+    const dark = this.publisherDark ?? THEME_COLOR_DARK;
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -144,11 +154,11 @@ export class ThemePresetService {
     if (selected === 'system') {
       for (const meta of metas) {
         const media = meta.getAttribute('media') ?? '';
-        meta.setAttribute('content', media.includes('dark') ? THEME_COLOR_DARK : THEME_COLOR_LIGHT);
+        meta.setAttribute('content', media.includes('dark') ? dark : light);
       }
       return;
     }
-    const color = selected === 'light' ? THEME_COLOR_LIGHT : THEME_COLOR_DARK;
+    const color = selected === 'light' ? light : dark;
     for (const meta of metas) {
       meta.setAttribute('content', color);
     }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { publisherProtectionRule, publisherLaunchMode } from '@arsnova/shared-types';
 
 export const all = { selection: true, order: true, timer: true, presentation: true };
 export const classroom = (app, host, participant, gate) =>
@@ -47,8 +48,9 @@ export async function publishClassroom(instance, settings = {}) {
       expectedPublishedVersionId: row.publishedVersionId,
     });
   };
-  const secret = instance.profile.startProtection === 'PASSWORD' ? randomUUID() : undefined;
-  await configure(secret ? { mode: 'PASSWORD', secret } : { mode: 'NONE' });
+  const mode = publisherLaunchMode(publisherProtectionRule(instance.profile).default);
+  const secret = mode === 'NONE' ? undefined : randomUUID();
+  await configure(secret ? { mode, secret } : { mode });
   await enable();
   const { address } = await state();
   const slug = new URL(address).pathname.split('/').at(-1);

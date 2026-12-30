@@ -22,6 +22,13 @@ it('lädt den Abschlussbericht einmal herunter und entfernt ihn aus dem Status',
   });
   const csv = closingRows(closingReport, 'de').join('\n');
   expect(csv).toContain('schule.test');
+  const branded = closingRows(closingReport, 'de', {
+    reportHeader: '=Titel',
+    reportFooter: 'Test "Ende"',
+  });
+  expect(branded[0]).toContain("'=Titel");
+  expect(branded.at(-1)).toContain('""Ende""');
+
   expect(csv).toContain("'=Test");
   const link = document.createElement('a');
   const click = vi.spyOn(link, 'click').mockImplementation(() => undefined);

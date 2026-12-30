@@ -1,3 +1,4 @@
+import { publisherAssetDirs, publisherManifest } from './publisherAssets';
 import express from 'express';
 import { join } from 'node:path';
 
@@ -33,5 +34,40 @@ export function createFrontendStaticFilesRouter(
   router.get([staticDirectory, staticExtension], (_req, res) => {
     res.set('Cache-Control', 'no-store').status(404).end();
   });
+  return router;
+}
+
+export function createPublisherAssetsRouter(): express.Router {
+  const router = express.Router();
+  // A web app manifest is a browser asset. Leave Angular's hashed manifest intact.
+  router.get(/^\/publisher-assets\/(de|en|fr|es|it)\.webmanifest$/, async (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { publisherPresentation } = await import('./publisherProfile');
+      const manifest = publisherManifest(await publisherPresentation(), req.params[0]!);
+      if (!manifest) {
+        res.status(404).end();
+        return;
+      }
+      res.type('application/manifest+json').send(JSON.stringify(manifest));
+    } catch (error) {
+      next(error);
+    }
+  });
+  const assets = express.Router();
+  assets.use((req, res, next) => {
+    if (!/^\/[a-z0-9-]{1,64}\.(?:png|webp|woff2)$/.test(req.path)) {
+      res.status(404).end();
+      return;
+    }
+    res.set('Cache-Control', 'no-cache');
+    next();
+  });
+  for (const dir of publisherAssetDirs)
+    assets.use(express.static(dir, { index: false, redirect: false, cacheControl: false }));
+  assets.use((_req, res) => {
+    res.status(404).end();
+  });
+  router.use('/publisher-assets', assets);
   return router;
 }

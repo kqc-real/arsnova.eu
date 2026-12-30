@@ -2,6 +2,7 @@ import type { Prisma, PublisherQuiz } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
   PublisherPublicationDocumentSchema,
+  publisherLaunchMode,
   type PublisherArchiveQuiz,
   type PublisherDeleteQuiz,
   type PublisherGetQuiz,
@@ -15,7 +16,14 @@ import {
 import { requirePublisherAction } from './publisherAccess';
 import { hashPublisherPassword, type PublisherContext } from './publisherAuth';
 import { runReplica } from './quizRuns';
-import { activePublisherProfile, publisherContent, publisherWrite } from './publisherProfile';
+import { checkPublisherRules } from './publisherQuiz';
+import {
+  activePublisherProfile,
+  publisherContent,
+  publisherWrite,
+  protectionStatus,
+  effectiveMode,
+} from './publisherProfile';
 
 function conflict(): never {
   throw new TRPCError({ code: 'CONFLICT', message: 'Publisher state changed' });
@@ -39,9 +47,8 @@ function receipt(
 ): PublisherPublication {
   return { ...row, publishedAt: row.publishedAt.toISOString() };
 }
-const requiredMode = (profile: PublisherProfile) =>
-  profile.startProtection === 'OPEN' ? ('NONE' as const) : profile.startProtection;
 const policyFields = {
+  launchOverride: true,
   launchAccessMode: true,
   launchSecretHash: true,
   policyRevision: true,
@@ -52,7 +59,8 @@ const policyFields = {
 type Policy = Pick<PublisherQuiz, keyof typeof policyFields>;
 function ready(row: Policy, profile: PublisherProfile) {
   return (
-    row.launchAccessMode === requiredMode(profile) &&
+    !protectionStatus(profile, row.launchOverride).blocked &&
+    row.launchAccessMode === effectiveMode(profile, row.launchOverride) &&
     (row.launchAccessMode === 'NONE' ? row.launchSecretHash === null : !!row.launchSecretHash)
   );
 }
@@ -90,7 +98,10 @@ export function listPublications(ctx: PublisherContext, input: PublisherGetQuiz)
       linkEnabled: row.linkEnabled,
       policyRevision: row.policyRevision,
       profileVersion: ctx.profile.version,
-      requiredMode: requiredMode(ctx.profile),
+      requiredMode: effectiveMode(ctx.profile, row.launchOverride),
+      ...((ctx.profile.schemaVersion === 2 || row.launchOverride) && {
+        startProtection: protectionStatus(ctx.profile, row.launchOverride),
+      }),
       protectionReady: ready(row, ctx.profile),
       adjustments: {
         selection: row.allowSelection,
@@ -161,6 +172,7 @@ export function publishQuiz(
     const parsed = PublisherPublicationDocumentSchema.safeParse(source.document);
     if (!parsed.success) throw new TRPCError({ code: 'PRECONDITION_FAILED' });
     const document = parsed.data;
+    checkPublisherRules(ctx.profile, document);
     const published = await tx.publisherPublication.create({
       data: {
         quizId: quiz.id,
@@ -183,7 +195,7 @@ export function publishQuiz(
       data: {
         updatedAt: quiz.updatedAt,
         publishedVersionId: published.id,
-        ...(!quiz.publishedVersionId && { launchAccessMode: requiredMode(ctx.profile) }),
+        ...(!quiz.publishedVersionId && { launchAccessMode: effectiveMode(ctx.profile) }),
       },
     });
     if (!quiz.publishedVersionId) {
@@ -252,9 +264,20 @@ export async function updateLaunchPolicy(ctx: PublisherContext, input: Publisher
   return publisherWrite(async (tx) => {
     const quiz = await changeTarget(tx, ctx, input, 'CHANGE_PROTECTION');
     if (!quiz.publishedVersionId || quiz.archivedAt) conflict();
-    if (protection && protection.mode !== 'REVOKE' && protection.mode !== requiredMode(ctx.profile))
+    const { choice } = input;
+    const previous = quiz.launchOverride ?? null;
+    const override =
+      choice === undefined ? previous : choice === null ? null : publisherLaunchMode(choice);
+    const { rule, blocked } = protectionStatus(ctx.profile, override);
+    // Ein festes Profil lässt nur die Rückkehr zur Vorgabe zu.
+    if (blocked || (choice !== undefined && choice !== null && rule.allowed.length === 1))
       conflict();
+    const mode = effectiveMode(ctx.profile, override);
+    const modeChanged = mode !== effectiveMode(ctx.profile, previous);
+    if (protection && protection.mode !== 'REVOKE' && protection.mode !== mode) conflict();
     const revoke = protection?.mode === 'REVOKE';
+    if (revoke && choice !== undefined) conflict();
+    if (modeChanged && mode !== 'NONE' && !hash) conflict();
     // Bei offenem Start gibt es kein Geheimnis zu widerrufen. Den Link
     // selbst zu sperren erfordert MANAGE_LINK.
     if (revoke && (!quiz.launchSecretHash || quiz.launchAccessMode === 'NONE')) conflict();
@@ -263,12 +286,13 @@ export async function updateLaunchPolicy(ctx: PublisherContext, input: Publisher
       allowOrder: adjustments.order,
       allowTimer: adjustments.timer,
       allowPresentation: adjustments.presentation,
-      ...(protection && {
-        launchAccessMode: revoke ? null : requiredMode(ctx.profile),
+      ...(choice !== undefined && { launchOverride: override }),
+      ...((protection || modeChanged) && {
+        launchAccessMode: revoke ? null : mode,
         launchSecretHash: hash ?? null,
       }),
-      // Ein Wechsel der Profilvorgabe darf keine schlummernde Freigabe erben.
-      ...((revoke || !ready(quiz, ctx.profile)) && { linkEnabled: false }),
+      // Auch CHANGE_PROTECTION allein darf niemals einen Link aktivieren.
+      ...((revoke || modeChanged || !ready(quiz, ctx.profile)) && { linkEnabled: false }),
     });
   });
 }
@@ -320,7 +344,7 @@ export async function resolveLaunchTarget(tx: Prisma.TransactionClient, slug: st
       publishedVersionId: row.publishedVersionId,
       policyRevision: row.policyRevision,
       profileVersion: profile.version,
-      mode: requiredMode(profile),
+      mode: effectiveMode(profile, row.launchOverride),
     },
   };
 }

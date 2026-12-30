@@ -515,6 +515,12 @@
   overflow: visible;
 }
 
+.app-footer__links:has(> .app-footer__primary:nth-child(2)):not(
+    :has(> .app-footer__primary:nth-child(3))
+  ) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .app-footer__links > .app-footer__primary {
   grid-column: span 1;
   justify-self: stretch;
@@ -1034,5 +1040,23 @@
     min-height: 2.75rem;
     height: auto;
     padding-block: 0.4rem;
+  }
+}
+
+:host-context(html.schoolbook) {
+  .app-test-server {
+    padding-block: 0.625rem;
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      column-gap: 0.65rem;
+    }
+    p {
+      margin: 0;
+    }
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
   }
 }

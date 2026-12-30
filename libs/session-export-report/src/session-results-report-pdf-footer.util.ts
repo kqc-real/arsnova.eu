@@ -18,7 +18,15 @@ const PDF_PAGE_MARGINS_PDF_UA = {
   left: '14mm',
 } as const;
 
+export interface ReportBrand {
+  name: string;
+  logo?: string;
+  header?: string;
+  footer?: string;
+  accent?: string;
+}
 export interface SessionResultsPdfHeaderContext {
+  brand?: ReportBrand;
   quizName: string;
   sessionCode: string;
 }
@@ -61,17 +69,20 @@ export function buildSessionResultsPdfHeaderTemplate(
   const title = escapeHtml(displayQuizNameForPdfHeader(header.quizName));
   const code = escapeHtml(header.sessionCode);
   return `<div style="width:100%;font-size:8px;color:#5c6570;font-family:Segoe UI,system-ui,sans-serif;padding:3mm 14mm 3mm;border-bottom:1px solid #d8dee6;display:flex;justify-content:space-between;box-sizing:border-box;">
-    <span>${title}</span>
+    <span>${header.brand?.header ? escapeHtml(header.brand.header) + ' · ' : ''}${title}</span>
     <span>${code}</span>
   </div>`;
 }
 
 /** Playwright/Chromium `footerTemplate` für `page.pdf({ displayHeaderFooter: true })`. */
-export function buildSessionResultsPdfFooterTemplate(labels: SessionResultsReportLabels): string {
+export function buildSessionResultsPdfFooterTemplate(
+  labels: SessionResultsReportLabels,
+  brand?: ReportBrand,
+): string {
   const text = labels.pageNumberFooter
     .replace('{0}', '<span class="pageNumber"></span>')
     .replace('{1}', '<span class="totalPages"></span>');
-  return `<div style="width:100%;font-size:9px;color:#5c6570;font-family:Segoe UI,system-ui,sans-serif;text-align:center;padding:0 14mm;">${text}</div>`;
+  return `<div style="width:100%;font-size:9px;color:#5c6570;font-family:Segoe UI,system-ui,sans-serif;text-align:center;padding:0 14mm;">${brand?.footer ? escapeHtml(brand.footer) + ' · ' : ''}${text}</div>`;
 }
 
 /** Zusätzliches `@page`-CSS für Browser-Druck mit lokalisiertem Seitenfuß. */
@@ -115,7 +126,7 @@ export function buildSessionResultsPlaywrightPdfOptions(
     printBackground: true,
     displayHeaderFooter: true,
     headerTemplate: buildSessionResultsPdfHeaderTemplate(header),
-    footerTemplate: buildSessionResultsPdfFooterTemplate(labels),
+    footerTemplate: buildSessionResultsPdfFooterTemplate(labels, header.brand),
     margin: { ...PDF_PAGE_MARGINS_VISUAL },
     /** Chromium-getaggtes PDF (Strukturbaum); kein vollständiges PDF/UA. */
     tagged: true,

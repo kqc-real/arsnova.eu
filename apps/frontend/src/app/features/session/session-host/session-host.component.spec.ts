@@ -4325,6 +4325,35 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     vi.unstubAllGlobals();
   });
 
+  it('begrenzt das Erweitern im Schulbuchprofil und erhält den laufenden Kanal', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      channels: {
+        quiz: { enabled: false },
+        qa: { enabled: true, open: true, title: 'Fragen', moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    });
+    const fixture = setup();
+    const host = fixture.componentInstance;
+    const school = {
+      version: 7,
+      locales: ['de' as const],
+      creation: 'EDITORIAL' as const,
+      editorialAccess: true,
+      branding: { name: 'Schule', logoKey: 'schule', primaryColor: '#006a65' },
+    };
+    host.appearance.apply({ ...school, liveChannels: { qa: false, quickFeedback: false } });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host.visibleChannels()).toEqual(['qa']);
+    expect(host.addableChannels()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('[data-testid="add-channel-trigger"]')).toBeNull();
+    host.appearance.apply({ ...school, liveChannels: { qa: false, quickFeedback: true } });
+    expect(host.addableChannels()).toEqual(['quickFeedback']);
+  });
+
   it('zeigt bei einem aktivierten Kanal keine Tabs und inaktive Formate nur im Menü »Session erweitern«', async () => {
     getInfoQueryMock.mockResolvedValue({
       ...defaultSession,

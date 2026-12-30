@@ -789,10 +789,6 @@ async function loadSessionQuickFeedbackGate(code: string): Promise<SessionQuickF
   };
 }
 
-async function assertSessionQuickFeedbackEnabled(code: string): Promise<SessionQuickFeedbackGate> {
-  return assertSessionQuickFeedbackEnabledGate(await loadSessionQuickFeedbackGate(code));
-}
-
 function assertStoredQuickFeedbackSession(
   result: StoredQuickFeedbackResult,
   session: Pick<SessionQuickFeedbackGate, 'id'> | null,
@@ -806,33 +802,15 @@ function assertStoredQuickFeedbackSession(
   return session.id;
 }
 
-/** Teilnehmer-Abstimmung nur solange die Live-Session nicht beendet ist. */
-async function assertSessionAllowsQuickFeedbackVote(
-  code: string,
-): Promise<SessionQuickFeedbackGate> {
-  const session = await loadSessionQuickFeedbackGate(code);
-
-  if (!session.quickFeedbackEnabled) {
-    throw new TRPCError({
-      code: 'FORBIDDEN',
-      message: 'Blitz-Feedback ist für diese Session nicht aktiviert.',
-    });
-  }
-
+// Auch ein Host darf über den direkten Rundenstart keinen geschlossenen Kanal umgehen.
+async function requireOpenQuickFeedbackChannel(code: string): Promise<SessionQuickFeedbackGate> {
+  const session = assertSessionQuickFeedbackEnabledGate(await loadSessionQuickFeedbackGate(code));
   if (!session.quickFeedbackOpen) {
     throw new TRPCError({
       code: 'FORBIDDEN',
       message: 'Der Blitzlicht-Kanal ist aktuell geschlossen.',
     });
   }
-
-  if (isSessionEffectivelyFinished(session, new Date())) {
-    throw new TRPCError({
-      code: 'FORBIDDEN',
-      message: 'Die Session ist beendet. Blitzlicht ist nicht mehr möglich.',
-    });
-  }
-
   return session;
 }
 
@@ -1091,7 +1069,7 @@ export const quickFeedbackRouter = router({
           cause: { retryAfterSeconds: limit.retryAfterSeconds },
         });
       }
-      const sessionId = (await assertSessionQuickFeedbackEnabled(code)).id;
+      const sessionId = (await requireOpenQuickFeedbackChannel(code)).id;
       const key = feedbackKey(code);
       const initial: StoredQuickFeedbackResult = {
         runId: crypto.randomUUID(),
@@ -1322,7 +1300,7 @@ export const quickFeedbackRouter = router({
         message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
       });
     }
-    const gate = await assertSessionAllowsQuickFeedbackVote(code);
+    const gate = await requireOpenQuickFeedbackChannel(code);
     const sessionId = assertStoredQuickFeedbackSession(result, gate);
     await assertParticipantCapability({
       ctx,
@@ -1364,7 +1342,7 @@ export const quickFeedbackRouter = router({
           message: 'Feedback-Runde nicht gefunden oder abgelaufen.',
         });
       }
-      const gate = await assertSessionAllowsQuickFeedbackVote(input.sessionCode.toUpperCase());
+      const gate = await requireOpenQuickFeedbackChannel(input.sessionCode.toUpperCase());
       assertStoredQuickFeedbackSession(result, gate);
       await assertParticipantCapability({
         ctx,

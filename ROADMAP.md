@@ -62,7 +62,9 @@ Vor der Vergabe abgenommene Leistungen dokumentieren und offene Arbeiten mit Zus
 
 ### 0c · Auslieferung an Westermann
 
-**Planungsvorschlag.** 0b liefert den gemeinsamen Verlagskern. Für die Westermann-Instanz die [fünf offenen Entscheidungen](Backlog.md#westermann-0c) einzeln mit dem Verlag abstimmen. Nur passende Nachweise aus 0a und 0b übernehmen und den zusätzlichen Aufwand getrennt kalkulieren.
+**Stand im Repository.** [0c.0 und 0c.1](docs/implementation/phase-0c/0c.1-startschutz.md) enthalten beide V2-Profile und den Startschutz je Quiz für die isolierte Erprobung. Die fachliche Bestätigung der Testannahmen und die Betriebsfreigabe stehen aus.
+
+**Planungsstand vom 29. Dezember 2026.** [#918](https://github.com/kqc-real/arsnova.eu/pull/918) hat die Planung als `7f081d06` in `main` aufgenommen. Die sieben Pakete sind ein Vorschlag. Für die Westermann-Instanz die [fünf offenen Entscheidungen](Backlog.md#westermann-0c) einzeln mit dem Verlag abstimmen. Nur passende Nachweise aus 0a und 0b übernehmen und den zusätzlichen Aufwand getrennt kalkulieren.
 
 | Paket                        | Ziel                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

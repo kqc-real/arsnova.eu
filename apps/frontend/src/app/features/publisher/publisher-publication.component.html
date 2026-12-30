@@ -22,7 +22,7 @@
     }
   </div>
   @if (error()) {
-    <p role="alert" #alert tabindex="-1">{{ error() }}</p>
+    <p id="protection-error" role="alert" #alert tabindex="-1">{{ error() }}</p>
   }
   @if (retry()) {
     <button type="button" matButton="filled" (click)="repeat()" i18n="@@book.retry">
@@ -60,6 +60,9 @@
         <section class="entry">
           <div class="library">
             <h2 i18n="@@book.link">Buchlink</h2>
+            @if (row.startProtection; as status) {
+              <p class="protection-summary">{{ protectionSummary(status) }}</p>
+            }
             @if (!busy()) {
               <p class="link-state">
                 @if (releasedAddress()) {
@@ -109,7 +112,7 @@
                   matButton="tonal"
                   type="button"
                   class="toggle"
-                  [disabled]="!row.linkEnabled && !row.protectionReady"
+                  [disabled]="!row.linkEnabled && (!row.protectionReady || changedChoice())"
                   (click)="toggle(row)"
                 >
                   @if (row.linkEnabled) {
@@ -140,13 +143,45 @@
                 )
               "
             >
-              <h2 i18n="@@book.rules">Startschutz und Anpassungen</h2>
-              @if (row.requiredMode === 'NONE') {
+              <h2 id="protection-heading" i18n="@@book.rules">Startschutz und Anpassungen</h2>
+              @if (row.startProtection; as status) {
+                @if (status.rule.allowed.length > 1) {
+                  <mat-radio-group
+                    class="library"
+                    aria-labelledby="protection-heading"
+                    [value]="choice() ?? 'INHERIT'"
+                    (change)="selectMode($event.value === 'INHERIT' ? null : $event.value, secret)"
+                  >
+                    <mat-radio-button value="INHERIT">
+                      <span i18n="@@protection.inherit">Instanzstandard übernehmen</span>
+                      ({{ protectionLabel(status.rule.default) }})
+                    </mat-radio-button>
+                    @for (option of status.rule.allowed; track option) {
+                      <mat-radio-button [value]="option">{{
+                        protectionLabel(option)
+                      }}</mat-radio-button>
+                    }
+                  </mat-radio-group>
+                }
+                <div role="status">
+                  @if (changedMode()) {
+                    <p i18n="@@protection.change">
+                      Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut
+                      frei.
+                    </p>
+                  } @else if (changedChoice()) {
+                    <p i18n="@@protection.same">
+                      Die Schutzart bleibt gleich. Speichere die neue Auswahl.
+                    </p>
+                  }
+                </div>
+              }
+              @if (selectedMode() === 'NONE') {
                 <p i18n="@@book.open">Dieses Profil erlaubt den offenen Start.</p>
               }
-              <mat-form-field [hidden]="row.requiredMode === 'NONE'" appearance="outline">
+              <mat-form-field [hidden]="selectedMode() === 'NONE'" appearance="outline">
                 <mat-label>
-                  @if (row.requiredMode === 'TOKEN') {
+                  @if (selectedMode() === 'TOKEN') {
                     <span i18n="@@book.token">Neues Quiztoken</span>
                   } @else {
                     <span i18n="@@book.password">Neues Quizpasswort</span>
@@ -158,19 +193,23 @@
                   #secret
                   autocomplete="new-password"
                   maxlength="256"
-                  aria-describedby="secret-help"
+                  [attr.aria-invalid]="secretInvalid() || null"
+                  [attr.aria-describedby]="
+                    secretInvalid() ? 'secret-help protection-error' : 'secret-help'
+                  "
+                  (input)="secretInvalid.set(false)"
                 />
               </mat-form-field>
               <div id="secret-help">
-                @if (row.requiredMode === 'TOKEN') {
+                @if (selectedMode() === 'TOKEN') {
                   <p i18n="@@book.tokenHelp">
                     32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.
                   </p>
                 }
-                @if (row.requiredMode === 'PASSWORD') {
+                @if (selectedMode() === 'PASSWORD') {
                   <p i18n="@@book.passwordHelp">Mindestens 12 Zeichen.</p>
                 }
-                @if (row.protectionReady && row.requiredMode !== 'NONE') {
+                @if (row.protectionReady && !changedMode() && selectedMode() !== 'NONE') {
                   <p i18n="@@book.keep">Leer lassen, um den bisherigen Schutz zu behalten.</p>
                 }
               </div>
@@ -197,7 +236,7 @@
               </fieldset>
               <div class="actions">
                 <button type="submit" matButton="tonal" i18n="@@book.save">Regeln speichern</button>
-                @if (row.protectionReady && row.requiredMode !== 'NONE') {
+                @if (row.protectionReady && !changedChoice() && row.requiredMode !== 'NONE') {
                   <button
                     type="button"
                     matButton="outlined"

@@ -25,6 +25,7 @@ const { footerBundleQueryMock, healthStatsQueryMock, swVersionUpdatesSubscribeMo
 
 vi.mock('./core/trpc.client', () => ({
   trpc: {
+    publisher: { presentation: { query: vi.fn().mockResolvedValue(null) } },
     health: {
       footerBundle: {
         query: footerBundleQueryMock,

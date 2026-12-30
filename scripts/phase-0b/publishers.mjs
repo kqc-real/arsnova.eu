@@ -311,8 +311,9 @@ async function startPublisher(
   runs = false,
   results = false,
   observe = false,
+  initialProfile,
 ) {
-  const profile = profileFor(key);
+  const profile = initialProfile ? PublisherProfileSchema.parse(initialProfile) : profileFor(key);
   if (firstRelease) {
     assert.equal(new Set([imageId, originalImage, process.env.PUBLISHER_PREVIOUS_ID]).size, 3);
     profile.integrations = {};
@@ -824,7 +825,7 @@ async function startPublisher(
 
 export async function withPublishers(
   test,
-  { runs = false, results = false, observe = false } = {},
+  { runs = false, results = false, observe = false, profiles } = {},
 ) {
   assert.ok(!observe || (runs && results));
   const imageId = docker(['image', 'inspect', '--format', '{{.Id}}', image]);
@@ -841,8 +842,8 @@ export async function withPublishers(
     imageId,
   );
   try {
-    const a = await startPublisher('a', imageId, undefined, runs, results, observe);
-    const b = await startPublisher('b', imageId, undefined, runs, results, observe);
+    const a = await startPublisher('a', imageId, undefined, runs, results, observe, profiles?.a);
+    const b = await startPublisher('b', imageId, undefined, runs, results, observe, profiles?.b);
     // Die Testfreigabe verlangt zwei sichtbare Datenbankverbindungen.
     // Auch beim Test des anderen Verlags beide Pools aktiv halten.
     const pulse = () =>

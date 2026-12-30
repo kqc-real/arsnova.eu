@@ -2,6 +2,66 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="fr" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="protection.open" datatype="html">
+        <source>Offener Start</source>
+        <target>Accès libre</target>
+      </trans-unit>
+      <trans-unit id="protection.explicit" datatype="html">
+        <source>Für dieses Quiz gewählt</source>
+        <target>Choix propre à ce quiz</target>
+      </trans-unit>
+      <trans-unit id="protection.fixed" datatype="html">
+        <source>Von der Instanz festgelegt</source>
+        <target>Imposé par cette instance</target>
+      </trans-unit>
+      <trans-unit id="protection.inherited" datatype="html">
+        <source>Instanzstandard</source>
+        <target>Par défaut sur cette instance</target>
+      </trans-unit>
+      <trans-unit id="protection.forbidden" datatype="html">
+        <source>Die bisherige Wahl ist gesperrt. Wähle einen zulässigen Startschutz.</source>
+        <target>Le choix précédent est bloqué. Sélectionne une protection autorisée.</target>
+      </trans-unit>
+      <trans-unit id="protection.conflicts" datatype="html">
+        <source>Diese Felder widersprechen den Vorgaben der Instanz.</source>
+        <target>Ces champs ne respectent pas les règles de cette instance.</target>
+      </trans-unit>
+      <trans-unit id="protection.review" datatype="html">
+        <source>Prüfe die Instanzvorgaben im Editor und lade den Stand neu.</source>
+        <target>Vérifie les règles de cette instance dans l’éditeur et recharge les données.</target>
+      </trans-unit>
+      <trans-unit id="protection.inherit" datatype="html">
+        <source>Instanzstandard übernehmen</source>
+        <target>Utiliser le réglage par défaut de l’instance</target>
+      </trans-unit>
+      <trans-unit id="protection.change" datatype="html">
+        <source>Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut frei.</source>
+        <target>L’enregistrement bloque le lien du manuel. Réactive-le ensuite.</target>
+      </trans-unit>
+      <trans-unit id="protection.same" datatype="html">
+        <source>Die Schutzart bleibt gleich. Speichere die neue Auswahl.</source>
+        <target>La protection reste la même. Enregistre ton nouveau choix.</target>
+      </trans-unit>
+      <trans-unit id="school.terms" datatype="html">
+        <source>Nutzungsbedingungen</source>
+        <target>Conditions d’utilisation</target>
+      </trans-unit>
+      <trans-unit id="school.title" datatype="html">
+        <source>Quiz zum Schulbuch</source>
+        <target>Quiz du manuel</target>
+      </trans-unit>
+      <trans-unit id="school.join" datatype="html">
+        <source>Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.</source>
+        <target>Saisis le code donné par ton enseignant ou scanne le code QR en classe.</target>
+      </trans-unit>
+      <trans-unit id="school.teacher" datatype="html">
+        <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
+        <target>Ouvre le lien du quiz dans ton support de cours pour lancer une nouvelle classe.</target>
+      </trans-unit>
+      <trans-unit id="school.test" datatype="html">
+        <source>Verwende hier nur Testdaten.</source>
+        <target>Utilise uniquement des données de test ici.</target>
+      </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
         <target>Télécharger l’export complet</target>

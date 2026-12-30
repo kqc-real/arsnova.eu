@@ -1,3 +1,4 @@
+import { renderCoverBrandHtml } from './session-results-report-layout.util';
 import { describe, expect, it } from 'vitest';
 import { getSessionResultsReportLabelsDe } from './labels-de';
 import {
@@ -64,4 +65,25 @@ describe('session-results-report-pdf-footer', () => {
       'Praxis-Showcase · Didaktik-Demo',
     );
   });
+});
+
+it('hält Verlagskopf und -fuß im Textkontext und wahrt getaggte Berichte', () => {
+  const brand = {
+    name: 'Schule',
+    header: '<Buch>',
+    footer: 'Schule & Verlag',
+    logo: 'https://example.test/a.png',
+  };
+  const header = { quizName: 'Test', sessionCode: 'ABC123', brand };
+  const labels = getSessionResultsReportLabelsDe();
+  const options = buildSessionResultsPlaywrightPdfOptions(labels, header);
+  expect(options.headerTemplate).toContain('&lt;Buch&gt;');
+  expect(options.footerTemplate).toContain('Schule &amp; Verlag');
+  expect(buildSessionResultsPlaywrightPdfOptions(labels, header, 'pdfUa').displayHeaderFooter).toBe(
+    false,
+  );
+  const cover = renderCoverBrandHtml('arsnova.eu', brand);
+  expect(cover).not.toContain('example.test');
+  expect(cover).not.toContain('arsnova.eu');
+  expect(cover).toContain('&lt;Buch&gt;');
 });

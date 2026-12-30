@@ -1,3 +1,4 @@
+import type { ReportBrand } from './session-results-report-pdf-footer.util';
 import type { InstanceName, QaExportEntry, SessionExportDTO } from '@arsnova/shared-types';
 import type { SessionResultsReportLabels } from './labels-de';
 import { formatLocaleNumber } from './locale-number.util';
@@ -70,7 +71,14 @@ export function renderBackToOverviewHtml(labels: SessionResultsReportLabels): st
   return `<p class="report-back-to-overview"><a href="#report-overview" title="${escapeHtml(label)}">${escapeHtml(label)}</a></p>`;
 }
 
-export function renderCoverBrandHtml(instanceName: InstanceName): string {
+export function renderCoverBrandHtml(instanceName: InstanceName, brand?: ReportBrand): string {
+  if (brand) {
+    const image =
+      brand.logo && /^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+=*$/.test(brand.logo)
+        ? `<img src="${brand.logo}" width="46" height="46" alt="" />`
+        : '';
+    return `<div class="report-cover-brand">${image}<span class="report-cover-brand-text">${escapeHtml(brand.header ?? brand.name)}</span></div>`;
+  }
   return `<div class="report-cover-brand">
     <span class="report-cover-logo">${REPORT_COVER_LOGO_SVG}</span>
     <span class="report-cover-brand-text">${escapeHtml(instanceName)}</span>

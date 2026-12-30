@@ -1,3 +1,4 @@
+import { PublisherAppearance } from '../../core/publisher-appearance';
 import {
   FeedbackQuestionComponent,
   prepareFeedbackQuestion,
@@ -22,7 +23,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { CdkTrapFocus, FocusMonitor } from '@angular/cdk/a11y';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -209,6 +210,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   selector: 'app-home',
   host: { class: 'route-home' },
   imports: [
+    NgTemplateOutlet,
     FeedbackQuestionComponent,
     JoinKeyboardDirective,
     SessionPresetHintComponent,
@@ -233,6 +235,16 @@ function isFinishedWithoutJoinableQa(resolution: {
   styleUrls: ['../../shared/styles/dialog-title-header.scss', './home.component.scss'],
 })
 export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly appearance = inject(PublisherAppearance);
+  readonly classroomHint = computed(() => {
+    const live = this.appearance.texts()?.learner?.live;
+    if (!live) return null;
+    const qa = this.appearance.channelVisible('EVENT');
+    const quick = this.appearance.channelVisible('QUICK');
+    if (qa && quick) return live.bothHint;
+    if (qa) return live.qaHint;
+    return quick ? live.quickFeedbackHint : null;
+  });
   readonly showEuHosting = getInstanceName() === DEFAULT_INSTANCE_NAME;
   readonly localizedCommands = localizeCommands;
   readonly localizedPath = localizePath;
@@ -444,7 +456,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   selectHostPanel(scenario: HostScenario): void {
-    if (this.activeHostPanel() === scenario) {
+    if (!this.appearance.channelVisible(scenario) || this.activeHostPanel() === scenario) {
       return;
     }
     if (scenario !== 'CLASSROOM' && this.syncLinkVisible()) {
@@ -523,6 +535,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     )
       return;
 
+    this.clearHostPanel();
+    this.document.getElementById(tabId)?.focus();
+  }
+
+  clearHostPanel(): void {
     this.hostPanelFadeToken++;
     this.hostPanelScrollToken++;
     this.clearHostPanelFadeTimer();
@@ -534,7 +551,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.hostPanelPhase.set('idle');
     this.activeHostPanel.set(null);
     this.visibleHostPanel.set(null);
-    this.document.getElementById(tabId)?.focus();
   }
 
   private hostPanelFadeToken = 0;
@@ -956,7 +972,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {
       /* Query nur für den einmaligen Shortcut-Start; Navigation zum Host folgt trotzdem. */
     }
-    await this.openHeroHostTab(host);
+    if (this.appearance.loading()) await this.appearance.ready();
+    if (
+      !this.destroyRef.destroyed &&
+      this.appearance.channelVisible(host === 'qa' ? 'EVENT' : 'QUICK')
+    )
+      await this.openHeroHostTab(host);
   }
 
   private async handlePendingJoinFromQuery(code: string): Promise<void> {
@@ -1222,7 +1243,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       const run = this.hostSessionCtas().find((item) => item.code === code)?.quizRunId;
       const result = await trpc.session.end.mutate({ code, ...(run ? { quizRunId: run } : {}) });
-      consumeClosingReport(this.document, this.localeId, result);
+      consumeClosingReport(this.document, this.localeId, result, this.appearance.texts());
       return true;
     } catch (error: unknown) {
       this.snackBar.open(
@@ -1584,6 +1605,15 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     feedbackType?: QuickFeedbackType,
   ): Promise<void> {
     if (this.hostSessionStarting()) return;
+    if (this.appearance.loading()) await this.appearance.ready();
+    if (
+      this.destroyRef.destroyed ||
+      this.hostSessionStarting() ||
+      !this.appearance.channelVisible(
+        tab === 'qa' ? 'EVENT' : tab === 'quickFeedback' ? 'QUICK' : 'CLASSROOM',
+      )
+    )
+      return;
     const scenario = this.activeHostPanel() ?? this.hostScenario.scenarioForAction();
 
     this.joinError.set(null);
@@ -1696,7 +1726,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
             ...(tab === 'qa'
               ? {
                   qaEnabled: true,
-                  qaTitle: $localize`:@@qaConfig.defaultTitle:Fragen der Teilnehmenden`,
+                  qaTitle:
+                    this.appearance.texts()?.learner?.live?.qaHeading ??
+                    $localize`:@@qaConfig.defaultTitle:Fragen der Teilnehmenden`,
                 }
               : tab === 'quickFeedback'
                 ? { quickFeedbackEnabled: true }
@@ -1946,7 +1978,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private async loadMotdOverlay(): Promise<void> {
-    if (!isPlatformBrowser(this.platformId)) {
+    if (this.appearance.loading()) await this.appearance.ready();
+    if (
+      this.destroyRef.destroyed ||
+      this.appearance.navigation()?.announcements === false ||
+      !isPlatformBrowser(this.platformId)
+    ) {
       this.motdHeaderState.releaseOverlayDecision();
       return;
     }

@@ -8,6 +8,7 @@ import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const { prismaMock, hostAuthMocks } = vi.hoisted(() => ({
   prismaMock: {
+    publisherProfile: { findUnique: vi.fn(async () => null) },
     session: {
       findUnique: vi.fn(),
       update: vi.fn(),

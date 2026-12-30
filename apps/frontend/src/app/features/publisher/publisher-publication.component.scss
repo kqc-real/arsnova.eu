@@ -50,3 +50,15 @@ legend {
     break-inside: avoid;
   }
 }
+
+mat-radio-group.library {
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+mat-radio-button {
+  min-block-size: 44px;
+  overflow-wrap: anywhere;
+}
+.protection-summary {
+  font-weight: 600;
+}

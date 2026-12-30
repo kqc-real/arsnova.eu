@@ -1,3 +1,4 @@
+import { QuestionTypeEnum, type QuestionType } from './question-type';
 import { z } from 'zod';
 import { APP_LOCALES } from './app-locale';
 import {
@@ -45,19 +46,7 @@ export const QA_MAX_QUESTIONS_PER_SESSION = 25_000;
 // Enums – müssen mit Prisma-Schema synchron bleiben
 // ---------------------------------------------------------------------------
 
-export const QuestionTypeEnum = z.enum([
-  'MULTIPLE_CHOICE',
-  'SINGLE_CHOICE',
-  'FREETEXT',
-  'SHORT_TEXT',
-  'SURVEY',
-  'RATING',
-  'NUMERIC_ESTIMATE',
-  'MATCHING',
-  'ORDERING',
-  'CATEGORIZATION',
-]);
-export type QuestionType = z.infer<typeof QuestionTypeEnum>;
+export { QuestionTypeEnum, type QuestionType };
 
 /** Single Choice, Multiple Choice und Umfrage: Optionen können pro Teilnehmer:in gemischt werden. */
 export function questionShufflesParticipantChoiceAnswers(type: string): boolean {

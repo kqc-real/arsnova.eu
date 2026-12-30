@@ -8,6 +8,7 @@ import {
   PublisherLoginSchema,
   PublisherChangePasswordSchema,
   publisherActions,
+  publisherLiveChannels,
 } from './publisher';
 
 const profile = {
@@ -116,6 +117,55 @@ describe('Publisher Edition V1', () => {
           .success,
       ).toBe(false);
   });
+  it('0c.0 · prüft erlaubte Schutzarten, Vorgabe, Quizregeln und lokale Betreibertexte', () => {
+    const v2 = { ...profile, schemaVersion: 2 };
+    for (const allowed of [
+      ['OPEN'],
+      ['PASSWORD'],
+      ['TOKEN'],
+      ['PASSWORD', 'OPEN'],
+      ['TOKEN', 'PASSWORD', 'OPEN'],
+    ]) {
+      const current = { ...v2, startProtection: { allowed, default: allowed[0] } };
+      expect(PublisherProfileSchema.parse(current)).toEqual(current);
+    }
+    const startProtection = { allowed: ['PASSWORD', 'OPEN'], default: 'PASSWORD' };
+    const valid = {
+      ...v2,
+      startProtection,
+      quizRules: { switches: { showLeaderboard: { state: 'DEFAULT', value: false } } },
+    };
+    expect(PublisherProfileSchema.parse(valid)).toEqual(valid);
+    const de = {
+      operator: 'Team',
+      support: 'Schulservice',
+      legal: 'https://example.test/legal',
+      privacy: 'https://example.test/privacy',
+      terms: 'https://example.test/terms',
+    };
+    const translated = { ...valid, operatorTexts: { de } };
+    expect(PublisherProfileSchema.parse(translated)).toEqual(translated);
+    expect(PublisherProfileSchema.safeParse({ ...translated, locales: ['de', 'fr'] }).success).toBe(
+      false,
+    );
+    expect(
+      PublisherProfileSchema.safeParse({
+        ...translated,
+        operatorTexts: { de: { ...de, legal: 'http://example.test' } },
+      }).success,
+    ).toBe(false);
+    for (const patch of [
+      { schemaVersion: 1 },
+      { startProtection: { allowed: [], default: 'OPEN' } },
+      { startProtection: { ...startProtection, default: 'TOKEN' } },
+      { startProtection: { ...startProtection, allowed: ['PASSWORD', 'PASSWORD'] } },
+      { quizRules: { switches: { anonymousMode: { state: 'BLOCKED', value: true } } } },
+      { quizRules: { questionTypes: ['FAKE'] } },
+      { operatorTexts: {} },
+      { appearance: 'UNKNOWN' },
+    ])
+      expect(PublisherProfileSchema.safeParse({ ...valid, ...patch }).success).toBe(false);
+  });
   it.each([
     { schemaVersion: 2 },
     { version: 0 },
@@ -176,4 +226,85 @@ describe('Publisher Edition V1', () => {
       expect(PublisherRightsSchema.safeParse({ role: 'EDITOR', grants }).success).toBe(false);
     }
   });
+});
+
+it('begrenzt Erscheinungsbilder auf vollständige lokale, typisierte Angaben in V2', () => {
+  const make = (design: unknown) => ({
+    ...profile,
+    schemaVersion: 2,
+    startProtection: { allowed: ['PASSWORD'], default: 'PASSWORD' },
+    branding: { ...profile.branding, design },
+  });
+  const texts = { de: { title: 'Schule', subtitle: 'Mitmachen' } };
+  expect(PublisherProfileSchema.safeParse(make({ texts })).success).toBe(true);
+  expect(
+    PublisherProfileSchema.safeParse({ ...profile, branding: make({ texts }).branding }).success,
+  ).toBe(false);
+  for (const design of [
+    { favicon: 'https://example.test/x.png' },
+    { logoDarkPath: '/publisher-assets/night.webp' },
+    { background: '/publisher-assets/../file.png' },
+    { typography: { body: { family: 'url(file)' } } },
+    { texts: {} },
+    { css: 'url(file)' },
+    { texts: { de: { ...texts.de, links: [{ label: 'X', url: 'javascript:alert(1)' }] } } },
+    { report: { showLogo: true, accent: '#eeeeee' } },
+    {
+      texts: {
+        de: {
+          ...texts.de,
+          learner: { joinTitle: 'A', codePrompt: 'B', teacherTitle: 'C', teacherHint: 'D' },
+        },
+      },
+    },
+  ])
+    expect(PublisherProfileSchema.safeParse(make(design)).success).toBe(false);
+});
+
+it('trennt die beiden Live-Kanäle von der Menüauswahl und erlaubt sie einzeln im Schulbuch', () => {
+  const v2 = {
+    ...profile,
+    schemaVersion: 2,
+    startProtection: { allowed: ['PASSWORD'], default: 'PASSWORD' },
+  };
+  expect(publisherLiveChannels(null)).toEqual({ qa: true, quickFeedback: true });
+  for (const old of [profile, v2]) {
+    expect(publisherLiveChannels(PublisherProfileSchema.parse(old))).toEqual({
+      qa: true,
+      quickFeedback: true,
+    });
+  }
+  const navigation = {
+    channels: ['CLASSROOM', 'EVENT', 'QUICK'],
+    productInfo: false,
+    feedback: false,
+    announcements: false,
+  };
+  const learner = { joinTitle: 'A', codePrompt: 'B', teacherTitle: 'C', teacherHint: 'D' };
+  const texts = { de: { title: 'Schule', subtitle: 'Mitmachen', learner } };
+  for (const qa of [false, true])
+    for (const quickFeedback of [false, true]) {
+      const features = { ...profile.features, qa, quickFeedback };
+      const parsed = PublisherProfileSchema.parse({
+        ...v2,
+        features,
+        branding: { ...profile.branding, design: { navigation, texts } },
+      });
+      expect(publisherLiveChannels(parsed)).toEqual({ qa, quickFeedback });
+    }
+  const features = { ...profile.features, qa: false };
+  expect(PublisherProfileSchema.safeParse({ ...profile, features }).success).toBe(false);
+  expect(
+    PublisherProfileSchema.safeParse({ ...v2, features: { ...features, qa: 'false' } }).success,
+  ).toBe(false);
+  expect(
+    PublisherProfileSchema.safeParse({
+      ...v2,
+      features,
+      branding: {
+        ...profile.branding,
+        design: { navigation: { ...navigation, channels: ['EVENT'] } },
+      },
+    }).success,
+  ).toBe(false);
 });

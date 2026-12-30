@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   PublisherDraftSchema,
+  publisherQuizConflicts,
   PublisherGetQuizSchema,
   type PublisherPresentation,
   type PublisherWhoAmI,
@@ -13,6 +14,7 @@ import {
   forgetPublisherSession,
 } from '../../core/publisher-session';
 import { trpc } from '../../core/trpc.client';
+import { protectionSummary, ruleConflict } from './publisher-policy';
 import { MemoryQuizDraft } from '../quiz/data/quiz-store.service';
 import {
   QuizAccessDenied,
@@ -144,6 +146,22 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
         throw new QuizAccessDenied();
       const readOnly = !canEdit || !!row?.archived;
       const editor = new MemoryQuizDraft(id, row?.document);
+      const rules = scope.identity.quizRules;
+      const rule = scope.identity.protectionRule;
+      const protection = row?.startProtection ?? (rule && { rule, choice: null, blocked: false });
+      if (create && rules) {
+        const defaults = Object.fromEntries(
+          Object.entries(rules.switches ?? {}).map(([name, setting]) => [
+            name,
+            setting?.state === 'BLOCKED' ? false : setting?.value,
+          ]),
+        );
+        editor.updateQuizSettings(id, {
+          ...defaults,
+          ...(rules.backgroundMusic && { backgroundMusic: null }),
+          ...(rules.bonusTokenCount && { bonusTokenCount: null }),
+        });
+      }
       let submitted = false;
       return {
         editor,
@@ -151,6 +169,17 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
         revision: row?.revision ?? 0,
         readOnly,
         editorial: true,
+        policySummary: protection ? protectionSummary(protection) : undefined,
+        ruleNotice: () => {
+          if (!rules) return '';
+          const quiz = editor.getQuizById(id);
+          if (!quiz) return '';
+          const conflicts = publisherQuizConflicts(
+            { ...quiz.settings, questions: quiz.questions },
+            rules,
+          );
+          return conflicts.length ? ruleConflict(conflicts) : '';
+        },
         save: async (snapshot, abort): Promise<QuizSaveResult> => {
           if (readOnly || snapshot.quiz.id !== id) return { status: 'denied' };
           if (create && submitted) return { status: 'uncertain' };
@@ -164,6 +193,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
             return { status: 'invalid' };
           }
           try {
+            if (publisherQuizConflicts(document.quiz, rules).length) return { status: 'invalid' };
             submitted = true;
             const saved = create
               ? await trpc.publisher.createQuiz.mutate(

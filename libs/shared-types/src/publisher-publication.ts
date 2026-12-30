@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PublisherProtectionSchema, PublisherProtectionStatusSchema } from './publisher';
 import { PublisherDraftSchema, PublisherGetQuizSchema } from './publisher-quiz';
 
 // Ein Entwurf darf vorübergehend keine aktiven Fragen enthalten.
@@ -47,6 +48,8 @@ export const PublisherDeleteQuizSchema = expected.extend({ expectedPolicyRevisio
 // Widerruf löscht es und sperrt den Link in derselben Transaktion.
 export const PublisherLaunchPolicySchema = policy.extend({
   adjustments,
+  // undefined behält die Wahl, null übernimmt den aktuellen Instanzstandard.
+  choice: PublisherProtectionSchema.nullable().optional(),
   protection: z
     .discriminatedUnion('mode', [
       z.strictObject({ mode: z.literal('NONE') }),
@@ -88,6 +91,7 @@ export const PublisherPublicationsSchema = PublisherGetQuizSchema.extend({
   linkEnabled: z.boolean(),
   profileVersion: revision,
   requiredMode: mode,
+  startProtection: PublisherProtectionStatusSchema.optional(),
   protectionReady: z.boolean(),
   adjustments,
 });

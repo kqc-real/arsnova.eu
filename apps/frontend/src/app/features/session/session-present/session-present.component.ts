@@ -1,3 +1,4 @@
+import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { getInstanceName } from '../../../core/instance-name';
@@ -301,6 +302,7 @@ type PresenterFreetextWordCloudMode = 'LEXICAL' | 'SEMANTIC';
   host: { '(document:keydown)': 'onPresenterKeydown($event)' },
 })
 export class SessionPresentComponent implements OnInit, OnDestroy {
+  readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private static readonly META_POLL_MS = 10_000;
@@ -1400,7 +1402,12 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   }
 
   private adoptPresenterStatus(response: SessionStatusUpdate): void {
-    const update = consumeClosingReport(this.document, this.localeId, response);
+    const update = consumeClosingReport(
+      this.document,
+      this.localeId,
+      response,
+      this.appearance.texts(),
+    );
     if (!acceptsRun(this.session(), update)) return;
     if (update.serverTime) {
       recordServerTimeSample(update.serverTime, Date.now());

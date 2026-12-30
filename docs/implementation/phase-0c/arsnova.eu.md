@@ -1,5 +1,9 @@
 # arsnova.eu · Offenes Instanzprofil
 
+[Tabellarischer Vergleich mit arsnova.click](0c.0-instanzprofile.md#instanzprofile-im-vergleich)
+
+**Teststand V2.** [Revision 3](../../../deploy/production/profiles/arsnova.eu.json) erlaubt alle drei Startarten, offene Starts als Standard und die lokale Sammlung. [Schutzwahl und Rücknahme](0c.1-startschutz.md) beschreiben den Testbetrieb. Die folgenden Angaben betreffen V1.
+
 **Revision 1 im [Profilformat V1](../../../libs/shared-types/src/publisher.ts) wurde am 30. Dezember 2026 auf arsnova.eu aktiviert.** Alle können ihre Quizze weiterhin lokal erstellen, importieren und bearbeiten. Seit der [Freigabe der Buchstarts](#freigabe-der-buchstarts) können Lehrkräfte über jeden von der Redaktion freigegebenen Buchlink eine eigene Klasse ohne Quizpasswort starten. Die [Redaktionsanmeldung](https://arsnova.eu/de/publisher/login) ist freigeschaltet. Für die gemeinsame Arbeit an Vorlagen braucht jede Person ein eigenes Konto mit Mitgliedschaft in einem Arbeitsbereich.
 
 Die [JSON-Vorschau](arsnova.eu.preview.json) wählt den größten verfügbaren Spielraum für Erstellung, Start, Wiedereinstieg und Export. Sie ändert keine Servereinstellung. Die Regeln für Buchstarts und deren Ergebnisse gelten nur für Durchläufe aus der Redaktion. Eigene Quizze behalten ihre bisherige Historie und ihre eigenen Fristen.
