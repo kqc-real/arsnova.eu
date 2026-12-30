@@ -190,7 +190,7 @@ async function exercise(browser, instance, locales) {
         VIEW: '.entry a[href*="/preview?"]',
         EDIT: '.entry a[href$="/' + target.quizId + '"]',
         EXPORT_QUIZ: '.entry button',
-        EXPORT_WORKSPACE: 'div.tools button:nth-of-type(3)',
+        EXPORT_WORKSPACE: 'div.tools > button[matbutton="outlined"]:not(input + button)',
       });
       if (role === 'EDITOR' && !grants.length) await checkButtonColors(page);
       if (index < locales.length) await layout(page, library);
