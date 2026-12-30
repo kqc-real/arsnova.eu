@@ -116,7 +116,8 @@
     <app-top-toolbar
       [attr.inert]="isContentOverlayRoute() ? '' : null"
       [scrolled]="hasScrolled()"
-      [home]="isHomeRoute() && !appearance.texts()?.learner"
+      [home]="isHomeRoute()"
+      [homeBrand]="isHomeRoute() ? appearance.homeBrand() : undefined"
       [classroom]="isClassroomRoute()"
     />
   }

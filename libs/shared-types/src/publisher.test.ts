@@ -240,7 +240,30 @@ it('begrenzt Erscheinungsbilder auf vollständige lokale, typisierte Angaben in 
   expect(
     PublisherProfileSchema.safeParse({ ...profile, branding: make({ texts }).branding }).success,
   ).toBe(false);
+  const copy = { title: ' Klassenquiz ', description: 'Live in der Schule' };
+  const seo = { de: copy, en: copy, fr: copy, es: copy, it: copy };
+  const parsed = PublisherProfileSchema.parse(make({ seo }));
+  if (parsed.schemaVersion !== 2) throw new Error('V2 erwartet');
+  expect(parsed.branding.design?.seo?.de.title).toBe('Klassenquiz');
+  expect(
+    PublisherProfileSchema.safeParse(make({ seo: { ...seo, de: { title: 'Quiz' } } })).success,
+  ).toBe(true);
+  const homeBrand = { light: '/publisher-assets/day.png', dark: '/publisher-assets/night.webp' };
+  expect(
+    PublisherProfileSchema.safeParse(make({ homeBrand, poweredByArsnova: true })).success,
+  ).toBe(true);
+  expect(PublisherProfileSchema.safeParse(make({ poweredByArsnova: false })).success).toBe(true);
+  expect(PublisherProfileSchema.safeParse(make({ poweredByArsnova: 'true' })).success).toBe(false);
   for (const design of [
+    { shareImagePath: 'https://example.test/brand.png' },
+    { seo: { de: copy } },
+    { seo: { ...seo, nl: copy } },
+    { seo: { ...seo, en: { title: '  ' } } },
+    { seo: { ...seo, it: { title: 'x'.repeat(121) } } },
+    { seo: { ...seo, es: { title: 'Quiz', description: ' ' } } },
+    { homeBrand: { light: homeBrand.light } },
+    { homeBrand: { ...homeBrand, dark: 'https://example.test/night.png' } },
+    { homeBrand: { ...homeBrand, light: '/publisher-assets/../day.png' } },
     { favicon: 'https://example.test/x.png' },
     { logoDarkPath: '/publisher-assets/night.webp' },
     { background: '/publisher-assets/../file.png' },

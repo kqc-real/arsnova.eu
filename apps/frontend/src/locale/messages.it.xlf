@@ -726,10 +726,6 @@
         <source>Transkript</source>
         <target>Trascrizione</target>
       </trans-unit>
-      <trans-unit id="click.badge" datatype="html">
-        <source>TEST</source>
-        <target>TEST</target>
-      </trans-unit>
       <trans-unit id="click.title" datatype="html">
         <source>Du bist auf dem Testserver</source>
         <target>Sei sul server di prova</target>

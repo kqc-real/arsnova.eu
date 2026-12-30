@@ -302,7 +302,7 @@ export class AppComponent implements OnInit, OnDestroy {
       });
       if (!this.destroyed) {
         this.appearance.apply(profile);
-        if (profile) this.seo.applyFromRouter();
+        this.seo.applyFromRouter({ profileResolved: true });
       }
     } catch {
       // Lokale Sammlung und Offline-Start bleiben ohne Profil erreichbar.

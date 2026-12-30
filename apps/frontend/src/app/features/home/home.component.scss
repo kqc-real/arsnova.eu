@@ -2580,6 +2580,26 @@
     grid-template-columns: repeat(2, auto);
   }
 }
+
+.home-powered-by {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover strong,
+  &:focus-visible strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
 .school-teacher {
   max-inline-size: 34rem;
   margin-inline: auto;
@@ -2588,6 +2608,7 @@
   overflow-wrap: anywhere;
 
   .home-host-chooser {
+    display: flex;
     margin-block-end: 0.75rem;
     text-align: start;
   }

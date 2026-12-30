@@ -325,11 +325,12 @@
         @if (classroomHint(); as hint) {
           <p class="school-teacher__hint">{{ hint }}</p>
         }
-        @if (appearance.channelVisible('EVENT') || appearance.channelVisible('QUICK')) {
-          <div class="home-host-chooser">
+        <div class="home-host-chooser">
+          <ng-container [ngTemplateOutlet]="homePreset" />
+          @if (appearance.channelVisible('EVENT') || appearance.channelVisible('QUICK')) {
             <ng-container [ngTemplateOutlet]="hostOptions" />
-          </div>
-        }
+          }
+        </div>
         @if (appearance.profile()?.editorialAccess) {
           <a
             matButton="outlined"
@@ -352,35 +353,38 @@
         >
           Session starten
         </h2>
-        <div
-          class="home-preset"
-          role="group"
-          i18n-aria-label="@@topToolbar.choosePresetAria"
-          aria-label="Preset auswählen"
-          [attr.inert]="syncLinkVisible() ? '' : null"
-        >
-          <button
-            type="button"
-            [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-            [attr.aria-disabled]="themePreset.presetLocked() || null"
-            (click)="themePreset.setPreset('spielerisch')"
-          >
-            <mat-icon aria-hidden="true">celebration</mat-icon>
-            <span i18n>Spielerisch</span>
-          </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="themePreset.preset() === 'serious'"
-            [attr.aria-disabled]="themePreset.presetLocked() || null"
-            (click)="themePreset.setPreset('serious')"
-          >
-            <mat-icon aria-hidden="true">work</mat-icon>
-            <span i18n>Seriös</span>
-          </button>
-        </div>
+        <ng-container [ngTemplateOutlet]="homePreset" />
         <ng-container [ngTemplateOutlet]="hostOptions" />
       </div>
     }
+    <ng-template #homePreset>
+      <div
+        class="home-preset"
+        role="group"
+        i18n-aria-label="@@topToolbar.choosePresetAria"
+        aria-label="Preset auswählen"
+        [attr.inert]="syncLinkVisible() ? '' : null"
+      >
+        <button
+          type="button"
+          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
+          (click)="themePreset.setPreset('spielerisch')"
+        >
+          <mat-icon aria-hidden="true">celebration</mat-icon>
+          <span i18n>Spielerisch</span>
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="themePreset.preset() === 'serious'"
+          [attr.aria-disabled]="themePreset.presetLocked() || null"
+          (click)="themePreset.setPreset('serious')"
+        >
+          <mat-icon aria-hidden="true">work</mat-icon>
+          <span i18n>Seriös</span>
+        </button>
+      </div>
+    </ng-template>
     <ng-template #hostOptions>
       <div class="home-scenario" [attr.inert]="syncLinkVisible() ? '' : null">
         <div class="home-scenario__options" role="group" aria-labelledby="home-host-title">
@@ -1005,6 +1009,12 @@
         </mat-card>
       </div>
     </ng-template>
+    @if (appearance.design()?.poweredByArsnova) {
+      <a class="home-powered-by" [href]="productionHome" rel="noreferrer" lang="en" translate="no">
+        <img src="assets/icons/favicon.svg" width="24" height="24" alt="" />
+        <span>Powered by <strong>arsnova.eu</strong></span>
+      </a>
+    }
   </div>
 
   @if (motd()) {

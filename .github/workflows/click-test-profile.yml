@@ -4,12 +4,20 @@ on:
     inputs:
       operation:
         type: choice
-        description: Revision 8 im isolierten Redaktionstest
+        description: Markenwechsel im isolierten Redaktionstest
         required: true
         default: preview
         options:
           - preview
           - activate
+      revision:
+        type: choice
+        description: Westermann-Zielrevision (8 zur Rücknahme)
+        required: true
+        default: '9'
+        options:
+          - '9'
+          - '8'
 
 permissions:
   contents: read
@@ -27,6 +35,7 @@ jobs:
       - name: Freigegebenes Profil nur auf dem ausgelieferten Teststand prüfen oder aktivieren
         env:
           OPERATION: ${{ inputs.operation }}
+          PROFILE_REVISION: ${{ inputs.revision }}
           HOST_KEY: ${{ vars.MOTD_HOST_KEY }}
           HOST: ${{ secrets.DEPLOY_HOST_AMD64 }}
           ACCOUNT: ${{ secrets.DEPLOY_USER_AMD64 }}
@@ -36,6 +45,7 @@ jobs:
           set -euo pipefail
           [[ "$ACCOUNT" == deploy && "$HOST" =~ ^[a-zA-Z0-9.:-]+$ ]]
           [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ && "$OPERATION" =~ ^(preview|activate)$ ]]
+          [[ "$PROFILE_REVISION" =~ ^(8|9)$ ]]
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           [[ "$HOST_KEY" =~ ^[A-Za-z0-9+/]{68}$ ]]
           umask 077
@@ -47,6 +57,7 @@ jobs:
           # shellcheck disable=SC2016
           {
             printf 'set -eu\ncd /home/deploy/arsnova.eu\nexport GITHUB_SHA=%s\n' "$GITHUB_SHA"
+            printf 'export PROFILE_REVISION=%s\n' "$PROFILE_REVISION"
             printf '%s\n' 'runner=$(git show "$GITHUB_SHA:scripts/deploy/click-test/rollout.py")' 'test -n "$runner"'
             printf 'python3 -IB -c "$runner" profile-%s\n' "$OPERATION"
           } | ssh -T -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i "$dir/key" \

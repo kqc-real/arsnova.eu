@@ -22,11 +22,11 @@ def line(release):
 
 
 def profile_change():
-    profile = {"domain": "arsnova.click", "version": 8, "schemaVersion": 2}
+    profile = {"domain": "arsnova.click", "version": 9, "schemaVersion": 2}
     preview = {
-        "domain": profile["domain"], "proposedVersion": 8, "activeVersion": 2,
+        "domain": profile["domain"], "proposedVersion": 9, "activeVersion": 8,
         "affectedEnabledLinks": 0, "disableEnabledLinks": False,
-        "changes": [{"field": "startProtection", "before": "PASSWORD", "after": {"default": "PASSWORD"}}],
+        "changes": [{"field": "branding"}],
     }
     return profile, preview
 
@@ -65,7 +65,16 @@ class PlanTest(unittest.TestCase):
 
     def test_migration_contract_and_profile_match_repository(self):
         root = Path(__file__).resolve().parents[3]
-        self.assertEqual(hashlib.sha256((root / r.PROFILE_FILE).read_bytes()).hexdigest(), r.PROFILE_SHA256)
+        for version, (path, digest) in r.PROFILES.items():
+            raw = (root / path).read_bytes()
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
+            with patch.object(r, "command", return_value=raw.decode().strip()) as command:
+                self.assertEqual(r.verified_profile(TARGET, version), json.loads(raw))
+                command.assert_called_once_with("git", "show", f"{TARGET.sha}:{path}", cwd=r.ORIGINAL)
+            with patch.object(r, "command", return_value="{}"), self.assertRaises(RuntimeError):
+                r.verified_profile(TARGET, version)
+        with self.assertRaises(RuntimeError):
+            r.verified_profile(TARGET, 7)
         versions = sorted((root / "prisma/migrations").glob("*/migration.sql"))
         lines = [p.parent.name + "|" + hashlib.sha256(p.read_bytes()).hexdigest() for p in versions]
         self.assertEqual(versions[-1].parent.name, "20261230130000_publisher_quiz_protection")
@@ -99,18 +108,34 @@ class PlanTest(unittest.TestCase):
             r.migrate_quiz("db", TARGET.image)
         self.assertEqual(compose.call_count, 1)
 
+    def test_brand_images_on_both_replicas(self):
+        profile = json.loads((Path(__file__).resolve().parents[3] / r.PROFILES[9][0]).read_bytes())
+        with patch.object(r, "command", return_value="200 image/png") as command:
+            r.check_brand_assets(profile)
+            urls = {c.args[-1] for c in command.call_args_list}
+            self.assertEqual(urls, {
+                f"http://127.0.0.1:{port}/publisher-assets/westermann-{suffix}.png"
+                for port in (3000, 13100) for suffix in ("grau", "weiss", "192", "512", "favicon")
+            })
+        with patch.object(r, "command", side_effect=["200 image/png", "200 text/html"]), self.assertRaises(RuntimeError):
+            r.check_brand_assets(profile)
+
     def test_profile_requires_clean_preview_and_live_revision(self):
         profile, preview = profile_change()
         ids = {"app-a": "a"}
         with patch.object(r, "profile_request", return_value=preview) as op:
             r.switch_profile("profile-preview", TARGET, ids, profile, "gateway-id", line(TARGET))
             op.assert_called_once_with("a", "preview", profile)
-        for bad in ({"activeVersion": 1}, {"affectedEnabledLinks": 1}, {"disableEnabledLinks": True}):
+        for bad in (
+            {"activeVersion": 2}, {"proposedVersion": 8}, {"affectedEnabledLinks": 1},
+            {"disableEnabledLinks": True}, {"changes": []},
+            {"changes": [*preview["changes"], {"field": "startProtection"}]},
+        ):
             with patch.object(r, "profile_request", return_value={**preview, **bad}) as op, self.assertRaises(RuntimeError):
                 r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
             op.assert_called_once_with("a", "preview", profile)
-        done = {**preview, "activeVersion": 8, "changes": []}
-        with patch.object(r, "profile_request", return_value=done) as op, patch.object(r, "public", return_value=8):
+        done = {**preview, "activeVersion": 9, "changes": []}
+        with patch.object(r, "profile_request", return_value=done) as op, patch.object(r, "public", return_value=9):
             r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
             op.assert_called_once_with("a", "preview", profile)
 
@@ -306,6 +331,20 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
             '<app-root><meta name="arsnova-instance-url" content="https://arsnova.click">'
             '<meta name="arsnova-pwa-build" content="' + "a" * 64 + '">\n200'
         )
+        responses = {}
+        for version, (path, _) in r.PROFILES.items():
+            info = json.loads((Path(__file__).resolve().parents[3] / path).read_bytes())
+            info.update(editorialAccess=True, liveChannels={"qa": True, "quickFeedback": True})
+            responses[version] = [health, data(info), html]
+            with patch.object(r, "command", side_effect=responses[version] * 3), patch.object(r, "transport_probe"):
+                self.assertEqual(r.public(TARGET), version)
+        for wrong in (responses[8], [health, responses[9][1].replace("#007289", "#000000"), html]):
+            with (
+                patch.object(r, "command", side_effect=responses[9] * 2 + wrong),
+                patch.object(r, "transport_probe"),
+                self.assertRaises(RuntimeError),
+            ):
+                r.public(TARGET)
         trio = [health, profile, html]
         with (
             patch.object(r, "command", side_effect=trio * 3),
@@ -456,15 +495,27 @@ class SwitchTest(unittest.TestCase):
         ids = self.services.return_value
         self.read_env.return_value = line(TARGET)
         self.inspect.side_effect = [False]
-        self.public.return_value = 8
-        self.command.side_effect = [json.dumps(preview), "", '{"version":8}', ""]
+        self.public.return_value = 9
+        self.command.side_effect = [json.dumps(preview), "", '{"version":9}', ""]
         r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
         self.assertEqual(self.idle.call_args_list, [call(ids), call(ids)])
         self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
         self.inspect.assert_called_once_with("gateway-id", "State.Running")
         self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
-                         {"operation": "activate", "profile": profile, "expectedActiveVersion": 2})
+                         {"operation": "activate", "profile": profile, "expectedActiveVersion": 8})
         self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_once_with(TARGET)
+
+    def test_profile_rollback_expects_revision_9(self):
+        profile, preview = profile_change()
+        profile["version"] = preview["proposedVersion"] = 8
+        preview["activeVersion"] = 9
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.public.return_value = 8
+        self.command.side_effect = [json.dumps(preview), "", '{"version":8}', ""]
+        r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"])["expectedActiveVersion"], 9)
         self.public.assert_called_once_with(TARGET)
 
     def test_class_started_between_profile_checks(self):
@@ -539,6 +590,15 @@ class SwitchTest(unittest.TestCase):
         self.command.assert_called_with("docker", "start", "gateway-id")
         self.replace_services.assert_not_called()
         self.persist.assert_not_called()
+
+    def test_no_incompatible_release_on_profile_9(self):
+        self.public.return_value = 9
+        self.requested.return_value = (TARGET, True)
+        self.command.return_value = "{}"
+        with self.assertRaisesRegex(RuntimeError, "Profilvorlage"):
+            self.run_approved()
+        self.idle.assert_not_called()
+        self.replace_services.assert_not_called()
 
     def test_no_old_app_on_profile_8(self):
         self.public.return_value = 8

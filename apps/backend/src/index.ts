@@ -26,6 +26,8 @@ import { pickLocaleFromAcceptLanguage } from './lib/pick-locale-from-accept-lang
 import { includesContactProcedure, TRPC_MAX_BODY_SIZE_BYTES } from './lib/requestLimits';
 import { runReplica } from './lib/quizRuns';
 import { productionRuns } from './lib/publisherRuntime';
+import { createPublisherHomeRouter } from './lib/publisherHome';
+import { publisherHomePresentation } from './lib/publisherProfile';
 import { startSessionCleanupScheduler, stopSessionCleanupScheduler } from './lib/sessionCleanup';
 import {
   startSessionPurgeInvalidationSubscriber,
@@ -247,6 +249,13 @@ if (fs.existsSync(frontendDist)) {
       });
     }
 
+    app.use(
+      createPublisherHomeRouter(
+        (locale) => readFirstAvailableHtml(resolveFrontendDocument(locale, 'index.html')),
+        publicUrl,
+        publisherHomePresentation,
+      ),
+    );
     // Manifest-Icons werden in lokalisierten Builds auch unter /assets referenziert.
     app.use(createFrontendStaticFilesRouter(frontendDist, fallbackLocale ?? 'en', instanceDist));
 

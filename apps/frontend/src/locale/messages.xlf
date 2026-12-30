@@ -545,9 +545,6 @@
       <trans-unit id="compassVideo.transcript" datatype="html">
         <source>Transkript</source>
       </trans-unit>
-      <trans-unit id="click.badge" datatype="html">
-        <source>TEST</source>
-      </trans-unit>
       <trans-unit id="click.title" datatype="html">
         <source>Du bist auf dem Testserver</source>
       </trans-unit>

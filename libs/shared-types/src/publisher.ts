@@ -203,6 +203,31 @@ export const PublisherPresentationSchema = PublisherProfileV1Schema.pick({
   .nullable();
 export type PublisherPresentation = NonNullable<z.infer<typeof PublisherPresentationSchema>>;
 
+/** Gemeinsame Angaben für die lokalisierte HTML-Startseite und den Browser nach dem Profilabruf. */
+export function publisherHomeMetadata(
+  profile: PublisherPresentation | null,
+  locale: (typeof APP_LOCALES)[number],
+  origin: string,
+) {
+  const design = profile?.branding.design;
+  const copy = design?.seo?.[locale];
+  if (!profile || !design || (!copy && !design.shareImagePath)) return null;
+  const siteName = profile.branding.name;
+  const texts = design.texts?.[locale] ?? design.texts?.[profile.locales[0]!];
+  const image =
+    design.shareImagePath ??
+    (design.whiteLabel ? (design.pwa?.icon512 ?? profile.branding.logoPath) : undefined);
+  return {
+    siteName,
+    title:
+      copy?.title ??
+      (design.whiteLabel ? (texts?.title ? texts.title + ' · ' : '') + siteName : undefined),
+    description:
+      copy?.description ?? (design.whiteLabel ? (texts?.subtitle ?? siteName) : undefined),
+    image: image && origin + image,
+  };
+}
+
 export const PublisherRoleSchema = z.enum(['ADMIN', 'EDITOR', 'READER']);
 export const PublisherGrantSchema = z.enum([
   'PUBLISH',

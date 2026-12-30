@@ -491,6 +491,28 @@ describe('TopToolbarComponent', () => {
     }
   });
 
+  it('zeigt das Kombilogo ohne doppelten Namen und erhält den Startseitenlink beim Wechsel', () => {
+    const fixture = createToolbar();
+    const root: HTMLElement = fixture.nativeElement;
+    const link = root.querySelector<HTMLAnchorElement>('.top-toolbar__brand')!;
+    const label = link.getAttribute('aria-label');
+    link.focus();
+    for (const path of ['/publisher-assets/grau.png', '/publisher-assets/weiss.png']) {
+      fixture.componentRef.setInput('homeBrand', path);
+      fixture.detectChanges();
+      expect(link.querySelector('img')?.getAttribute('src')).toBe(path);
+      expect(link.querySelector('img')?.getAttribute('alt')).toBe('arsnova.eu');
+      expect(link.querySelector('.top-toolbar__brand-title, .top-toolbar__brand-icon')).toBeNull();
+      expect(link.getAttribute('aria-label')).toBe(label);
+      expect(document.activeElement).toBe(link);
+    }
+    fixture.componentRef.setInput('homeBrand', undefined);
+    fixture.detectChanges();
+    expect(link.querySelector('.top-toolbar__home-brand')).toBeNull();
+    expect(link.querySelector('.top-toolbar__brand-title')?.textContent).toContain('arsnova.eu');
+    expect(document.activeElement).toBe(link);
+  });
+
   it('zeigt das runde Markenlogo mit dem kleinen Stern unten rechts', () => {
     const fixture = createToolbar();
     const logo = fixture.nativeElement.querySelector('.top-toolbar__brand-icon') as SVGSVGElement;

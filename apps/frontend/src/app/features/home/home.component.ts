@@ -361,6 +361,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly focusMonitor = inject(FocusMonitor);
   private readonly localeId = inject(LOCALE_ID) as string;
   private readonly mediaLocale = getEffectiveLocale(localeIdToSupported(this.localeId));
+  readonly productionHome = `https://arsnova.eu/${this.mediaLocale}/`;
   protected readonly overview = productVideoFor(this.mediaLocale);
   protected readonly podcastDuration = videoDuration(podcasts[this.mediaLocale].seconds);
   protected readonly podcastLabel = this.mediaLocale === 'es' ? 'Pódcast' : 'Podcast';

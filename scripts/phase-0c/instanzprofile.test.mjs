@@ -135,15 +135,44 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
     assert.deepEqual(profile.resumeAfterClose, { teacher: !click, participant: !click });
     assert.deepEqual(profile.locales, APP_LOCALES);
     if (click) {
+      assert.equal(profile.version, 9);
       assert.equal(profile.branding.name, 'Westermann');
+      const prior = JSON.parse(
+        readFileSync(new URL('./rollback/arsnova.click-8.json', source), 'utf8'),
+      );
+      assert.deepEqual({ ...profile, version: 8, branding: prior.branding }, prior);
       const design = profile.branding.design;
       assert.deepEqual(design.navigation.channels, ['CLASSROOM', 'EVENT', 'QUICK']);
       assert.equal(design.whiteLabel, true);
+      assert.equal(design.poweredByArsnova, true);
+      assert.equal(design.colors.light.primary, '#007289');
+      assert.equal(design.colors.light.tertiary, '#c92331');
+      assert.equal(design.colors.dark.primary, '#80d2ec');
+      assert.equal(design.colors.dark.tertiary, '#ffb3b0');
+      assert.notEqual(design.homeBrand.light, design.homeBrand.dark);
+      assert.equal(design.shareImagePath, design.pwa.icon512);
+      for (const [path, width, height] of [
+        [design.homeBrand.light, 780, 172],
+        [design.homeBrand.dark, 780, 172],
+        [design.favicon, 48, 48],
+        [design.pwa.icon192, 192, 192],
+        [design.pwa.icon512, 512, 512],
+      ]) {
+        const image = readFileSync(
+          new URL('../../apps/backend/assets/instance-branding' + path, import.meta.url),
+        );
+        assert.equal(image.readUInt32BE(0), 0x89504e47);
+        assert.equal(image.readUInt32BE(16), width, path);
+        assert.equal(image.readUInt32BE(20), height, path);
+      }
       assert.equal(design.colors.light.primary, profile.branding.primaryColor);
       assert.notEqual(design.colors.dark.primary, profile.branding.primaryColor);
       for (const lang of APP_LOCALES) {
         const { welcome, title, subtitle, links, learner } = design.texts[lang];
         assert.ok(learner.joinTitle);
+        assert.match(design.seo[lang].title, /Westermann/);
+        assert.ok(design.seo[lang].description);
+        assert.notEqual(design.seo[lang].title, title);
         assert.match(subtitle, /QR/);
         assert.doesNotMatch(subtitle, /Kamera|camera|appareil photo|cámara|fotocamera/i);
         // Ohne Begrüßung würde die Startseite den Namen aus der Kopfzeile wiederholen.
@@ -171,7 +200,9 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
         false,
       );
       assert.ok(
-        JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 4 }).length < 16384,
+        Buffer.byteLength(
+          JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 8 }),
+        ) < 16384,
       );
       assert.equal(profile.quizRules.switches.showLeaderboard.value, true);
       assert.equal(profile.quizRules.switches.allowCustomNicknames.value, true);

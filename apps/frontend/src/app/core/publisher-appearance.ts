@@ -58,6 +58,7 @@ export class PublisherAppearance {
   private readonly dark = computed(() =>
     this.theme.theme() === 'system' ? this.systemDark() : this.theme.theme() === 'dark',
   );
+  readonly homeBrand = computed(() => this.design()?.homeBrand?.[this.dark() ? 'dark' : 'light']);
   readonly logo = computed(() => {
     const brand = this.profile()?.branding;
     if (brand?.design?.logoDarkPath && this.dark()) return brand.design.logoDarkPath;

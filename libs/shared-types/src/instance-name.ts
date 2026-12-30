@@ -6,6 +6,11 @@ export const INSTANCE_MEDIA_PATH = '/instance-assets';
 
 export type InstanceName = string;
 
+export function instanceTitlePrefix(name: InstanceName): string {
+  if (name === 'staging.arsnova.eu') return '[STAGING] ';
+  return name === 'arsnova.click' || name === 'www.arsnova.click' ? '[TEST] ' : '';
+}
+
 /** Liefert den öffentlichen HTTPS-Ursprung. Lokale URLs nutzen die Standardmarke. */
 export function resolveInstanceOrigin(publicUrl: string | undefined): string {
   const [primary] = (publicUrl ?? '').split(',', 1);

@@ -193,30 +193,13 @@ $toolbar-circle-size: 40px;
   user-select: none;
 }
 
-.top-toolbar__test {
-  background: var(--app-test-bg);
-  color: var(--app-test-fg);
-  font: var(--mat-sys-label-medium);
-  font-weight: 700;
-  border-radius: var(--mat-sys-corner-small);
-  padding: 0.125rem 0.375rem;
-}
-
-@media (max-width: 599px) {
-  .top-toolbar__start:has(.top-toolbar__test) {
-    gap: 0.375rem;
-
-    .top-toolbar__brand-title {
-      font-size: 1rem;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      display: block;
-
-      @media (max-width: 374px) {
-        display: none;
-      }
-    }
-  }
+.top-toolbar__home-brand {
+  display: block;
+  width: clamp(8rem, 42vw, 11.25rem);
+  max-width: 100%;
+  height: $toolbar-circle-size;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .top-toolbar__brand-icon {
@@ -647,8 +630,5 @@ $toolbar-circle-size: 40px;
 
   @media (min-width: 840px) {
     grid-template-columns: minmax(0, max-content) auto max-content;
-    .top-toolbar__start:has(.top-toolbar__test) .top-toolbar__brand-title {
-      font-size: 1rem;
-    }
   }
 }

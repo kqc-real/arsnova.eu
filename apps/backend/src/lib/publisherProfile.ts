@@ -14,6 +14,7 @@ import {
   type PublisherProtection,
 } from '@arsnova/shared-types';
 import { prisma } from '../db';
+import { resolveDatabasePoolConnectionTimeoutMs } from './databasePoolConfig';
 
 export function publisherWrite<T>(run: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   // Seltene Verwaltungsänderungen je Instanz serialisieren. Dies schützt auch
@@ -54,8 +55,22 @@ export async function currentPublisherProfile(db: Prisma.TransactionClient) {
   return profile;
 }
 
-export async function publisherPresentation(): Promise<PublisherPresentation | null> {
-  const profile = await configuredProfile(prisma);
+/** Der HTML-Einstieg teilt eine Abfrage je Replikat. Die Frist gilt nur in dieser Transaktion. */
+export function publisherHomePresentation(): Promise<PublisherPresentation | null> {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SET LOCAL statement_timeout = '400ms'`;
+      return publisherPresentation(tx);
+    },
+    // Beim Warten auf einen freien Slot zuerst den konfigurierten Pool-Timeout greifen lassen.
+    { maxWait: resolveDatabasePoolConnectionTimeoutMs() + 500, timeout: 1500 },
+  );
+}
+
+export async function publisherPresentation(
+  db: Prisma.TransactionClient = prisma,
+): Promise<PublisherPresentation | null> {
+  const profile = await configuredProfile(db);
   if (!profile) return null;
   const { version, branding, locales, creation, features, integrations } = profile;
   return {
