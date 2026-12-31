@@ -2,6 +2,7 @@ import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.serv
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import localeDe from '@angular/common/locales/de';
 import { SessionMusicService } from '../session-music.service';
+import { ClosingReportStore } from '../closing-report';
 import { SessionUnloadWarningService } from '../session-unload-warning.service';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { DOCUMENT, registerLocaleData } from '@angular/common';
@@ -1054,6 +1055,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
         provideRouter([]),
         SessionMusicService,
         SessionUnloadWarningService,
+        ClosingReportStore,
         { provide: MatDialog, useValue: { open: dialogOpenMock, closeAll: vi.fn() } },
         { provide: MatSnackBar, useValue: { open: vi.fn() } },
         { provide: QuizStoreService, useValue: quizStoreMock },
@@ -2101,9 +2103,91 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.detectChanges();
     expect(
       fixture.nativeElement.querySelector('.session-host__finished-sub')?.textContent,
-    ).toContain('nur beim Abschluss');
+    ).toContain('In diesem Tab sind keine Downloads verfügbar');
+    expect(fixture.nativeElement.querySelector('.session-host__finished')?.textContent).toContain(
+      'Zur Startseite',
+    );
     expect(fixture.nativeElement.querySelector('.session-host__export-actions')).toBeNull();
     fixture.destroy();
+  });
+
+  it('bietet nach dem einmaligen Verlagsabschluss im empfangenden Tab PDF und CSV auf Wunsch an', async () => {
+    const quizRunId = '7ca52859-5613-482d-9e79-7deab4ef7b50';
+    const session = {
+      ...defaultSession,
+      status: 'RESULTS' as const,
+      quizRunId,
+      publisherResults: {
+        endsAt: null,
+        policy: { retention: 'NONE', laterExport: false } as const,
+      },
+    };
+    getInfoQueryMock.mockResolvedValue(session);
+    const fixture = setup();
+    const view = fixture.componentInstance;
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    view.session.set(session);
+    const pdf = { fileName: 'plan.pdf', mimeType: 'application/pdf', contentBase64: 'JVBERg==' };
+    const download = vi
+      .spyOn(TestBed.inject(SessionResultsExportService), 'downloadPdf')
+      .mockImplementation(() => undefined);
+    const csv = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const url = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    const reply = {
+      status: 'FINISHED',
+      quizRunId,
+      currentQuestion: null,
+      closingReport: {
+        quizRunId,
+        origin: 'PUBLISHER',
+        sessionCode: session.code,
+        sessionId: session.id,
+        quizName: 'Test',
+        finishedAt: new Date().toISOString(),
+        participantCount: 1,
+        questions: [],
+        enableLearningDebrief: true,
+        pdf,
+      },
+    };
+    try {
+      nextQuestionMutateMock.mockResolvedValueOnce(reply);
+      const pending = view.nextQuestion();
+      view.statusUpdate.set({ status: 'FINISHED', currentQuestion: null, quizRunId });
+      fixture.detectChanges();
+      expect(host.querySelector('.session-host__finished-sub')?.textContent).toContain(
+        'vorbereitet',
+      );
+      expect(await view.canDeactivate()).toBe(false);
+      await pending;
+      fixture.detectChanges();
+      expect(nextQuestionMutateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ quizRunId, closingPdfLocale: 'de' }),
+      );
+      expect(view.statusUpdate()).not.toHaveProperty('closingReport');
+      expect(csv).not.toHaveBeenCalled();
+      expect(download).not.toHaveBeenCalled();
+      const plan = host.querySelector<HTMLButtonElement>('.session-host__export-pdf-btn')!;
+      expect(plan.textContent).toContain('Nachbesprechungsplan');
+      plan.click();
+      expect(download).toHaveBeenCalledWith(pdf);
+      host.querySelector<HTMLButtonElement>('.closing-csv')!.click();
+      expect(csv).toHaveBeenCalledOnce();
+      expect(getExportDataQueryMock).not.toHaveBeenCalled();
+      dialogOpenMock.mockReturnValueOnce({ afterClosed: () => of(false) });
+      expect(await view.canDeactivate()).toBe(false);
+      expect(view.closingReport()?.pdf).toEqual(pdf);
+      window.dispatchEvent(new Event('pagehide'));
+      fixture.detectChanges();
+      expect(host.querySelector('.closing-csv')).toBeNull();
+    } finally {
+      csv.mockRestore();
+      download.mockRestore();
+      url.mockRestore();
+      fixture.destroy();
+    }
   });
 
   it('richtet Q&A nach Quiz-FINISHED ohne bestehende Fragerunde ein', async () => {
@@ -8668,6 +8752,28 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
 
     expect(component.musicMuted()).toBe(true);
     expect(component.activeMusicTrack()).toBeNull();
+    fixture.destroy();
+  });
+
+  it('verweist für einen einmaligen globalen Abschluss auf das ursprüngliche Gerät', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'ACTIVE',
+      quizRunId: '91000000-0000-4000-8000-000000000001',
+      publisherResults: { policy: { retention: 'NONE', laterExport: false }, endsAt: null },
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.isPairedHostClient.set(true);
+    await fixture.componentInstance.onSessionEndAnchorClick();
+    expect(endMutateMock).not.toHaveBeenCalled();
+    expect(TestBed.inject(MatSnackBar).open).toHaveBeenCalledWith(
+      expect.stringContaining('auf dem Gerät'),
+      '',
+      expect.anything(),
+    );
+    expect(fixture.componentInstance.sessionEndPending()).toBe(false);
     fixture.destroy();
   });
 

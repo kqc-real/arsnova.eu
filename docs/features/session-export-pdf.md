@@ -47,6 +47,12 @@ rekonstruiert.
 - **Unter Exportieren:** barrierefreies PDF/UA und Rohdaten-CSV als Downloads.
 - Vor dem Abruf erneuert die Ansicht den Host-Zugang. Nach `UNAUTHORIZED` wiederholt sie den Abruf einmal, sofern der Zugang erneuert werden kann. Ist der Zugang abgelaufen und nicht erneuerbar, verweist die App auf die Quizsammlung.
 
+### Verlagsquiz ohne späteren Export
+
+Bei `laterExport=false` bereitet die App die Downloads beim Quizabschluss vor. Die Lehrkraft wählt auf der Abschlussseite **Nachbesprechungsplan herunterladen (PDF)** oder **Ergebnisse als CSV herunterladen**. Die Downloads starten erst nach Auswahl. Beide lassen sich im selben Tab wiederholen, bis die Lehrkraft die Seite verlässt oder neu lädt. Die [Ergebnisfrist](session-lifecycle.md#verlagsläufe-der-phase-0b) gilt weiterhin. Ein späterer Abruf über Quizkarte oder Server ist ausgeschlossen.
+
+Die Host-Aktionen `nextQuestion`, `skipQuestion` und `end` können mit `closingPdfLocale` das Standard-PDF in der einmaligen Antwort `closingReport` anfordern. Bei aktivierter Lernstandsauswertung verarbeitet der PDF-Worker die bereits freigegebenen Aggregate nach dem Commit. Externe Bilder lädt dieser Pfad nicht nach. Bei belegtem Worker, Fehler oder mehr als zwölf Sekunden Wartezeit erhält die Lehrkraft die CSV-Daten und einen Hinweis. Bei ausgeschalteter Auswertung erklärt die Abschlussseite, warum nur CSV verfügbar ist. PDF/UA, Bonusliste und Q&A sind keine Bestandteile der einmaligen Antwort.
+
 ### Quiz-Sammlung (Quizkarte)
 
 Nach mindestens einem beendeten Live-Durchlauf:

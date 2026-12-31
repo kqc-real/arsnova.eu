@@ -3370,15 +3370,20 @@ export type HostSteeringWithTimerOverrideInput = z.infer<
   typeof HostSteeringWithTimerOverrideInputSchema
 >;
 
+// Nur für die einmalige Abschlussantwort. Kein nachträglicher Exportauftrag.
+export const EndSessionInputSchema = GetSessionInfoInputSchema.extend({
+  closingPdfLocale: z.enum(APP_LOCALES).optional(),
+});
+
 /** Input: Nächste Frage steuern (optional inkl. Überspringen der zuletzt gezeigten Ergebnisfrage). */
-export const NextQuestionInputSchema = GetSessionInfoInputSchema.extend({
+export const NextQuestionInputSchema = EndSessionInputSchema.extend({
   /** Nur für den Rücksprung-Fall: überspringt genau die bereits gezeigte Ergebnisfrage. */
   skipCurrentResultQuestion: z.boolean().optional(),
 });
 export type NextQuestionInput = z.infer<typeof NextQuestionInputSchema>;
 
 /** Host-Aktion: genau die erwartete aktuell geöffnete Frage auslassen. */
-export const SkipQuestionInputSchema = GetSessionInfoInputSchema.extend({
+export const SkipQuestionInputSchema = EndSessionInputSchema.extend({
   questionId: z.string().uuid(),
 });
 export type SkipQuestionInput = z.infer<typeof SkipQuestionInputSchema>;
@@ -6613,12 +6618,6 @@ export const SessionExportDTOSchema = z.object({
 });
 export type SessionExportDTO = z.infer<typeof SessionExportDTOSchema>;
 
-// Nur die Antwort an den abschließenden Host, niemals Statuskanal oder Replay.
-const closingReport = { closingReport: SessionExportDTOSchema.optional() };
-export const HostSkipQuestionOutputSchema = SkipQuestionOutputSchema.extend(closingReport);
-export const HostNextQuestionOutputSchema = SessionStatusUpdateSchema.extend(closingReport);
-export const HostEndOutputSchema = EndSessionOutputSchema.extend(closingReport);
-
 /** Output: Session-Ergebnisbericht als PDF (Base64 für Download). */
 export const SessionExportPdfOutputSchema = z.object({
   fileName: z.string(),
@@ -6626,6 +6625,19 @@ export const SessionExportPdfOutputSchema = z.object({
   contentBase64: z.string(),
 });
 export type SessionExportPdfOutput = z.infer<typeof SessionExportPdfOutputSchema>;
+
+// Nur die Antwort an den abschließenden Host, niemals Statuskanal oder Replay.
+export const ClosingReportSchema = SessionExportDTOSchema.extend({
+  enableLearningDebrief: z.boolean(),
+  // Die einmalige Freigabe bei NONE bleibt an den empfangenden Tab gebunden.
+  downloadUntil: z.string().datetime().optional(),
+  pdf: SessionExportPdfOutputSchema.optional(),
+});
+export type ClosingReport = z.infer<typeof ClosingReportSchema>;
+const closingReport = { closingReport: ClosingReportSchema.optional() };
+export const HostSkipQuestionOutputSchema = SkipQuestionOutputSchema.extend(closingReport);
+export const HostNextQuestionOutputSchema = SessionStatusUpdateSchema.extend(closingReport);
+export const HostEndOutputSchema = EndSessionOutputSchema.extend(closingReport);
 
 // ---------------------------------------------------------------------------
 // Admin (Epic 9)

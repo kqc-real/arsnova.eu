@@ -6,7 +6,10 @@ import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 const prismaMock = vi.hoisted(() => ({
   session: {
     findUnique: vi.fn(),
+    update: vi.fn(),
   },
+  $executeRaw: vi.fn(),
+  $transaction: vi.fn(),
 }));
 
 const rateLimitMocks = vi.hoisted(() => ({
@@ -101,7 +104,8 @@ import {
   isHostSessionTokenValid,
   isOriginalHostSessionToken,
 } from '../lib/hostAuth';
-import { hashHostPairingSecret } from '../lib/hostPairing';
+import { hashHostPairingSecret, invalidateHostPairingForSession } from '../lib/hostPairing';
+import { sessionRouter } from '../routers/session';
 import { sessionHostPairingRouter } from '../routers/sessionHostPairing';
 
 const CODE = 'ABC123';
@@ -154,6 +158,62 @@ describe('session host pairing (Story 2.10 Slice 1)', () => {
     rateLimitMocks.checkHostPairingClaimRate.mockResolvedValue({ allowed: true });
     prismaMock.session.findUnique.mockResolvedValue({ id: 'sess-1', status: 'LOBBY' });
     originalToken = await createHostSessionToken(CODE);
+  });
+
+  it('erhält bei einmaligem Export den Lauf für den Originalhost und widerruft erst bei SESSION_END', async () => {
+    const { claimed } = await pairDevice(originalToken);
+    const token = claimed.token!.pairedHostToken;
+    const run = '91000000-0000-4000-8000-000000000001';
+    const currentRun = {
+      origin: 'PUBLISHER',
+      endedAt: null,
+      publisherBinding: {
+        workspaceId: run,
+        quizId: run,
+        publishedVersionId: run,
+        policyRevision: 1,
+        profileVersion: 11,
+        revision: 1,
+        mode: 'PASSWORD',
+        rules: {
+          creation: 'EDITORIAL',
+          reveal: 'HOST',
+          features: {
+            editorialAccess: true,
+            peerInstruction: true,
+            qa: false,
+            quickFeedback: false,
+          },
+          results: { retention: 'NONE', laterExport: false },
+          resumeAfterClose: { teacher: false, participant: false },
+        },
+        adjustments: { selection: false, order: false, timer: false, presentation: false },
+        options: { selection: [run] },
+      },
+    };
+    prismaMock.session.findUnique.mockResolvedValue({
+      id: 'sess-1',
+      status: 'ACTIVE',
+      quizRunId: run,
+      currentRun,
+    });
+    prismaMock.$transaction.mockImplementation(async (fn) => fn(prismaMock));
+    const phone = sessionRouter.createCaller({
+      req: { headers: { 'x-host-token': token } } as unknown as IncomingMessage,
+    });
+    for (const closingPdfLocale of [undefined, 'de'] as const) {
+      await expect(
+        phone.end({ code: CODE, quizRunId: run, closingPdfLocale }),
+      ).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        message: 'CLOSING_REPORT_ORIGINAL_HOST_REQUIRED',
+      });
+    }
+    expect(prismaMock.session.update).not.toHaveBeenCalled();
+    expect(await isHostSessionTokenValid(CODE, token)).toBe(true);
+    await invalidateHostPairingForSession(CODE, 'sess-1');
+    expect(await isHostSessionTokenValid(CODE, token)).toBe(false);
+    expect(await isOriginalHostSessionToken(CODE, originalToken)).toBe(true);
   });
 
   trpcDodIt(

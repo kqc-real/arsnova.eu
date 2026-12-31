@@ -73,9 +73,10 @@ export function renderBackToOverviewHtml(labels: SessionResultsReportLabels): st
 
 export function renderCoverBrandHtml(instanceName: InstanceName, brand?: ReportBrand): string {
   if (brand) {
+    // Chromium zeichnet Bilder mit leerem alt im getaggten PDF ohne Strukturzuordnung.
     const image =
       brand.logo && /^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+=*$/.test(brand.logo)
-        ? `<img src="${brand.logo}" width="46" height="46" alt="" />`
+        ? `<img src="${brand.logo}" width="46" height="46" alt="${escapeHtml(brand.name)}" />`
         : '';
     return `<div class="report-cover-brand">${image}<span class="report-cover-brand-text">${escapeHtml(brand.header ?? brand.name)}</span></div>`;
   }

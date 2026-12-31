@@ -199,17 +199,29 @@ class PlanTest(unittest.TestCase):
         with patch.object(r, "command", side_effect=["200 image/png", "200 text/html"]), self.assertRaises(RuntimeError):
             r.check_brand_assets(profile)
 
+    def test_report_logo_on_both_replicas(self):
+        profile = json.loads((Path(__file__).resolve().parents[3] / r.profile_path(11)).read_bytes())
+        report = profile["branding"]["design"]["report"]
+        self.assertEqual(report["logoPath"], "/publisher-assets/westermann-192.png")
+        report["logoPath"] = "/publisher-assets/report.png"
+        with patch.object(r, "command", return_value="200 image/png") as command:
+            r.check_brand_assets(profile)
+            urls = {c.args[-1] for c in command.call_args_list}
+            for port in (3000, 13100):
+                self.assertIn(f"http://127.0.0.1:{port}/publisher-assets/report.png", urls)
+
     def test_quiz_only_preview_and_return(self):
         self.assertIn("version IN (2, " + ", ".join(map(str, sorted(r.PROFILES))) + ")", r.IDLE_SQL)
-        for current, target in [(9, 10), (10, 9)]:
+        for current, target in [(9, 10), (10, 9), (9, 11), (11, 9), (10, 11), (11, 10)]:
             profile, preview = profile_change()
             profile["version"] = preview["proposedVersion"] = target
             preview["activeVersion"] = current
-            preview["changes"].append({"field": "features"})
+            if 9 in (current, target):
+                preview["changes"].append({"field": "features"})
             with patch.object(r, "profile_request", return_value=preview):
                 r.switch_profile("profile-preview", TARGET, {"app-a": "a"}, profile, "edge", b"")
                 for bad in ("startProtection", "quizRules", "results"):
-                    preview["changes"][1]["field"] = bad
+                    preview["changes"][-1]["field"] = bad
                     with self.assertRaises(RuntimeError):
                         r.switch_profile("profile-preview", TARGET, {"app-a": "a"}, profile, "edge", b"")
 
@@ -447,6 +459,10 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
             response = responses[10][1].replace(wrong, wrong.replace("false", "true") if "false" in wrong else wrong.replace("true", "false"))
             with patch.object(r, "command", side_effect=[health, response, html] * 3), patch.object(r, "transport_probe"), self.assertRaises(RuntimeError):
                 r.public(TARGET)
+        wrong_logo = json.loads(json.dumps(templates[11]))
+        wrong_logo["branding"]["design"]["report"]["logoPath"] = "/publisher-assets/buch-192.png"
+        with patch.object(r, "command", side_effect=[health, data(wrong_logo), html] * 3), self.assertRaisesRegex(RuntimeError, "Instanzprofil"):
+            r.public(TARGET)
         trio = [health, profile, html]
         with (
             patch.object(r, "command", side_effect=trio * 3),
@@ -717,6 +733,35 @@ class SwitchTest(unittest.TestCase):
                                             call("a", "activateIfLinksUnchanged", profile, 8)])
         self.command.assert_called_with("docker", "start", "gateway-id")
         self.public.assert_called_once_with(TARGET)
+
+    def test_report_logo_sync_and_manual_rollback_require_clean_links(self):
+        for current, target, action, operation in (
+            (10, 11, "profile-sync", "activateIfLinksUnchanged"),
+            (11, 10, "profile-activate", "activateIfEnabledLinksUnchanged"),
+        ):
+            profile = json.loads((Path(__file__).resolve().parents[3] / r.profile_path(target)).read_bytes())
+            _, preview = profile_change()
+            preview.update(activeVersion=current, proposedVersion=target, previouslyActivated=target == 10)
+            ids = self.services.return_value
+            self.read_env.return_value = line(TARGET)
+            self.inspect.side_effect = [False]
+            self.public.return_value = target
+            self.command.reset_mock()
+            rejected = [{"affectedEnabledLinks": 1}, {"changes": [{"field": "features"}]}]
+            if action == "profile-sync":
+                rejected.append({"affectedQuizLinks": 1})
+            for bad in rejected:
+                with (patch.object(r, "profile_request", return_value={**preview, **bad}) as op,
+                      self.assertRaises(RuntimeError)):
+                    r.switch_profile(action, TARGET, ids, profile, "gateway-id", line(TARGET))
+                op.assert_called_once_with("a", "preview", profile)
+            self.command.assert_not_called()
+            with patch.object(r, "profile_request", side_effect=[preview, {"version": target}]) as op:
+                r.switch_profile(action, TARGET, ids, profile, "gateway-id", line(TARGET))
+            self.assertEqual(op.call_args_list, [call("a", "preview", profile), call("a", operation, profile, current)])
+            self.assertEqual(self.command.call_args_list, [
+                call("docker", "stop", "-t", "15", "gateway-id"), call("docker", "start", "gateway-id")
+            ])
 
     def test_profile_rollback_expects_revision_9(self):
         profile, preview = profile_change()

@@ -129,7 +129,7 @@ test('arsnova.click · Vorlage für die automatische Aktivierung ist gültig', (
     profile,
   });
   assert.equal(profile.domain, 'arsnova.click');
-  assert.ok(profile.version >= 10);
+  assert.ok(profile.version >= 11);
   assert.equal(profile.creation, 'EDITORIAL');
   assert.equal(profile.features.editorialAccess, true);
   assert.equal(profile.appearance, 'SCHOOLBOOK');
@@ -147,6 +147,16 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
       click && current.version > 10
         ? JSON.parse(readFileSync(new URL('./rollback/arsnova.click-10.json', source), 'utf8'))
         : current;
+    if (click) {
+      const report =
+        current.version === 11
+          ? current
+          : JSON.parse(readFileSync(new URL('./rollback/arsnova.click-11.json', source), 'utf8'));
+      const expected = structuredClone(raw);
+      expected.version = 11;
+      expected.branding.design.report.logoPath = '/publisher-assets/westermann-192.png';
+      assert.deepEqual(report, expected);
+    }
     const { profile } = PublisherOperationSchema.parse({ operation: 'preview', profile: raw });
     assert.equal(profile.domain, domain);
     assert.equal(typeof profile.features.qa, 'boolean');

@@ -25,6 +25,7 @@ export type UpdateBannerSuppressionReason =
   | 'admin-motd-draft'
   | 'admin-motd-template-draft'
   | 'host-qa-title'
+  | 'closing-report'
   | 'join-draft';
 
 /**
@@ -89,6 +90,7 @@ export class UpdateBannerSuppressionService {
   private readonly reasons = signal<ReadonlySet<UpdateBannerSuppressionReason>>(new Set());
 
   readonly active = computed(() => this.reasons().size > 0);
+  readonly closingReportActive = computed(() => this.reasons().has('closing-report'));
 
   set(reason: UpdateBannerSuppressionReason, suppress: boolean): void {
     this.reasons.update((current) => {
