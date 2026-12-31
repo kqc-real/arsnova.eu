@@ -117,7 +117,7 @@
       [attr.inert]="isContentOverlayRoute() ? '' : null"
       [scrolled]="hasScrolled()"
       [home]="isHomeRoute()"
-      [homeBrand]="isHomeRoute() ? appearance.homeBrand() : undefined"
+      [homeBrand]="isHomeRoute() || isEditorialRoute() ? appearance.homeBrand() : undefined"
       [classroom]="isClassroomRoute()"
     />
   }
