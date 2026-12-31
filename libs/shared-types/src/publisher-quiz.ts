@@ -132,11 +132,32 @@ function validateDraft({ quiz }: QuizExport, ctx: z.RefinementCtx) {
 }
 
 const revision = z.int().positive().max(2147483647);
+export const PublisherQuizStatusSchema = z.enum([
+  'active',
+  'draft',
+  'published',
+  'changed',
+  'archived',
+  'all',
+]);
+export const PublisherQuizSortSchema = z.enum([
+  'updated-desc',
+  'created-desc',
+  'published-desc',
+  'title-asc',
+  'title-desc',
+  'questions-asc',
+  'questions-desc',
+]);
 export const PublisherListQuizzesSchema = PublisherWorkspaceInputSchema.extend({
   limit: z.int().min(1).max(50).default(20),
   cursor: z.uuid().optional(),
   includeArchived: z.boolean().optional(),
+  status: PublisherQuizStatusSchema.optional(),
+  sort: PublisherQuizSortSchema.optional(),
   search: z.string().trim().min(1).max(200).optional(),
+}).refine(({ status, includeArchived }) => status === undefined || includeArchived === undefined, {
+  message: 'Use either status or includeArchived',
 });
 export const PublisherGetQuizSchema = PublisherWorkspaceInputSchema.extend({ quizId: z.uuid() });
 export const PublisherCreateQuizSchema = PublisherWorkspaceInputSchema.extend({
@@ -171,6 +192,7 @@ export const PublisherQuizSummarySchema = PublisherGetQuizSchema.extend({
   updatedByAccountId: z.uuid(),
 });
 export const PublisherQuizPageSchema = z.strictObject({
+  total: z.int().nonnegative(),
   items: z
     .array(
       PublisherQuizSummarySchema.extend({
@@ -186,6 +208,8 @@ export const PublisherQuizDetailSchema = PublisherQuizSummarySchema.extend({
   startProtection: PublisherProtectionStatusSchema.optional(),
 });
 
+export type PublisherQuizStatus = z.infer<typeof PublisherQuizStatusSchema>;
+export type PublisherQuizSort = z.infer<typeof PublisherQuizSortSchema>;
 export type PublisherListQuizzes = z.infer<typeof PublisherListQuizzesSchema>;
 export type PublisherGetQuiz = z.infer<typeof PublisherGetQuizSchema>;
 export type PublisherCreateQuiz = z.infer<typeof PublisherCreateQuizSchema>;

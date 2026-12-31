@@ -1728,41 +1728,33 @@ describe('Publisher', () => {
         title: 'liest eine begrenzte Seite ohne Dokumente',
       },
       async () => {
-        db.publisherQuiz.findMany.mockResolvedValue([row, { ...row, id: randomUUID() }]);
+        const draft = { ...row, publishedRevision: null, publishedAt: null, total: 2 };
+        db.$queryRaw.mockResolvedValue([draft, { ...draft, id: randomUUID() }]);
         const page = await caller.listQuizzes({ workspaceId, limit: 1 });
         expect(page.items).toHaveLength(1);
+        expect(page.total).toBe(2);
         expect(page.nextCursor).toBe(quizId);
         expect(page.items[0]).not.toHaveProperty('document');
         expect(page.items[0].publishedRevision).toBeNull();
         expect(page.items[0].publishedAt).toBeNull();
-        const [query] = db.publisherQuiz.findMany.mock.calls[0];
-        expect(query.select.currentPublication).toEqual({
-          select: { revision: true, publishedAt: true },
-        });
-        expect(query.where).not.toHaveProperty('archivedAt');
-        expect(query).toMatchObject({ where: { workspaceId }, orderBy: { id: 'asc' }, take: 2 });
-        expect(query.select).not.toHaveProperty('document');
+        const [query] = db.$queryRaw.mock.calls[0];
+        expect(query.sql).toContain('ORDER BY q.id');
+        expect(query.sql).not.toContain('document');
+        expect(query.values).toEqual([workspaceId, 2]);
 
-        const currentPublication = {
-          revision: 1,
-          publishedAt: new Date('2026-03-15T10:20:30.000Z'),
-        };
-        db.publisherQuiz.findMany.mockResolvedValue([
-          { ...row, currentPublication },
-          { ...row, id: randomUUID(), revision: 3, currentPublication },
-        ]);
+        const publishedAt = new Date('2026-03-15T10:20:30.000Z');
+        const live = { ...draft, publishedAt, publishedRevision: 1, total: 3 };
+        db.$queryRaw.mockResolvedValue([live, { ...live, id: randomUUID(), revision: 3 }]);
         const { items } = await caller.listQuizzes({
           workspaceId,
           includeArchived: false,
           cursor: quizId,
           search: 'Test',
         });
-        expect(db.publisherQuiz.findMany.mock.lastCall?.[0].where).toMatchObject({
-          workspaceId,
-          archivedAt: null,
-          id: { gt: quizId },
-          OR: expect.any(Array),
-        });
+        const [legacy] = db.$queryRaw.mock.lastCall!;
+        expect(legacy.sql).toContain('q."archivedAt" IS NULL');
+        expect(legacy.sql).toContain('WHERE id >');
+        expect(legacy.values).toEqual([workspaceId, '%Test%', '%Test%', quizId, 21]);
         expect(items.map((item) => [item.revision, item.publishedRevision])).toEqual([
           [1, 1],
           [3, 1],
@@ -1771,11 +1763,32 @@ describe('Publisher', () => {
           '2026-03-15T10:20:30.000Z',
           '2026-03-15T10:20:30.000Z',
         ]);
-        expect(items[0]).not.toHaveProperty('currentPublication');
         await caller.listQuizzes({ workspaceId, includeArchived: true });
-        expect(db.publisherQuiz.findMany.mock.lastCall?.[0].where).toEqual({ workspaceId });
+        expect(db.$queryRaw.mock.lastCall![0].sql).not.toContain('q."archivedAt" IS NULL');
       },
     );
+    it('bindet Suche und Cursor an die sortierte Trefferliste und meldet veraltete Folgeseiten', async () => {
+      db.$queryRaw.mockResolvedValue([]);
+      const filters = {
+        workspaceId,
+        status: 'changed',
+        sort: 'questions-desc',
+        search: 'Q_1%',
+      } as const;
+      await expect(caller.listQuizzes(filters)).resolves.toEqual({
+        items: [],
+        nextCursor: null,
+        total: 0,
+      });
+      await expect(caller.listQuizzes({ ...filters, cursor: quizId })).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+      const [query] = db.$queryRaw.mock.lastCall!;
+      expect(query.sql).toContain('q."archivedAt" IS NULL AND p.revision <> q.revision');
+      expect(query.sql).toContain('ORDER BY q."questionCount" DESC, q.id');
+      expect(query.sql).toContain('SELECT pos FROM matches WHERE id =');
+      expect(query.values).toEqual([workspaceId, '%Q\\_1\\%%', '%Q\\_1\\%%', quizId, 21]);
+    });
     trpcDodIt(
       {
         procedure: 'publisher.listQuizzes',
@@ -1786,10 +1799,12 @@ describe('Publisher', () => {
       },
       async () => {
         db.publisherMembership.findFirst.mockResolvedValue(null);
-        await expect(caller.listQuizzes({ workspaceId })).rejects.toMatchObject({
+        await expect(
+          caller.listQuizzes({ workspaceId, status: 'all', sort: 'title-asc' }),
+        ).rejects.toMatchObject({
           code: 'FORBIDDEN',
         });
-        expect(db.publisherQuiz.findMany).not.toHaveBeenCalled();
+        expect(db.$queryRaw).not.toHaveBeenCalled();
       },
     );
     trpcDodIt(

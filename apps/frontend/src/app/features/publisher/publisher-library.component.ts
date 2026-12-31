@@ -5,15 +5,19 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  LOCALE_ID,
   afterNextRender,
   computed,
   inject,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import {
@@ -23,6 +27,7 @@ import {
   type PublisherCreateQuiz,
   type PublisherQuizPage,
 } from '@arsnova/shared-types';
+import { formatLocaleCount } from '../../core/locale-number.util';
 import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
 import { invalidQuiz, preparePublisherImport } from './publisher-import';
@@ -35,7 +40,14 @@ import {
 import { PublisherZipComponent } from './publisher-zip.component';
 import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 import { generateUuid } from '../quiz/data/quiz-store.service';
-import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
+import { QUIZ_SORT_OPTIONS } from '../quiz/data/quiz-sort-options';
+import {
+  codeOf,
+  defaultLibraryFilters,
+  type LibraryFilters,
+  PublisherQuizWorkspaceFacade,
+  revoked,
+} from './publisher-workspace';
 
 import { focusVisible, injectPublicationTime } from './publisher-workspace.component';
 
@@ -44,17 +56,25 @@ import { focusVisible, injectPublicationTime } from './publisher-workspace.compo
   imports: [
     RouterLink,
     MatButtonModule,
-    MatCheckboxModule,
+    MatIconModule,
+    MatSelectModule,
+    MatTooltipModule,
     MatFormFieldModule,
     MatInputModule,
     PublisherZipComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './publisher-workspace.component.scss',
+  styleUrls: ['./publisher-workspace.component.scss', './publisher-library.component.scss'],
   templateUrl: './publisher-library.component.html',
 })
 export class PublisherLibraryComponent {
-  protected readonly time = injectPublicationTime();
+  protected readonly time = injectPublicationTime('short');
+  protected readonly importHint = $localize`:@@publisher.import:Quiz oder Gesamtexport importieren`;
+  protected readonly backupHint = $localize`:@@publisher.exportAll:Gesamtexport herunterladen`;
+  protected readonly clearLabel = $localize`:@@quizList.clearSearch:Suche löschen`;
+  protected readonly previewLabel = $localize`:@@quiz.previewSaveAndOpen:Vorschau`;
+  protected readonly publicationLabel = $localize`:@@book.title:Veröffentlichung und Quizlink`;
+  protected readonly exportLabel = $localize`:@@publisher.export:JSON exportieren`;
   private readonly session = inject(PublisherQuizWorkspaceFacade);
   private readonly scope = this.session.scope()!;
   private readonly destroy = inject(DestroyRef);
@@ -64,8 +84,22 @@ export class PublisherLibraryComponent {
   private readonly document = inject(DOCUMENT);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private operation?: AbortController;
-  protected readonly appliedSearch = signal('');
-  protected readonly includeArchived = signal(false);
+  protected readonly filters = this.session.libraryFilters;
+  protected readonly defaults = defaultLibraryFilters;
+  protected readonly sortOptions = QUIZ_SORT_OPTIONS;
+  protected readonly searchLabel = $localize`:@@publisher.search:Quizze durchsuchen`;
+  protected readonly total = signal(0);
+  private readonly localeId = inject(LOCALE_ID);
+  protected readonly quizCountLabel = computed(() => {
+    const count = this.total();
+    const formattedCount = formatLocaleCount(count, this.localeId);
+    return count === 1
+      ? $localize`:@@homeHostCard.quizCountOne:${formattedCount}:count: Quiz`
+      : $localize`:@@homeHostCard.quizCountMany:${formattedCount}:count: Quizze`;
+  });
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('filter');
+  private readonly quizTitles = viewChildren<ElementRef<HTMLElement>>('quizTitle');
+  private readonly moreButton = viewChild('moreButton', { read: ElementRef<HTMLButtonElement> });
   private creating = false;
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
   readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
@@ -94,7 +128,7 @@ export class PublisherLibraryComponent {
 
   constructor() {
     this.destroy.onDestroy(() => this.operation?.abort());
-    void this.list();
+    void this.list(this.filters());
   }
 
   private focus(returnToImport = false) {
@@ -111,15 +145,17 @@ export class PublisherLibraryComponent {
   private async run(
     task: (options: ReturnType<PublisherQuizWorkspaceFacade['options']>) => Promise<void>,
     failure: string,
+    action: 'open' | 'filter' | 'more' = 'open',
   ) {
     if (this.busy()) return;
+    const focusHeading = action === 'open';
     const controller = new AbortController();
     this.operation = controller;
     this.downloads.set([]);
     this.running.set(true);
     this.error.set('');
     this.info.set('');
-    this.focus();
+    if (focusHeading) this.focus();
     try {
       const options = this.session.options(this.scope, controller.signal);
       await task(options);
@@ -127,6 +163,10 @@ export class PublisherLibraryComponent {
       if (this.destroy.destroyed || this.scope !== this.session.scope()) return;
       if (revoked(error)) {
         this.session.deny(this.scope);
+        return;
+      }
+      if (action === 'more' && codeOf(error) === 'CONFLICT') {
+        this.listChanged();
         return;
       }
       if (this.creating) this.ready.set(false);
@@ -143,7 +183,7 @@ export class PublisherLibraryComponent {
       if (controller === this.operation && !this.destroy.destroyed) {
         this.creating = false;
         this.running.set(false);
-        this.focus();
+        if (focusHeading) this.focus();
       }
     }
   }
@@ -152,23 +192,59 @@ export class PublisherLibraryComponent {
     this.operation?.abort();
   }
 
-  list(filter = '', more = false, includeArchived = this.includeArchived()) {
-    return this.run(
+  protected apply(changes: Partial<LibraryFilters> = {}) {
+    const input = this.searchInput()?.nativeElement;
+    if (!input || this.busy()) return;
+    input.value = input.value.trim();
+    return this.list({ ...this.filters(), search: input.value, ...changes }, 'filter');
+  }
+
+  protected clearSearch(input: HTMLInputElement) {
+    if (this.busy()) return;
+    input.focus();
+    input.value = '';
+    if (this.filters().search) return this.apply();
+  }
+
+  protected resetFilters() {
+    const input = this.searchInput()?.nativeElement;
+    if (!input || this.busy()) return;
+    input.focus();
+    input.value = '';
+    return this.list(defaultLibraryFilters, 'filter');
+  }
+
+  protected more() {
+    return this.list(this.filters(), 'more');
+  }
+
+  private listChanged() {
+    this.cursor.set(null);
+    this.error.set(
+      $localize`:@@publisher.listChanged:Die Quizliste hat sich geändert. Starte die Suche erneut.`,
+    );
+  }
+
+  private async list(filters = defaultLibraryFilters, action: 'open' | 'filter' | 'more' = 'open') {
+    const more = action === 'more';
+    if (this.busy() || (more && !this.cursor())) return;
+    const previous = more ? this.items() : [];
+    await this.run(
       async (options) => {
         if (!more) {
-          this.appliedSearch.set(filter.trim());
-          this.includeArchived.set(includeArchived);
+          this.filters.set(filters);
           this.items.set([]);
           this.cursor.set(null);
           this.ready.set(false);
         }
         const workspaceId = this.scope.workspace.workspaceId;
-        const search = this.appliedSearch();
+        const { search, status, sort } = filters;
         const page = await trpc.publisher.listQuizzes.query(
           {
             workspaceId,
             limit: 20,
-            includeArchived,
+            status,
+            sort,
             ...(search && { search }),
             ...(more && { cursor: this.cursor() ?? undefined }),
           },
@@ -177,11 +253,36 @@ export class PublisherLibraryComponent {
         this.session.check(this.scope, options.signal);
         if (page.items.some((item) => item.workspaceId !== workspaceId))
           throw new Error('Workspace mismatch');
-        this.items.set(more ? [...this.items(), ...page.items] : page.items);
+        if (more) {
+          const seen = new Set(previous.map((item) => item.quizId));
+          if (
+            page.total !== this.total() ||
+            page.items.some((item) => seen.has(item.quizId)) ||
+            (!page.nextCursor && previous.length + page.items.length !== page.total)
+          ) {
+            this.listChanged();
+            return;
+          }
+        }
+        this.items.set([...previous, ...page.items]);
+        this.total.set(page.total);
         this.cursor.set(page.nextCursor);
         this.ready.set(true);
       },
       $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
+      action,
+    );
+    if (action === 'open' || this.destroy.destroyed || this.session.scope() !== this.scope) return;
+    afterNextRender(
+      () => {
+        if (this.destroy.destroyed || this.busy()) return;
+        const active = this.document.activeElement;
+        const button = this.moreButton()?.nativeElement;
+        if (active && active !== this.document.body && active !== button) return;
+        const target = more ? (this.quizTitles()[previous.length]?.nativeElement ?? button) : null;
+        focusVisible(target ?? this.searchInput()?.nativeElement);
+      },
+      { injector: this.injector },
     );
   }
 

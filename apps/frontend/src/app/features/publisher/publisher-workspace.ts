@@ -4,6 +4,7 @@ import {
   PublisherDraftSchema,
   publisherQuizConflicts,
   PublisherGetQuizSchema,
+  type PublisherListQuizzes,
   type PublisherPresentation,
   type PublisherWhoAmI,
   type PublisherWorkspaceInfo,
@@ -22,6 +23,13 @@ import {
   type QuizWorkspaceDraft,
   type QuizSaveResult,
 } from '../quiz/data/quiz-workspace';
+
+export type LibraryFilters = Required<Pick<PublisherListQuizzes, 'search' | 'status' | 'sort'>>;
+export const defaultLibraryFilters: LibraryFilters = {
+  search: '',
+  status: 'active',
+  sort: 'updated-desc',
+};
 
 export interface EditorialScope {
   readonly identity: PublisherWhoAmI;
@@ -46,6 +54,7 @@ export function revoked(error: unknown) {
 @Injectable()
 export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
   readonly editorial = true;
+  readonly libraryFilters = signal(defaultLibraryFilters);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
@@ -66,6 +75,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
     this.request.abort();
     clearTimeout(this.expiry);
     this.active.set(null);
+    this.libraryFilters.set(defaultLibraryFilters);
   }
 
   deny(scope: EditorialScope | null) {
