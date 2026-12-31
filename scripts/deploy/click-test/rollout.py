@@ -43,15 +43,12 @@ RESTORE = 2
 QUIZ_TREE = "afc0eb1cb2ff9a180290451d49b70b3953a2c691"
 PROTECTION_TREE = "e2fff5dc6bd9b7da395aa5ef25e70b6179c66367"
 # Fest freigegebene Markenrevisionen aus demselben Commit wie die laufende App.
+PROFILE_PATH = "deploy/production/profiles/arsnova.click.json"
 PROFILES = {
-    8: ("deploy/production/profiles/rollback/arsnova.click-8.json",
-        "7febc7f51332eedf2cafe524580eae1d1a6c27ad30cd9766d9d0271e742bbe55"),
-    9: ("deploy/production/profiles/rollback/arsnova.click-9.json",
-        "ef42667d1a026745092c463b405e11d6af196a2faea05ab3520cd9df5a6f9eca"),
-    10: ("deploy/production/profiles/rollback/arsnova.click-10.json",
-         "0cb43118dcc523556607605551f173fb5b03ff37d121b082884900c09c97ddb1"),
-    11: ("deploy/production/profiles/arsnova.click.json",
-         "753bdd18d73b94e7ab0a96ac607ec7a84d488b61369d843987ff7772d16423f0"),
+    8: "7febc7f51332eedf2cafe524580eae1d1a6c27ad30cd9766d9d0271e742bbe55",
+    9: "ef42667d1a026745092c463b405e11d6af196a2faea05ab3520cd9df5a6f9eca",
+    10: "0cb43118dcc523556607605551f173fb5b03ff37d121b082884900c09c97ddb1",
+    11: "753bdd18d73b94e7ab0a96ac607ec7a84d488b61369d843987ff7772d16423f0",
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
@@ -396,7 +393,7 @@ def services(release):
 
 # Nur den Freigabestatus abfragen. Die Readiness öffnet kurz einen unbenannten
 # pg.Client. Nur in diesem Fall einmal neu prüfen und stets exakte Übereinstimmung fordern.
-IDLE_SQL = """
+IDLE_SQL = f"""
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
 WITH connected AS (
@@ -412,7 +409,7 @@ END
 FROM "QuizRunControl", connected
 WHERE id=1 AND enabled AND current_database()='arsnova_staging'
  AND replicas=ARRAY['arsnova-publisher-v1:1','arsnova-publisher-v1:2']
- AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, 8, 9, 10, 11));
+ AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, {", ".join(map(str, sorted(PROFILES)))}));
 COMMIT;
 """
 
@@ -556,6 +553,7 @@ def public(release):
     # Beide lokalen Zugänge und den externen Namen mit dem echten TLS-Zertifikat prüfen.
     builds = set()
     profiles = set()
+    expected = None
     for prefix in (
         "http://127.0.0.1:3000",
         "http://127.0.0.1:13100",
@@ -570,6 +568,9 @@ def public(release):
                 "*",
                 "--resolve",
                 "arsnova.click:443:127.0.0.1",
+                # Nach dem Öffnen kann der Proxy kurz noch keine Verbindung herstellen.
+                "--retry", "3", "--retry-connrefused", "--retry-delay", "1",
+                "--retry-max-time", "12",
                 "--max-time",
                 "8",
                 "-fsS",
@@ -591,35 +592,19 @@ def public(release):
             health["version"] == sha and health["status"] == health["redis"] == "ok",
             "Version oder Health abweichend",
         )
-        require(
-            ((profile["version"] == 2 and profile["branding"]["name"] == "Westermann (Test)")
-             or (profile["version"] in PROFILES and profile["branding"]["name"] == "Westermann"
-                 and profile.get("appearance") == "SCHOOLBOOK"
-                 and profile.get("liveChannels") == {"qa": profile["version"] < 10,
-                                                 "quickFeedback": profile["version"] < 10}))
-            and profile["creation"] == "EDITORIAL"
-            and profile["editorialAccess"] is True,
-            "Falsches Testprofil",
-        )
-        if profile["version"] in (9, 10, 11):
-            branding = profile["branding"]
-            design = branding["design"]
-            require(branding["primaryColor"] == "#007289"
-                    and design["colors"]["light"]["tertiary"] == "#c92331"
-                    and design["poweredByArsnova"] is True
-                    and design["homeBrand"] == {
-                        "light": "/publisher-assets/westermann-grau.png",
-                        "dark": "/publisher-assets/westermann-weiss.png",
-                    }, "Falsche Testmarke")
-            if profile["version"] in (10, 11):
-                require(design["navigation"] == {
-                    "channels": ["CLASSROOM"], "productInfo": False, "feedback": False,
-                    "announcements": False, "presetSwitcher": False, "themeSwitcher": True,
-                }, "Unerwartete Quiznavigation")
-            if profile["version"] == 11:
-                require(design["report"]["showLogo"] is True
-                        and design["report"]["logoPath"] == "/publisher-assets/westermann-192.png",
-                        "Falsches PDF-Logo")
+        require(profile["creation"] == "EDITORIAL" and profile["editorialAccess"] is True,
+                "Falsches Testprofil")
+        if profile["version"] == 2:
+            require(profile["branding"]["name"] == "Westermann (Test)", "Falsche Testmarke")
+        else:
+            if expected is None:
+                expected = verified_profile(release, profile["version"])
+            require(profile["version"] == expected["version"]
+                    and profile.get("appearance") == expected["appearance"]
+                    and profile["branding"] == expected["branding"]
+                    and profile.get("liveChannels") == {
+                        key: expected["features"].get(key, True) for key in ("qa", "quickFeedback")
+                    }, "Abweichendes öffentliches Instanzprofil")
         profiles.add(profile["version"])
         html = get("/de/publisher/login")
         build = re.search(r'name="arsnova-pwa-build" content="([a-f0-9]{64})"', html)
@@ -786,19 +771,28 @@ def start_gateway(edge, release):
     return public(release)
 
 
+def profile_path(revision):
+    if revision == max(PROFILES):
+        return PROFILE_PATH
+    return f"deploy/production/profiles/rollback/arsnova.click-{revision}.json"
+
+
 def verified_profile(release, revision):
     require(revision in PROFILES, "Unbekannte Markenrevision")
-    path, digest = PROFILES[revision]
-    # Im Vorgänger liegt die identische Revision ggf. noch am Hauptpfad.
-    # Auch in diesem Fall wird ausschließlich der freigegebene Inhalt akzeptiert.
-    if revision != 11 and not command("git", "ls-tree", release.sha, "--", path, cwd=ORIGINAL):
-        path = PROFILES[11][0]
+    path = profile_path(revision)
+    # Beim Prüfen der noch laufenden Vorgängerversion kann deren Vorlage
+    # weiterhin am Hauptpfad stehen. Auch dort muss die Prüfsumme stimmen.
+    if path != PROFILE_PATH and not command("git", "ls-tree", release.sha, "--", path, cwd=ORIGINAL):
+        path = PROFILE_PATH
     data = command("git", "show", f"{release.sha}:{path}", cwd=ORIGINAL)
-    require(hashlib.sha256((data + "\n").encode()).hexdigest() == digest,
+    require(hashlib.sha256((data + "\n").encode()).hexdigest() == PROFILES[revision],
             "Abweichende Profilvorlage")
     profile = json.loads(data)
     require(profile["version"] == revision and profile["domain"] == "arsnova.click"
-            and profile["schemaVersion"] == 2, "Falsches Zielprofil")
+            and profile["schemaVersion"] == 2 and profile["creation"] == "EDITORIAL"
+            and profile["features"]["editorialAccess"] is True
+            and profile["branding"]["name"] == "Westermann"
+            and profile["appearance"] == "SCHOOLBOOK", "Falsches Zielprofil")
     return profile
 
 
@@ -820,7 +814,7 @@ def check_brand_assets(profile):
 
 def profile_request(container, operation, profile, expected=None):
     request = {"operation": operation, "profile": profile}
-    if operation == "activate":
+    if operation in ("activateIfEnabledLinksUnchanged", "activateIfLinksUnchanged"):
         require(expected in PROFILES and expected != profile["version"], "Falsche Ausgangsrevision")
         request["expectedActiveVersion"] = expected
     return json.loads(command(
@@ -837,24 +831,44 @@ def switch_profile(action, release, ids, profile, edge, raw):
     current = preview["activeVersion"]
     require(preview["domain"] == profile["domain"] and preview["proposedVersion"] == target
             and current in PROFILES, "Unerwartete Profilvorschau")
+    automatic = action == "profile-sync"
     fields = [c["field"] for c in preview["changes"]]
-    print("Vorschau", current, "→", target, "betroffene Buchlinks",
-          preview["affectedEnabledLinks"], "Änderungen", fields, flush=True)
-    require(preview["disableEnabledLinks"] is False and preview["affectedEnabledLinks"] == 0,
+    print("Vorschau", current, "→", target, "betroffene freigegebene Quizlinks",
+          preview["affectedEnabledLinks"], "insgesamt", preview.get("affectedQuizLinks"),
+          "Veröffentlichungen kompatibel", preview.get("publishedQuizzesCompatible"),
+          "Quizstarts durch Redaktionszugang gesperrt", preview.get("quizStartsBlockedByEditorialAccess"),
+          "Änderungen", fields, flush=True)
+    if automatic and current != target and preview["previouslyActivated"] is True:
+        print("Bereits verwendete Revision bleibt zurückgenommen:", target)
+        return
+    require(preview["disableEnabledLinks"] is False
+            and type(preview["affectedEnabledLinks"]) is int and preview["affectedEnabledLinks"] == 0,
             "Buchlink-Sperre angekündigt")
+    if automatic:
+        require(type(preview["affectedQuizLinks"]) is int and preview["affectedQuizLinks"] == 0,
+                "Bestehende Quizlinks betroffen, keine automatische Aktivierung")
+    require(preview.get("quizStartsBlockedByEditorialAccess") is False,
+            "Redaktionszugang für Quizstarts nicht bestätigt, keine Aktivierung")
+    require(preview.get("publishedQuizzesCompatible") is True,
+            "Quizregeln für veröffentlichte Quizze nicht bestätigt, keine Aktivierung")
     if current == target:
         require(not fields and public(release) == target, "Aktive Revision weicht ab")
         return
-    channels_changed = min(current, target) < 10 <= max(current, target)
-    expected_fields = ["branding", "features"] if channels_changed else ["branding"]
-    require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
+    if automatic:
+        require(target > current and preview["previouslyActivated"] is False,
+                "Keine neue Profilrevision")
+    if max(current, target) <= 11:
+        channels_changed = min(current, target) < 10 <= max(current, target)
+        expected_fields = ["branding", "features"] if channels_changed else ["branding"]
+        require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
     if action == "profile-preview":
         return
-    require(action == "profile-activate", "Ungültiger Profilauftrag")
+    require(automatic or action == "profile-activate", "Ungültiger Profilauftrag")
     idle(ids)
     try:
         close_idle_gateway(edge, ids, raw)
-        result = profile_request(ids["app-a"], "activate", profile, current)
+        operation = "activateIfLinksUnchanged" if automatic else "activateIfEnabledLinksUnchanged"
+        result = profile_request(ids["app-a"], operation, profile, current)
     finally:
         # Der Profilauftrag ersetzt keine Dienste. Auch bei einer inzwischen
         # gestarteten Klasse den unveränderten Zugang wieder öffnen.
@@ -862,6 +876,7 @@ def switch_profile(action, release, ids, profile, edge, raw):
                 "Manuelle Prüfung erforderlich, Testzugang geschlossen lassen")
         active = start_gateway(edge, release)
     require(result["version"] == target and active == target, "Profilwechsel nicht bestätigt")
+    print("Profilwechsel bestätigt:", current, "→", target)
 
 
 def operate_profile(action):
@@ -869,17 +884,22 @@ def operate_profile(action):
     require(inspect(edge, "State.Running") is True, "Gateway inaktiv")
     raw = read_env()
     source = deployed(raw)
-    require(source.sha == os.environ.get("GITHUB_SHA")
-            and command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == QUIZ_TREE,
-            "Profilauftrag nur auf dem ausgelieferten Stand")
-    revision = os.environ.get("PROFILE_REVISION")
-    require(revision in ("8", "9", "10", "11"), "Keine freigegebene Zielrevision")
-    profile = verified_profile(source, int(revision))
+    if action == "profile-sync":
+        require(requested() == (source, RESTORE), "Profilauftrag nur auf dem ausgelieferten Stand")
+        revision = max(PROFILES)
+    else:
+        require(source.sha == os.environ.get("GITHUB_SHA")
+                and command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == QUIZ_TREE,
+                "Profilauftrag nur auf dem ausgelieferten Stand")
+        value = os.environ.get("PROFILE_REVISION")
+        require(value == "current" or value in map(str, PROFILES), "Keine freigegebene Zielrevision")
+        revision = max(PROFILES) if value == "current" else int(value)
+    profile = verified_profile(source, revision)
     check_config(source.image)
     ids = services(source)
     require(quiz_stage(ids["postgres"]) == RESTORE, "Zielschema fehlt")
     require(public(source) in PROFILES, "Unbekannte Ausgangsrevision")
-    if profile["version"] in (9, 10, 11):
+    if profile["version"] >= 9:
         check_brand_assets(profile)
     require(read_env() == raw and fixed_files() == edge, "Testziel geändert")
     switch_profile(action, source, ids, profile, edge, raw)
@@ -902,7 +922,7 @@ def operate(action):
     ids = services(source)
     profile_version = public(source)
     require(extended or profile_version == 2, "Vor Rückkehr zum Altstand Profil 2 wiederherstellen")
-    if profile_version in (9, 10, 11) and source != target:
+    if profile_version >= 9 and source != target:
         # Der Vorgänger kann das neue strikte Profil nicht einlesen.
         # Vor dem App-Rollback zuerst die alte Markenrevision aktivieren.
         verified_profile(target, profile_version)
@@ -936,7 +956,8 @@ def interrupted(*_):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("activate", "verify", "rollback", "profile-preview", "profile-activate"))
+    parser.add_argument("action", choices=("activate", "verify", "rollback", "profile-preview",
+                                          "profile-activate", "profile-sync"))
     args = parser.parse_args()
     require(
         platform.system() == "Linux"

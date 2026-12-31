@@ -480,6 +480,10 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         run: npx tsc -b apps/backend/tsconfig.json && node scripts/fix-esm-imports.mjs
 
+      - name: Validate instance profiles and publisher operator input
+        if: needs.changes.outputs.docs_only != 'true'
+        run: node --test scripts/phase-0c/instanzprofile.test.mjs
+
       - name: Check external video inventory
         if: needs.changes.outputs.docs_only != 'true'
         run: |
@@ -2643,6 +2647,7 @@ jobs:
             bash -c "$release_runner"
 
       - name: Öffentlicher Smoke-Test
+        id: smoke
         if: ${{ !cancelled() && (steps.release.outcome == 'success' || steps.release.outcome == 'failure') }}
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
         with:
@@ -2663,3 +2668,28 @@ jobs:
             fi
             smoke_reporter="$(git show "$DEPLOY_SHA:scripts/deploy/report-public-smoke.sh")"
             bash -c "$smoke_reporter"
+
+      - name: Instanzprofil von arsnova.click prüfen und ohne Linkänderungen aktivieren
+        if: >-
+          success() && steps.release.outcome == 'success' && steps.smoke.outcome == 'success' &&
+          github.repository == 'kqc-real/arsnova.eu' && github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' && matrix.target.arch == 'amd64' &&
+          matrix.target.environment == 'production-amd64' && matrix.target.smoke_host == 'arsnova.click'
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
+        with:
+          host: ${{ secrets.DEPLOY_HOST_AMD64 }}
+          username: ${{ secrets.DEPLOY_USER_AMD64 }}
+          key: ${{ secrets.DEPLOY_SSH_KEY_AMD64 }}
+          port: 22
+          envs: DEPLOY_DIR,DEPLOY_SHA,DEPLOY_RUN_KEY,DEPLOY_IMAGE,ARSNOVA_REQUIRED_DEPLOY_ARCH,DEPLOY_SMOKE_URL,DEPLOY_DISABLE_PRIVATE_LLM
+          command_timeout: 5m
+          script: |
+            set -eu
+            cd "$DEPLOY_DIR"
+            if [ -e "$DEPLOY_DIR/.arsnova-prod-operation.lock/amd64-public-test-916" ] || [ -L /home/deploy/arsnova-staging-916-3104/.private/public-916 ]; then
+              main="$(git ls-remote --exit-code origin refs/heads/main)"
+              test "${main%%[[:space:]]*}" = "$DEPLOY_SHA"
+              runner="$(git show "$DEPLOY_SHA:scripts/deploy/click-test/rollout.py")"
+              test -n "$runner"
+              python3 -IB -c "$runner" profile-sync
+            fi

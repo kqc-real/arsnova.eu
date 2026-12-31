@@ -4,6 +4,8 @@ import { TRPCError } from '@trpc/server';
 import {
   PublisherProfileSchema,
   PublisherProtectionSchema,
+  PublisherPublicationDocumentSchema,
+  publisherQuizConflicts,
   publisherProtectionRule,
   publisherLiveChannels,
   type PublisherLiveChannels,
@@ -132,11 +134,11 @@ async function checkProfileChange(
   if (stored && !isDeepStrictEqual(stored.configuration, profile))
     throw new Error('Profile version conflict');
 
-  if (requireValidBase) return configuredProfile(tx);
+  if (requireValidBase) return { previous: await configuredProfile(tx), known: !!stored };
   // Der bestehende Wartungsweg kann auch eine ungültige aktive Konfiguration ersetzen.
   const current = await tx.publisherProfile.findUnique({ where: { activeSlot: true } });
   const previous = PublisherProfileSchema.safeParse(current?.configuration);
-  return previous.success ? previous.data : null;
+  return { previous: previous.success ? previous.data : null, known: !!stored };
 }
 
 export function protectionStatus(
@@ -175,9 +177,47 @@ function affectedPolicies(previous: PublisherProfile | null, profile: PublisherP
   return Prisma.sql`"publishedVersionId" IS NOT NULL AND (${Prisma.join(affected, ' OR ')})`;
 }
 
+async function linkImpact(tx: Prisma.TransactionClient, affected: Prisma.Sql | null) {
+  if (!affected) return { enabled: 0, total: 0 };
+  const [impact] = await tx.$queryRaw<{ enabled: number; total: number }[]>`
+    SELECT (count(*) FILTER (WHERE "linkEnabled"))::int AS enabled, count(*)::int AS total
+    FROM "PublisherQuiz" WHERE ${affected}
+  `;
+  if (!impact) throw new Error('Missing link impact');
+  return impact;
+}
+
+// Der Quizstart prüft die veröffentlichte Fassung, nicht den aktuellen Entwurf.
+// Nur bei geänderten Regeln müssen wir die Dokumente in kleinen Gruppen laden.
+async function publishedQuizzesCompatible(
+  tx: Prisma.TransactionClient,
+  previous: PublisherProfile | null,
+  profile: PublisherProfile,
+) {
+  const rules = profile.schemaVersion === 2 && profile.quizRules;
+  if (!rules || (previous?.schemaVersion === 2 && isDeepStrictEqual(previous.quizRules, rules)))
+    return true;
+  const take = 25;
+  let after: string | undefined;
+  for (;;) {
+    const rows = await tx.publisherQuiz.findMany({
+      where: { publishedVersionId: { not: null }, ...(after && { id: { gt: after } }) },
+      select: { id: true, currentPublication: { select: { document: true } } },
+      orderBy: { id: 'asc' },
+      take,
+    });
+    for (const row of rows) {
+      const parsed = PublisherPublicationDocumentSchema.safeParse(row.currentPublication?.document);
+      if (!parsed.success || publisherQuizConflicts(parsed.data.quiz, rules).length) return false;
+      after = row.id;
+    }
+    if (rows.length < take) return true;
+  }
+}
+
 export function previewPublisherProfile(profile: PublisherProfile) {
   return publisherContent(async (tx) => {
-    const current = await checkProfileChange(tx, profile, true);
+    const { previous: current, known } = await checkProfileChange(tx, profile, true);
     // Nur validierte Profilfelder ausgeben, niemals den ungeprüften Datenbankinhalt.
     const fields = new Set([...Object.keys(current ?? {}), ...Object.keys(profile)]);
     const before: Record<string, unknown> = current ?? {};
@@ -187,19 +227,20 @@ export function previewPublisherProfile(profile: PublisherProfile) {
       .map((field) => ({ field, before: before[field] ?? null, after: after[field] ?? null }));
     const affected = affectedPolicies(current, profile);
     const extended = profile.schemaVersion === 2 || current?.schemaVersion === 2;
-    const [impact] =
-      extended && affected
-        ? await tx.$queryRaw<{ count: number }[]>`
-      SELECT count(*)::int AS count FROM "PublisherQuiz" WHERE "linkEnabled" AND ${affected}
-    `
-        : [];
+    const impact = extended ? await linkImpact(tx, affected) : null;
     return {
       domain: profile.domain,
       activeVersion: current?.version ?? null,
       proposedVersion: profile.version,
       changes,
-      disableEnabledLinks: extended ? !!impact?.count : affected !== null,
-      ...(extended && { affectedEnabledLinks: impact?.count ?? 0 }),
+      disableEnabledLinks: impact ? impact.enabled > 0 : affected !== null,
+      ...(impact && {
+        affectedEnabledLinks: impact.enabled,
+        affectedQuizLinks: impact.total,
+        quizStartsBlockedByEditorialAccess: !profile.features.editorialAccess,
+        publishedQuizzesCompatible: await publishedQuizzesCompatible(tx, current, profile),
+        previouslyActivated: known,
+      }),
     };
   });
 }
@@ -236,18 +277,38 @@ export function deactivatePublisherProfile(expected: number) {
 export async function activatePublisherProfile(
   input: unknown,
   expectedActiveVersion?: number | null,
+  operation:
+    'activate' | 'activateIfLinksUnchanged' | 'activateIfEnabledLinksUnchanged' = 'activate',
 ) {
   const profile = PublisherProfileSchema.parse(input);
   return publisherWrite(async (tx) => {
     const where = { version: profile.version };
-    const previous = await checkProfileChange(tx, profile, expectedActiveVersion !== undefined);
+    const { previous, known } = await checkProfileChange(
+      tx,
+      profile,
+      expectedActiveVersion !== undefined,
+    );
     if (
       expectedActiveVersion !== undefined &&
       (previous?.version ?? null) !== expectedActiveVersion
     )
       throw new Error('Active profile changed');
     const affected = affectedPolicies(previous, profile);
-    if (affected) {
+    const automatic = operation === 'activateIfLinksUnchanged';
+    if (operation !== 'activate') {
+      // Auch der direkte Konsolenauftrag muss den Zugang für Quizstarts erhalten.
+      requireEditorialAccess(profile);
+      if (automatic && (!previous || known || profile.version <= previous.version))
+        throw new Error('Expected a new profile revision');
+      if (!(await publishedQuizzesCompatible(tx, previous, profile)))
+        throw new Error('Profile would block published quizzes');
+      // Seit der Vorschau kann die Redaktion weitere Links freigegeben haben.
+      // Bei manueller Rücknahme dürfen nur bereits gesperrte Links betroffen sein.
+      const impact = await linkImpact(tx, affected);
+      if ((automatic ? impact.total : impact.enabled) !== 0)
+        throw new Error('Profile would change quiz links');
+    }
+    if (affected && !automatic) {
       // Auch bei einem gesperrten Link darf die Rücknahme kein altes Geheimnis wiederherstellen.
       const mode = effectiveMode(profile);
       await tx.$executeRaw`

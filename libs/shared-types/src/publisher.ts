@@ -353,6 +353,11 @@ export const PublisherOperationSchema = z.discriminatedUnion('operation', [
     // null bestätigt die erstmalige Einrichtung. Alte Betriebsaufträge haben keine Vorbedingung.
     expectedActiveVersion: PublisherProfileV1Schema.shape.version.nullable().optional(),
   }),
+  z.strictObject({
+    operation: z.enum(['activateIfLinksUnchanged', 'activateIfEnabledLinksUnchanged']),
+    profile: PublisherProfileV2Schema,
+    expectedActiveVersion: PublisherProfileV1Schema.shape.version,
+  }),
   PublisherProvisionSchema.extend({ operation: z.literal('provision') }),
   account.extend({ operation: z.literal('resetPassword'), newPassword: newPublisherPassword }),
   account.extend({ operation: z.literal('link'), workspace: label, rights: PublisherRightsSchema }),
