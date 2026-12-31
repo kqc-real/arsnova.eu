@@ -119,7 +119,9 @@ class PlanTest(unittest.TestCase):
                 self.assertEqual(r.requested(), (TARGET, False))
             sql = r.CONTRACT["scripts/deploy/publisher-runs.sql"]
             with patch.object(r, "command", side_effect=[r.QUIZ_TREE, sql]):
-                self.assertEqual(r.requested(), (TARGET, True))
+                self.assertEqual(r.requested(), (TARGET, r.RESTORE))
+            with patch.object(r, "command", side_effect=[r.PROTECTION_TREE, sql]):
+                self.assertEqual(r.requested(), (TARGET, r.PROTECTION))
             with patch.object(r, "command", side_effect=[r.QUIZ_TREE, "other"]), self.assertRaises(RuntimeError):
                 r.requested()
             with patch.object(r, "command", return_value="unknown"), self.assertRaises(RuntimeError):
@@ -146,13 +148,13 @@ class PlanTest(unittest.TestCase):
             r.verified_profile(TARGET, 7)
         versions = sorted((root / "prisma/migrations").glob("*/migration.sql"))
         lines = [p.parent.name + "|" + hashlib.sha256(p.read_bytes()).hexdigest() for p in versions]
-        self.assertEqual(versions[-1].parent.name, "20261230130000_publisher_quiz_protection")
-        for state, history, ready in (("before", lines[:-1], False), ("after", lines, True)):
+        self.assertEqual(versions[-1].parent.name, "20261231090000_publisher_game_options")
+        for state, history, ready in (("before", lines[:-3], 0), ("protection", lines[:-2], r.PROTECTION), ("after", lines, r.RESTORE)):
             with patch.object(r, "database_status", return_value="\n".join([state, *history])):
-                self.assertEqual(r.quiz_ready("db"), ready)
+                self.assertEqual(r.quiz_stage("db"), ready)
         for invalid in (["before", *lines], ["after", *lines[:-1]], ["after", *lines, "unknown"]):
             with patch.object(r, "database_status", return_value="\n".join(invalid)), self.assertRaises(RuntimeError):
-                r.quiz_ready("db")
+                r.quiz_stage("db")
 
     def test_only_migrate_matching_staging_target_once(self):
         service = {
@@ -161,20 +163,20 @@ class PlanTest(unittest.TestCase):
             "environment": {"DATABASE_URL": "postgresql://arsnova_staging:test@postgres:5432/arsnova_staging"},
         }
         cfg = {"services": {"migrate": service}}
-        with patch.object(r, "quiz_ready", side_effect=[False, True, True]), patch.object(
+        with patch.object(r, "quiz_stage", side_effect=[r.PROTECTION, r.RESTORE, r.RESTORE]), patch.object(
             r, "compose", return_value=json.dumps(cfg)
         ) as compose:
-            r.migrate_quiz("db", TARGET.image)
+            r.migrate_quiz("db", TARGET.image, r.RESTORE)
             compose.assert_called_with("run", "--rm", "-T", "--no-deps", "--pull", "never", "migrate",
                                        image=TARGET.image, timeout=90)
             compose.reset_mock()
-            r.migrate_quiz("db", TARGET.image)
+            r.migrate_quiz("db", TARGET.image, r.RESTORE)
             compose.assert_not_called()
         service["environment"]["DATABASE_URL"] = "postgresql://other:test@postgres:5432/production"
-        with patch.object(r, "quiz_ready", return_value=False), patch.object(
+        with patch.object(r, "quiz_stage", return_value=False), patch.object(
             r, "compose", return_value=json.dumps(cfg)
         ) as compose, self.assertRaises(RuntimeError):
-            r.migrate_quiz("db", TARGET.image)
+            r.migrate_quiz("db", TARGET.image, r.RESTORE)
         self.assertEqual(compose.call_count, 1)
 
     def test_brand_images_on_both_replicas(self):
@@ -188,6 +190,20 @@ class PlanTest(unittest.TestCase):
             })
         with patch.object(r, "command", side_effect=["200 image/png", "200 text/html"]), self.assertRaises(RuntimeError):
             r.check_brand_assets(profile)
+
+    def test_quiz_only_preview_and_return(self):
+        self.assertIn("version IN (2, 8, 9, 10)", r.IDLE_SQL)
+        for current, target in [(9, 10), (10, 9)]:
+            profile, preview = profile_change()
+            profile["version"] = preview["proposedVersion"] = target
+            preview["activeVersion"] = current
+            preview["changes"].append({"field": "features"})
+            with patch.object(r, "profile_request", return_value=preview):
+                r.switch_profile("profile-preview", TARGET, {"app-a": "a"}, profile, "edge", b"")
+                for bad in ("startProtection", "quizRules", "results"):
+                    preview["changes"][1]["field"] = bad
+                    with self.assertRaises(RuntimeError):
+                        r.switch_profile("profile-preview", TARGET, {"app-a": "a"}, profile, "edge", b"")
 
     def test_profile_requires_clean_preview_and_live_revision(self):
         profile, preview = profile_change()
@@ -403,7 +419,7 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
         responses = {}
         for version, (path, _) in r.PROFILES.items():
             info = json.loads((Path(__file__).resolve().parents[3] / path).read_bytes())
-            info.update(editorialAccess=True, liveChannels={"qa": True, "quickFeedback": True})
+            info.update(editorialAccess=True, liveChannels={key: info["features"][key] for key in ("qa", "quickFeedback")})
             responses[version] = [health, data(info), html]
             with patch.object(r, "command", side_effect=responses[version] * 3), patch.object(r, "transport_probe"):
                 self.assertEqual(r.public(TARGET), version)
@@ -413,6 +429,10 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
                 patch.object(r, "transport_probe"),
                 self.assertRaises(RuntimeError),
             ):
+                r.public(TARGET)
+        for wrong in ('"presetSwitcher": false', '"quickFeedback": false', '"themeSwitcher": true'):
+            response = responses[10][1].replace(wrong, wrong.replace("false", "true") if "false" in wrong else wrong.replace("true", "false"))
+            with patch.object(r, "command", side_effect=[health, response, html] * 3), patch.object(r, "transport_probe"), self.assertRaises(RuntimeError):
                 r.public(TARGET)
         trio = [health, profile, html]
         with (
@@ -666,7 +686,7 @@ class SwitchTest(unittest.TestCase):
         data = bytes(range(256)) * 2
         manifest = {name: hashlib.sha256(data).hexdigest()}
         self.video_manifest.return_value = manifest
-        with tempfile.TemporaryDirectory() as tmp, patch.object(r, "quiz_ready", return_value=True):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(r, "quiz_stage", return_value=r.RESTORE):
             home = Path(tmp).resolve()
             original = home / "arsnova-videos" / name
             original.parent.mkdir(parents=True)
@@ -706,7 +726,7 @@ class SwitchTest(unittest.TestCase):
     def test_video_archive_error_precedes_outage(self):
         self.requested.return_value = (TARGET, True)
         self.prepare_videos.side_effect = RuntimeError("archive")
-        with patch.object(r, "quiz_ready", return_value=True), self.assertRaisesRegex(RuntimeError, "archive"):
+        with patch.object(r, "quiz_stage", return_value=r.RESTORE), self.assertRaisesRegex(RuntimeError, "archive"):
             self.run_approved()
         self.replace_services.assert_not_called()
         self.command.assert_called_once_with("docker", "pull", "--platform", "linux/amd64", TARGET.image, timeout=600)
@@ -715,7 +735,7 @@ class SwitchTest(unittest.TestCase):
         self.requested.return_value = (TARGET, True)
         self.video_mount.side_effect = [Path("/previous"), self.prepare_videos.return_value]
         self.check_videos.side_effect = RuntimeError("video")
-        with (patch.object(r, "quiz_ready", return_value=True), patch.object(r, "migrate_quiz"),
+        with (patch.object(r, "quiz_stage", return_value=r.RESTORE), patch.object(r, "migrate_quiz"),
               self.assertRaisesRegex(RuntimeError, "video")):
             self.run_approved()
         self.assertEqual(self.replace_services.call_args_list, [
@@ -726,19 +746,32 @@ class SwitchTest(unittest.TestCase):
         self.public.assert_called_with(BEFORE)
 
     def test_migration_failure_reopens_unchanged_source(self):
-        self.requested.return_value = (TARGET, True)
-        with patch.object(r, "quiz_ready", return_value=False), patch.object(
+        self.requested.return_value = (TARGET, r.RESTORE)
+        with patch.object(r, "quiz_stage", return_value=False), patch.object(
             r, "migrate_quiz", side_effect=RuntimeError("migration")
         ) as migrate, self.assertRaisesRegex(RuntimeError, "migration"):
             self.run_approved()
-        migrate.assert_called_once_with("db", TARGET.image)
+        migrate.assert_called_once_with("db", TARGET.image, r.RESTORE)
         self.command.assert_called_with("docker", "start", "gateway-id")
         self.replace_services.assert_not_called()
         self.persist.assert_not_called()
 
+    def test_link_migration_on_profile_9_only_from_approved_protection_tree(self):
+        self.public.return_value = 9
+        self.requested.return_value = (TARGET, r.RESTORE)
+        with patch.object(r, "verified_profile"), patch.object(r, "quiz_stage", return_value=r.PROTECTION), patch.object(r, "transition") as transition:
+            self.command.return_value = "other"
+            with self.assertRaisesRegex(RuntimeError, "Ausgangsstand"):
+                self.run_approved()
+            transition.assert_not_called()
+            self.inspect.side_effect = [True]
+            self.command.return_value = r.PROTECTION_TREE
+            self.run_approved()
+            self.assertEqual(transition.call_args.args[5], r.RESTORE)
+
     def test_no_incompatible_release_on_profile_9(self):
         self.public.return_value = 9
-        self.requested.return_value = (TARGET, True)
+        self.requested.return_value = (TARGET, r.RESTORE)
         self.command.return_value = "{}"
         with self.assertRaisesRegex(RuntimeError, "Profilvorlage"):
             self.run_approved()

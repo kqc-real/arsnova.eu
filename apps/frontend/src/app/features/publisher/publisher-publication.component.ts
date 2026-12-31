@@ -1,13 +1,15 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   Injector,
-  LOCALE_ID,
+  TemplateRef,
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -15,6 +17,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
+import { firstValueFrom } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatRadioModule } from '@angular/material/radio';
 import { protectionLabel, protectionSummary } from './publisher-policy';
@@ -33,7 +38,7 @@ import {
 import { trpc } from '../../core/trpc.client';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
-import { focusVisible } from './publisher-workspace.component';
+import { focusVisible, injectPublicationTime } from './publisher-workspace.component';
 
 type Order = PublisherPublishQuiz | PublisherRepublishVersion;
 type Options = ReturnType<PublisherQuizWorkspaceFacade['options']>;
@@ -44,30 +49,57 @@ type State = PublisherPublications;
   imports: [
     RouterLink,
     MatRadioModule,
+    MatDialogModule,
+    MatIcon,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./publisher-workspace.component.scss', './publisher-publication.component.scss'],
+  styleUrls: [
+    './publisher-workspace.component.scss',
+    './publisher-publication.component.scss',
+    '../../shared/styles/dialog-title-header.scss',
+  ],
   templateUrl: './publisher-publication.component.html',
 })
 export class PublisherPublicationComponent {
+  private readonly location = inject(Location);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = viewChild.required<TemplateRef<unknown>>('confirmation');
+  private prompt?: MatDialogRef<unknown, boolean>;
+  private readonly secret = viewChild<ElementRef<HTMLInputElement>>('secret');
   private readonly session = inject(PublisherQuizWorkspaceFacade);
   private readonly scope = this.session.scope()!;
   private readonly injector = inject(Injector);
   private readonly destroy = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
-  private readonly date = new Intl.DateTimeFormat(inject(LOCALE_ID), {
-    dateStyle: 'medium',
-    timeStyle: 'medium',
-  });
+  readonly time = injectPublicationTime();
   private controller?: AbortController;
   private quizId = '';
   readonly data = signal<State | null>(null);
   readonly busy = signal(false);
+  protected readonly publishing = signal(false);
+  protected readonly receipt = signal<State['history'][number] | null>(null);
+  protected readonly currentVersion = computed(() => {
+    const row = this.data();
+    return row?.history.find((version) => version.id === row.publishedVersionId);
+  });
+  protected readonly publishedDraft = computed(() => {
+    const version = this.currentVersion();
+    // Nach einer Rückkehr zählt allein die aktuelle Fassung, auch wenn der Entwurf im Verlauf vorkommt.
+    return version?.revision === this.data()?.revision ? version : undefined;
+  });
+  protected readonly linkEffect = computed(() => {
+    const row = this.data();
+    if (!row?.publishedVersionId)
+      return $localize`:@@book.none:Nach der Veröffentlichung gibt die Redaktion den Quizlink separat frei.`;
+    return row.linkEnabled && row.protectionReady
+      ? $localize`:@@book.publishLive:Der freigegebene Quizlink zeigt sofort die neue Fassung.`
+      : $localize`:@@book.publishLocked:Der Quizlink bleibt gesperrt.`;
+  });
   readonly choice = signal<PublisherProtection | null>(null);
   readonly protectionLabel = protectionLabel;
   readonly protectionSummary = protectionSummary;
@@ -82,7 +114,58 @@ export class PublisherPublicationComponent {
     const current = this.data()?.startProtection;
     return !!current && current.choice !== this.choice();
   });
+  protected readonly adjustments = linkedSignal(() => this.data()?.adjustments);
+  protected readonly rulesChanged = computed(() => {
+    const saved = this.data()?.adjustments;
+    const current = this.adjustments();
+    if (!saved || !current) return false;
+    return (
+      this.changedChoice() ||
+      saved.selection !== current.selection ||
+      saved.order !== current.order ||
+      saved.timer !== current.timer ||
+      saved.presentation !== current.presentation ||
+      !!saved.gameOptions !== !!current.gameOptions
+    );
+  });
   readonly secretInvalid = signal(false);
+  protected readonly secretEntered = signal(false);
+  protected readonly canSave = computed(
+    () =>
+      this.rulesChanged() ||
+      this.secretEntered() ||
+      (this.selectedMode() === 'NONE' && !this.data()?.protectionReady),
+  );
+  protected readonly releaseBlocked = computed(
+    () => !this.data()?.protectionReady || this.canSave(),
+  );
+  protected readonly needsSecret = computed(
+    () => this.selectedMode() !== 'NONE' && (!this.data()?.protectionReady || this.changedMode()),
+  );
+
+  protected setAdjustment(key: keyof State['adjustments'], checked: boolean) {
+    this.adjustments.update((current) => current && { ...current, [key]: checked });
+  }
+
+  protected secretInput(secret: HTMLInputElement) {
+    this.secretEntered.set(!!secret.value);
+    if (this.secretInvalid()) {
+      this.secretInvalid.set(false);
+      this.error.set('');
+    }
+  }
+
+  protected get secretHref() {
+    return this.location.prepareExternalUrl(this.location.path() + '#book-secret');
+  }
+
+  protected focusSecret(event: Event) {
+    event.preventDefault();
+    const secret = this.secret()?.nativeElement;
+    const panel = secret?.closest('details');
+    if (panel) panel.open = true;
+    focusVisible(secret);
+  }
 
   selectMode(choice: PublisherProtection | null, secret: HTMLInputElement) {
     const row = this.data();
@@ -96,7 +179,7 @@ export class PublisherPublicationComponent {
       return;
     this.choice.set(choice);
     secret.value = '';
-    this.secretInvalid.set(false);
+    this.secretInput(secret);
     this.error.set('');
     this.info.set('');
   }
@@ -129,20 +212,21 @@ export class PublisherPublicationComponent {
   readonly can = (action: PublisherAction) => this.scope.workspace.actions.includes(action);
 
   constructor() {
-    this.destroy.onDestroy(() => this.controller?.abort());
+    this.destroy.onDestroy(() => {
+      this.controller?.abort();
+      this.prompt?.close();
+    });
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
         this.controller?.abort();
+        this.prompt?.close();
         this.quizId = params.get('id') ?? '';
         this.busy.set(false);
         this.deleted.set(false);
         this.data.set(null);
         void this.refresh();
       });
-  }
-  time(iso: string) {
-    return this.date.format(new Date(iso));
   }
   private focus(target?: HTMLElement) {
     afterNextRender(
@@ -166,6 +250,7 @@ export class PublisherPublicationComponent {
       workspaceId: row.workspaceId,
       quizId: row.quizId,
       expectedRevision: row.revision,
+      expectedPolicyRevision: row.policyRevision,
       expectedPublishedVersionId: row.publishedVersionId,
     };
   }
@@ -177,27 +262,37 @@ export class PublisherPublicationComponent {
       expectedPolicyRevision: row.policyRevision,
     };
   }
-  private async run(task?: (opt: Options) => Promise<unknown>, order?: Order, remove = false) {
+  private sendPublication(order: Order, options: Options) {
+    return 'sourceVersionId' in order
+      ? trpc.publisher.republishVersion.mutate(order, options)
+      : trpc.publisher.publishQuiz.mutate(order, options);
+  }
+  private async run(task?: Order | ((opt: Options) => Promise<unknown>), remove = false) {
     if (this.busy() || this.session.scope() !== this.scope) return;
     const controller = (this.controller = new AbortController());
     const target = { workspaceId: this.scope.workspace.workspaceId, quizId: this.quizId };
     this.error.set('');
     this.info.set('');
+    const order = typeof task === 'object' ? task : null;
+    this.receipt.set(null);
+    this.publishing.set(!!order);
     this.busy.set(true);
     this.printReady.set(false);
     this.retry.set(null);
     this.focus();
     try {
       const options = this.session.options(this.scope, controller.signal);
-      if (task) {
+      if (order) {
+        const receipt = await this.sendPublication(order, options);
+        this.session.check(this.scope, options.signal);
+        this.receipt.set(receipt);
+      } else if (typeof task === 'function') {
         await task(options);
         this.session.check(this.scope, options.signal);
         if (remove) {
           this.data.set(null);
           this.deleted.set(true);
-          this.info.set(
-            $localize`:@@book.deleted:Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.`,
-          );
+          this.info.set($localize`:@@book.deleted:Quiz gelöscht. Der Quizlink ist gesperrt.`);
           return;
         }
       }
@@ -213,8 +308,9 @@ export class PublisherPublicationComponent {
       }
       this.choice.set(row.startProtection?.blocked ? null : (row.startProtection?.choice ?? null));
       this.secretInvalid.set(false);
+      this.secretEntered.set(false);
       this.data.set(row);
-      if (task)
+      if (task && !order)
         this.info.set($localize`:@@book.saved:Änderung bestätigt. Du siehst den aktuellen Stand.`);
     } catch (e) {
       if (
@@ -228,7 +324,11 @@ export class PublisherPublicationComponent {
         this.session.deny(this.scope);
         return;
       }
-      if (order && codeOf(e) === 'PRECONDITION_FAILED') {
+      if (this.receipt()) {
+        this.error.set(
+          $localize`:@@book.reloadAfterPublish:Der Verlauf konnte nicht aktualisiert werden. Lade den Stand neu.`,
+        );
+      } else if (order && codeOf(e) === 'PRECONDITION_FAILED') {
         this.error.set(
           $localize`:@@book.checkQuestions:Prüfe die Fassung vor dem Veröffentlichen. Mindestens eine Frage muss aktiv sein.`,
         );
@@ -253,6 +353,7 @@ export class PublisherPublicationComponent {
     } finally {
       if (!this.destroy.destroyed && this.controller === controller) {
         this.busy.set(false);
+        this.publishing.set(false);
         this.focus();
       }
     }
@@ -260,45 +361,49 @@ export class PublisherPublicationComponent {
   refresh() {
     return this.run();
   }
-  publish(row: State, sourceVersionId?: string) {
-    if (!this.valid(row, sourceVersionId ? 'REPUBLISH' : 'PUBLISH') || row.archived) return;
-    const input = { ...this.current(row), requestId: generateUuid() };
+  async publish(row: State, sourceVersionId?: string) {
+    const action = sourceVersionId ? 'REPUBLISH' : 'PUBLISH';
+    if (this.prompt || !this.valid(row, action) || row.archived) return;
+    const source = sourceVersionId
+      ? row.history.find((version) => version.id === sourceVersionId)
+      : undefined;
     if (sourceVersionId) {
-      if (
-        !row.publishedVersionId ||
-        !row.history.some((v) => v.id === sourceVersionId) ||
-        !globalThis.confirm(
-          $localize`:@@book.confirmAgain:Diese frühere Fassung erneut veröffentlichen? Entwurf und Startschutz bleiben unverändert.`,
-        )
-      )
-        return;
-      return this.submit({
-        ...input,
-        expectedPublishedVersionId: row.publishedVersionId,
-        sourceVersionId,
-      });
-    }
-    return this.submit(input);
+      if (!source || !row.publishedVersionId || source.id === row.publishedVersionId) return;
+    } else if (this.publishedDraft()) return;
+
+    const prompt = this.dialog.open<unknown, typeof source, boolean>(this.confirmation(), {
+      data: source,
+      width: '30rem',
+      maxWidth: 'calc(100vw - 2rem)',
+      autoFocus: '.cancel-publication',
+      ariaDescribedBy: 'publication-details',
+    });
+    this.prompt = prompt;
+    const confirmed = await firstValueFrom(prompt.afterClosed());
+    this.prompt = undefined;
+    if (!confirmed || this.destroy.destroyed || !this.valid(row, action)) return;
+
+    const input = { ...this.current(row), requestId: generateUuid() };
+    return this.run(
+      source && row.publishedVersionId
+        ? {
+            ...input,
+            expectedPublishedVersionId: row.publishedVersionId,
+            sourceVersionId: source.id,
+          }
+        : input,
+    );
   }
   repeat() {
     const order = this.retry();
-    if (order) return this.submit(order);
-  }
-  private submit(order: Order) {
-    return this.run(
-      (opt) =>
-        'sourceVersionId' in order
-          ? trpc.publisher.republishVersion.mutate(order, opt)
-          : trpc.publisher.publishQuiz.mutate(order, opt),
-      order,
-    );
+    if (order) return this.run(order);
   }
   toggle(row: State) {
     if (
       !this.valid(row, 'MANAGE_LINK') ||
       row.archived ||
       !row.publishedVersionId ||
-      (!row.linkEnabled && (!row.protectionReady || this.changedChoice()))
+      (!row.linkEnabled && this.releaseBlocked())
     )
       return;
     const input = {
@@ -312,7 +417,6 @@ export class PublisherPublicationComponent {
     if (!this.valid(row, 'ARCHIVE')) return;
     const input = {
       ...this.current(row),
-      expectedPolicyRevision: row.policyRevision,
       archived: !row.archived,
     };
     return this.run((opt) => trpc.publisher.archiveQuiz.mutate(input, opt));
@@ -321,27 +425,23 @@ export class PublisherPublicationComponent {
     if (
       !this.valid(row, 'DELETE') ||
       !globalThis.confirm(
-        $localize`:@@book.confirmDelete:Entwurf und alle Veröffentlichungen endgültig löschen? Gedruckte Links werden dauerhaft unbrauchbar.`,
+        $localize`:@@book.confirmDelete:Quiz und alle Veröffentlichungen löschen? Gedruckte Links werden gesperrt. Nur die Verwaltung kann dasselbe Quiz aus einem geprüften Gesamtexport wiederherstellen. Der Link muss erneut freigegeben werden.`,
       )
     )
       return;
-    const input = { ...this.current(row), expectedPolicyRevision: row.policyRevision };
-    return this.run((opt) => trpc.publisher.deleteQuiz.mutate(input, opt), undefined, true);
+    const input = this.current(row);
+    return this.run((opt) => trpc.publisher.deleteQuiz.mutate(input, opt), true);
   }
-  saveRules(
-    row: State,
-    adjustments: State['adjustments'],
-    secret: HTMLInputElement,
-    revoke = false,
-  ) {
+  saveRules(row: State, secret: HTMLInputElement, revoke = false) {
     if (!this.valid(row, 'CHANGE_PROTECTION') || row.archived) return;
     const mode = this.selectedMode();
-    if (!mode) return;
+    const adjustments = revoke ? row.adjustments : this.adjustments();
+    if (!mode || !adjustments) return;
+    if (!revoke && !this.canSave()) return;
     let protection: PublisherLaunchPolicy['protection'];
     if (revoke) protection = { mode: 'REVOKE' };
     else if (mode === 'NONE') protection = { mode };
-    else if (secret.value || this.changedMode() || !row.protectionReady)
-      protection = { mode, secret: secret.value };
+    else if (secret.value || this.needsSecret()) protection = { mode, secret: secret.value };
     const input = PublisherLaunchPolicySchema.safeParse({
       ...this.policy(row),
       ...(!revoke && this.changedChoice() && { choice: this.choice() }),

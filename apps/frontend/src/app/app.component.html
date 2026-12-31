@@ -117,7 +117,7 @@
       [attr.inert]="isContentOverlayRoute() ? '' : null"
       [scrolled]="hasScrolled()"
       [home]="isHomeRoute()"
-      [homeBrand]="isHomeRoute() || isEditorialRoute() ? appearance.homeBrand() : undefined"
+      [homeBrand]="isClassroomRoute() ? appearance.classroomBrand() : appearance.homeBrand()"
       [classroom]="isClassroomRoute()"
     />
   }
@@ -395,7 +395,7 @@
           <div class="app-footer__more-divider" role="separator"></div>
           <button mat-menu-item type="button" (click)="openProductFeedbackFromMore()">
             <mat-icon aria-hidden="true">insights</mat-icon>
-            <span i18n="@@productFeedback.inApp.action">{{ instanceName }} verbessern</span>
+            <span i18n="@@productFeedback.inApp.action">{{ appearance.name() }} verbessern</span>
           </button>
         }
       </mat-menu>

@@ -2928,6 +2928,63 @@ describe('SessionPresentComponent', () => {
     fixture.destroy();
   });
 
+  it('zeigt in der Lobby und am Ende die Wortmarke und während der Frage nur das Symbol', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+      serverTime: MOCK_SERVER_TIME,
+      code: 'ABC123',
+      type: 'QUIZ',
+      status: 'LOBBY',
+      quizName: 'Schule',
+      title: null,
+      participantCount: 0,
+      teamMode: false,
+    });
+    const fixture = TestBed.createComponent(SessionPresentComponent);
+    const component = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    const mark = '/publisher-assets/marke.png';
+    const icon = '/publisher-assets/zeichen.png';
+    component.appearance.apply({
+      version: 9,
+      locales: ['de'],
+      creation: 'EDITORIAL',
+      editorialAccess: true,
+      branding: {
+        name: 'Verlag',
+        logoKey: 'demo',
+        primaryColor: '#006a65',
+        logoPath: '/publisher-assets/buch.png',
+        design: { homeBrand: { light: mark, dark: mark }, favicon: icon },
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const brand = (phase: string) => {
+      const area = root.querySelector('.session-present__' + phase + '-brand');
+      expect(area?.querySelector('img')?.getAttribute('src')).toBe(mark);
+      expect(area?.querySelector('img')?.alt).toBe('Verlag');
+      expect(area?.textContent).not.toContain('Verlag');
+      expect(root.querySelector('.session-present__view-actions img')).toBeNull();
+    };
+    brand('lobby');
+    const session = component.session()!;
+    component.session.set({ ...session, status: 'ACTIVE', currentQuestion: 0 });
+    fixture.detectChanges();
+    expect(root.querySelector('.session-present__view-actions img')?.getAttribute('src')).toBe(
+      icon,
+    );
+    component.session.set({ ...session, status: 'FINISHED', finishProjection: 'idle' });
+    fixture.detectChanges();
+    brand('finish');
+    expect(root.querySelector('#session-present-finish-title')?.textContent).toContain(
+      'Die Session ist beendet.',
+    );
+    component.appearance.apply(null);
+    fixture.destroy();
+  });
+
   it('zeigt ohne Beteiligung nur einen passiven Hinweis auf das Session-Ende', async () => {
     getInfoQueryMock.mockResolvedValue({
       id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',

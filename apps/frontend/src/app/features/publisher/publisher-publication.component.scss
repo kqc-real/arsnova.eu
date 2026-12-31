@@ -17,7 +17,7 @@ h3 {
   font: var(--mat-sys-title-medium);
   margin: 0;
 }
-.entry form,
+.protection form,
 fieldset,
 mat-form-field {
   min-width: 0;
@@ -25,6 +25,30 @@ mat-form-field {
 }
 form {
   width: 100%;
+  container-type: inline-size;
+}
+.secret-entry {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.save-secret {
+  justify-self: start;
+  height: auto;
+  padding-block: 0.625rem;
+}
+@container (min-width: 38rem) {
+  .secret-entry {
+    grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  }
+  .save-secret {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #secret-help {
+    grid-column: 1 / -1;
+  }
 }
 [hidden] {
   display: none;
@@ -61,4 +85,88 @@ mat-radio-button {
 }
 .protection-summary {
   font-weight: 600;
+}
+.protection-hint a {
+  display: inline-block;
+  min-height: auto;
+  hyphens: none;
+  color: var(--mat-sys-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  &:focus-visible {
+    outline-offset: 0.25rem;
+  }
+}
+
+details > summary {
+  cursor: pointer;
+  hyphens: auto;
+  min-block-size: 44px;
+  padding: 0.75rem 1rem;
+  color: var(--mat-sys-primary);
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-large);
+  font: var(--mat-sys-title-medium);
+}
+.publication-history .results {
+  margin-block: 0.75rem 0;
+  gap: 0.75rem;
+}
+
+.protection form,
+.more-actions .actions {
+  box-sizing: border-box;
+  margin-block-start: 0.75rem;
+  padding: 1rem;
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-large);
+}
+.quiz-copy {
+  flex: 1 1 22rem;
+}
+#publication-effect {
+  margin-block-start: 0.5rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+.published-state {
+  display: grid;
+  gap: 0.125rem;
+  font: var(--mat-sys-body-large);
+}
+.published-state strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-title-medium);
+  max-inline-size: 100%;
+}
+.published-state mat-icon {
+  flex: none;
+}
+.publish,
+.archive,
+.again,
+.publication-actions button {
+  height: auto;
+  padding-block: 0.625rem;
+}
+#publication-details {
+  overflow-wrap: anywhere;
+}
+#publication-details p + p {
+  margin-block-start: 1rem;
+}
+.publication-actions {
+  gap: 0.75rem;
+
+  @media (max-width: 28rem) {
+    button {
+      flex: 1 1 100%;
+      margin-inline: 0;
+    }
+  }
 }

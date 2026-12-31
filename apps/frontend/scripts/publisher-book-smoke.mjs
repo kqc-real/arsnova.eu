@@ -99,7 +99,13 @@ async function checkPrints(browser, instance, prints) {
         assert.equal(page.url(), address);
         assert.equal(await publicView.locator('form,a,input').count(), 0);
         const body = await page.locator('body').innerText();
-        for (const content of [fixture.quiz.name, 'Revision 2', 'Welche Farbe hat die', 'Gelb']) {
+        for (const content of [
+          fixture.quiz.name,
+          'Revision 2',
+          'Revision 3',
+          'Welche Farbe hat die',
+          'Gelb',
+        ]) {
           assert.ok(!body.includes(content));
         }
       }
@@ -161,16 +167,22 @@ async function exercise(browser, instance) {
     await field.press('Enter');
     await page.locator('app-publisher a[href]').press('Enter');
     await page.locator('app-publisher-library li a[href$="/release"]').first().press('Enter');
-    await panel.locator('.publish').waitFor();
+    await panel.locator('.publish,.published-state').waitFor();
     await focus(page);
   }
-  async function action(selector, dialog = false) {
-    const button = panel.locator(selector);
-    if (dialog) page.once('dialog', (d) => d.accept());
+  async function confirmPublication(selector = '.publish') {
+    await panel.locator(selector).press('Enter');
+    const cancel = page.locator('.cancel-publication');
+    await cancel.waitFor();
+    await page.waitForFunction(() => document.activeElement?.matches('.cancel-publication'));
+    await page.locator('.confirm-publication').press('Enter');
+  }
+  async function action(selector) {
     const loaded = page.waitForResponse(
       (r) => new URL(r.url()).pathname === '/trpc/publisher.listPublications',
     );
-    await button.press('Enter');
+    if (selector === '.publish' || selector === '.again') await confirmPublication(selector);
+    else await panel.locator(selector).press('Enter');
     await loaded;
     await focus(page);
     await panel.locator('[aria-busy=false]').waitFor();
@@ -225,6 +237,10 @@ async function exercise(browser, instance) {
       { times: 1 },
     );
     await panel.locator('.publish').press('Enter');
+    await page.locator('.cancel-publication').press('Escape');
+    await focus(page, '.publish');
+    assert.equal(orders.length, 0);
+    await confirmPublication();
     await Promise.race([
       done,
       page.waitForTimeout(10000).then(() => {
@@ -232,16 +248,39 @@ async function exercise(browser, instance) {
       }),
     ]);
     await focus(page);
-    assert.equal(await panel.locator('[inert] .publish').count(), 1);
+    assert.equal(await panel.locator('[inert] .publish:disabled').count(), 1);
+    assert.equal(
+      (await panel.locator('.publish').innerText()).trim(),
+      message(locale, 'book.publishing'),
+    );
     resolve();
     await focus(page, '[role=alert]');
     await action('section.library > button');
     assert.ok(orders[0]);
     assert.equal(orders[0], orders[1]);
     assert.equal((await state()).history.length, 1);
+    const summary = panel.locator('.publication-history summary');
+    assert.ok(await summary.isVisible());
+    assert.equal(await panel.locator('.publication-history[open]').count(), 0);
+    assert.ok(await panel.locator('.current-version').isHidden());
+    await summary.press('Enter');
+    await panel.locator('.current-version').waitFor();
+    assert.equal(await panel.locator('.publication-history li').count(), 1);
+    assert.equal(await panel.locator('.again').count(), 0);
+    await summary.press('Space');
+    await panel.locator('.current-version').waitFor({ state: 'hidden' });
+    assert.equal(await panel.locator('.publish').count(), 0);
+    assert.equal(
+      (await panel.locator('.published-state span').innerText()).trim(),
+      message(locale, 'book.published'),
+    );
     assert.equal(await panel.locator('.toggle,.delete,.archive,form').count(), 0);
     const first = await state();
     assert.equal(first.linkEnabled, false);
+    assert.equal(
+      await panel.locator('.published-state time').getAttribute('datetime'),
+      first.history[0].publishedAt,
+    );
     const address = first.address;
     assert.equal(new URL(address).origin, 'https://' + profile.domain);
     await checkHidden();
@@ -257,18 +296,42 @@ async function exercise(browser, instance) {
     // Neue Anmeldung nach explizitem Sitzungswechsel im selben Tab.
     await page.evaluate(() => sessionStorage.clear());
     await login(owner);
+    assert.equal(await panel.locator('.publish').count(), 0);
+    await panel.locator('.published-state').waitFor();
     if (profile.startProtection === 'PASSWORD') {
       assert.equal(await panel.locator('.toggle').isDisabled(), true);
       const field = panel.locator('input[type=password]');
-      await field.fill('kurz');
-      await panel.locator('[type=submit]').press('Enter');
+      const jump = panel.locator('.protection-hint a');
+      const releaseUrl = page.url();
+      assert.equal(await jump.getAttribute('href'), new URL(releaseUrl).pathname + '#book-secret');
+      assert.ok(await panel.locator('.secret-entry .save-secret').isDisabled());
+      assert.ok(await panel.locator('.save-rules').isDisabled());
+      await checkLayout();
+      assert.ok(await field.isVisible());
+      await panel.locator('.protection summary').press('Enter');
+      assert.ok(await field.isHidden());
+      await jump.press('Enter');
       await focus(page, 'input[type=password]');
+      assert.equal(page.url(), releaseUrl);
+      await field.fill('kurz');
+      await panel.locator('.save-secret:enabled').waitFor();
+      await field.press('Enter');
+      await focus(page, 'input[type=password][aria-invalid=true]');
       await field.fill(randomUUID());
-      await action('[type=submit]');
+      await action('.save-secret:enabled');
     }
+    assert.equal(await panel.locator('.protection-hint').count(), 0);
+    assert.ok(await panel.locator('.protection form').isHidden());
+    assert.ok(await panel.locator('.save-rules').isDisabled());
+    assert.ok(await panel.locator('.toggle').isEnabled());
     await checkHidden();
     await checkLayout();
     await action('.toggle');
+    assert.equal(
+      (await panel.locator('.published-state span').innerText()).trim(),
+      message(locale, 'book.published'),
+    );
+    assert.equal(await panel.getByText(message(locale, 'book.draft'), { exact: true }).count(), 0);
     await panel.locator('.copy').press('Enter');
     assert.equal(await page.evaluate(() => window.bookCopy), address);
     const printed = await printCode(page, address);
@@ -280,12 +343,22 @@ async function exercise(browser, instance) {
     const document = structuredClone(source.document);
     document.quiz.name = 'Revision 2';
     for (const question of document.quiz.questions) question.enabled = false;
-    await admin.saveQuiz.mutate({ ...target, document, expectedRevision: source.revision });
-    await panel.locator('.publish').press('Enter');
+    const edited = await admin.saveQuiz.mutate({
+      ...target,
+      document,
+      expectedRevision: source.revision,
+    });
+    await action('.tools button');
+    await panel.getByText(message(locale, 'book.changes'), { exact: true }).waitFor();
+    await panel.getByText(message(locale, 'book.publishLive'), { exact: true }).waitFor();
+    // Ein anderer Tab speichert nach dem Laden des Entwurfs eine weitere Änderung.
+    document.quiz.name = 'Revision 3';
+    await admin.saveQuiz.mutate({ ...target, document, expectedRevision: edited.revision });
+    await confirmPublication();
     await focus(page, '[role=alert]');
     await action('.tools button');
     const inactive = await state();
-    await panel.locator('.publish').press('Enter');
+    await confirmPublication();
     await focus(page, '[role=alert]');
     assert.equal(
       (await panel.getByRole('alert').innerText()).trim(),
@@ -298,10 +371,34 @@ async function exercise(browser, instance) {
     await admin.saveQuiz.mutate({ ...target, document, expectedRevision: inactive.revision });
     await action('.tools button');
     await action('.toggle');
+    await panel.getByText(message(locale, 'book.publishLocked'), { exact: true }).waitFor();
     await action('.publish');
     assert.equal((await state()).history[0].revision, inactive.revision + 1);
-    await action('.again', true);
+    assert.equal(await panel.locator('.publish').count(), 0);
+    assert.ok(await panel.locator('.current-version').isHidden());
+    assert.equal(await panel.locator('.again').isVisible(), false);
+    await summary.press('Enter');
+    await panel.locator('.again').waitFor();
+    await checkLayout();
+    await summary.press('Space');
+    await panel.locator('.again').waitFor({ state: 'hidden' });
+    await summary.press('Enter');
+    await action('.again');
+    await panel.locator('.publish').waitFor();
+    assert.equal(await panel.locator('.publication-history[open]').count(), 0);
+    assert.equal(await panel.locator('.publication-history li').count(), 3);
     const back = await state();
+    assert.equal(
+      await panel.locator('.quiz-copy time').getAttribute('datetime'),
+      back.history[0].publishedAt,
+    );
+    await summary.press('Enter');
+    await panel.locator('.current-version').waitFor();
+    assert.ok((await panel.locator('.current-version h3').innerText()).includes('3'));
+    assert.deepEqual(
+      await panel.locator('h3 time').evaluateAll((nodes) => nodes.map((node) => node.dateTime)),
+      back.history.map((version) => version.publishedAt),
+    );
     assert.equal(back.history[0].sourceVersionId, first.publishedVersionId);
     assert.equal(back.linkEnabled, false);
     assert.equal(await apps[0].api().getLaunchInfo.query({ slug }), null);
@@ -324,18 +421,47 @@ async function exercise(browser, instance) {
       await checkHidden();
       if (profile.startProtection === 'PASSWORD') {
         await panel.locator('input[type=password]').fill(randomUUID());
-        await action('[type=submit]');
+        await action('.save-secret:enabled');
       }
       await action('.toggle');
       const sealed = await printCode(page, saved.address);
+      const more = panel.locator('.more-actions summary');
+      assert.ok(await panel.locator('.archive').isHidden());
+      await more.press('Enter');
       if (operation === 'archive') {
+        assert.equal(
+          (await panel.locator('.archive').innerText()).trim(),
+          message(locale, 'book.archiveAndBlock'),
+        );
         await action('.archive');
         await checkHidden();
         assert.equal(await panel.locator('.toggle,.publish').count(), 0);
+        await more.press('Enter');
         await action('.archive');
         assert.equal((await state(next)).linkEnabled, false);
         await checkHidden();
+        await more.press('Enter');
         await action('.archive');
+        await panel.locator('.tools a').press('Enter');
+        await page.waitForURL(base + '/quiz/' + workspaceId);
+        const library = page.locator('app-publisher-library');
+        await library.locator('.results li').first().waitFor();
+        const archived = library
+          .locator('li')
+          .filter({ has: page.locator('a[href*="' + next.quizId + '"][href$="/release"]') });
+        const toggle = library.locator('.include-archived input');
+        assert.equal(await toggle.isChecked(), false);
+        assert.equal(await archived.count(), 0);
+        await toggle.press('Space');
+        await archived.getByText(message(locale, 'publisher.archived'), { exact: true }).waitFor();
+        assert.equal(
+          await archived.locator('time').getAttribute('datetime'),
+          saved.history[0].publishedAt,
+        );
+        await toggle.press('Space');
+        await archived.waitFor({ state: 'detached' });
+        await library.locator('.results[aria-busy=false] li').first().waitFor();
+        assert.equal(await archived.count(), 0);
       } else {
         page.once('dialog', (d) => d.accept());
         await panel.locator('.delete').press('Enter');
@@ -352,6 +478,8 @@ async function exercise(browser, instance) {
       '320/600/840/1280 px, axe, Konflikt, Fokus, Kopieren und PDF-Druck nach Freigabe, Sperre, Archiv und Löschen',
     );
   } finally {
+    await page.close();
+    await context.unrouteAll({ behavior: 'wait' });
     await context.close();
   }
   const [live] = prints;
@@ -368,6 +496,10 @@ async function exercise(browser, instance) {
   // Kein Schreiben am Quiz zwischen Profilwechsel und Rücknahme.
   activate({ ...profile, version: 2, startProtection: 'TOKEN' });
   const blocked = { ...live, expected: null };
+  const tokenState = await state();
+  assert.equal(tokenState.policyRevision, before.policyRevision + 1);
+  assert.equal(tokenState.protectionReady, false);
+  assert.equal(tokenState.linkEnabled, false);
   await checkPrints(browser, instance, [blocked]);
   activate(profile);
   await checkPrints(browser, instance, [blocked]);
@@ -375,7 +507,9 @@ async function exercise(browser, instance) {
   assert.deepEqual(after, {
     ...before,
     linkEnabled: false,
-    policyRevision: before.policyRevision + 1,
+    // Sowohl der Wechsel zu TOKEN als auch die Rücknahme setzen den geerbten Schutz zurück.
+    policyRevision: tokenState.policyRevision + 1,
+    protectionReady: profile.startProtection === 'OPEN',
   });
   assert.deepEqual(await admin.getQuiz.query(target), draft);
   const release = (row) =>
@@ -387,8 +521,20 @@ async function exercise(browser, instance) {
       enabled: true,
     });
   await assert.rejects(release(before), (e) => e.data?.code === 'CONFLICT');
-  await release(after);
-  live.expected.policyRevision = after.policyRevision + 1;
+  if (profile.startProtection === 'PASSWORD') {
+    await assert.rejects(release(after), (e) => e.data?.code === 'CONFLICT');
+    await admin.updateLaunchPolicy.mutate({
+      ...target,
+      expectedProfileVersion: after.profileVersion,
+      expectedPolicyRevision: after.policyRevision,
+      adjustments: after.adjustments,
+      protection: { mode: 'PASSWORD', secret: randomUUID() },
+    });
+  }
+  const secured = await state();
+  assert.ok(secured.protectionReady && !secured.linkEnabled);
+  await release(secured);
+  live.expected.policyRevision = secured.policyRevision + 1;
   await checkPrints(browser, instance, prints);
   console.log(
     'OK ·',

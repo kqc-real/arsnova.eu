@@ -12,7 +12,7 @@ Willkommen im Entwickler-Team von **arsnova.eu**. Dieses Dokument hilft dir als 
 
 ## 1. Quickstart: Entwicklungsumgebung einrichten
 
-Für einen neuen Rechner findest du im [Setup](SETUP.md) eine vollständige Werkzeugliste und zwei getrennte Wege. Für die eigene Unterrichtssitzung nimm den [Entwicklungsserver](#erster-lokaler-start). Für Profile, Buchlinks und Verlagskonten wähle den [isolierten Test der Redaktion](#redaktionsbackend-und-profiltest).
+Für einen neuen Rechner findest du im [Setup](SETUP.md) eine vollständige Werkzeugliste und zwei getrennte Wege. Für die eigene Unterrichtssitzung nimm den [Entwicklungsserver](#erster-lokaler-start). Für Profile, Quizlinks und Verlagskonten wähle den [isolierten Test der Redaktion](#redaktionsbackend-und-profiltest).
 
 ### Voraussetzungen
 
@@ -91,7 +91,7 @@ Das Standardprofil startet auch spaCy und den E5-Themenencoder. spaCy benötigt 
 
 ### Redaktionsbackend und Profiltest
 
-Die Verlagsredaktion gehört zum normalen Backend. In [publisher.ts](../apps/backend/src/routers/publisher.ts) findest du unter anderem Anmeldung, Arbeitsbereiche, Quizentwürfe, Veröffentlichungen und Buchlinks. Für den Einstieg in die Redaktion kannst du unmittelbar nach dem Klonen im Repository-Stamm mit laufendem Docker testen.
+Die Verlagsredaktion gehört zum normalen Backend. In [publisher.ts](../apps/backend/src/routers/publisher.ts) findest du unter anderem Anmeldung, Arbeitsbereiche, Quizentwürfe, Veröffentlichungen und Quizlinks. Für den Einstieg in die Redaktion kannst du unmittelbar nach dem Klonen im Repository-Stamm mit laufendem Docker testen.
 
 ```bash
 npm ci
@@ -100,9 +100,9 @@ npm run setup:profiles
 
 Der Befehl erzeugt je Instanz ein aktives Profil, einen Arbeitsbereich und ein temporäres Verwaltungskonto. Der Test veröffentlicht Quizze, startet getrennte Klassen und prüft die Anmeldung im Browser. Am Ende siehst du die Bestätigungen für beide Instanzen. Öffne anschließend `tmp/phase-0c/arsnova.eu.png` und `tmp/phase-0c/arsnova.click.png`. Die Container und Testkonten werden nach dem Lauf entfernt.
 
-**So erkennst du die Unterschiede.** Das Schulbuchprofil beginnt mit »Bist du bereit?« und der Codeeingabe. Unter »Für Lehrkräfte und Redaktion« kannst du Fragen aus der Klasse sammeln (Q&A), eine kurze Abstimmung starten (Blitzlicht) oder über »Zur Redaktion« die Anmeldung öffnen. Für das Quiz verwendest du den Quicklink. Die [Gestaltung](implementation/phase-0c/0c.1-startschutz.md#gestaltung-ohne-neuen-frontend-build) kommt aus dem Profil. Auf arsnova.eu steht die lokale Quizsammlung zur Verfügung. Beim Schulbuchprofil von arsnova.click führt der Aufruf der Sammlung zur Redaktionsanmeldung. Dort ist ein Passwort für den Buchstart voreingestellt. Auf beiden Instanzen darf die berechtigte Redaktion für ein einzelnes Quiz den Standard übernehmen oder ausdrücklich offen, Passwort oder Token wählen.
+**So erkennst du die Unterschiede.** Das Schulbuchprofil beginnt mit »Bist du bereit?« und der Codeeingabe. Unter »Für Lehrkräfte und Redaktion« führt »Zur Redaktion« zur Anmeldung. Westermann 10 bietet Quizze mit Hell- und Dunkelmodus. Die Lehrkraft öffnet den Quizlink auf der Verlagswebsite oder über einen QR-Code und prüft das Quiz in der Quizvorschau. Die [Gestaltung](implementation/phase-0c/0c.1-startschutz.md#gestaltung-ohne-neuen-frontend-build) kommt aus dem Profil. Auf arsnova.eu steht die lokale Quizsammlung zur Verfügung. Beim Schulbuchprofil von arsnova.click führt der Aufruf der Sammlung zur Redaktionsanmeldung. Dort ist ein Passwort für den Quizstart voreingestellt. Auf beiden Instanzen darf die berechtigte Redaktion für ein einzelnes Quiz den Standard übernehmen oder ausdrücklich offen, Passwort oder Token wählen.
 
-**So funktioniert die Bedienung bei eingerichtetem Zugang.** Melde dich auf der betreffenden Instanz unter `/de/publisher/login` an und wähle deinen Arbeitsbereich. Öffne nach dem Speichern »Veröffentlichung und Buchlink«. Veröffentliche den Entwurf, lege den Startschutz fest und gib den Link gesondert frei. Je nach Mitgliedschaft können einzelne Aktionen fehlen. Der Buchlink führt Lehrkräfte zum Klassenstart. Dein persönliches Redaktionspasswort bleibt bei dir.
+**So funktioniert die Bedienung bei eingerichtetem Zugang.** Melde dich auf der betreffenden Instanz unter `/de/publisher/login` an und wähle deinen Arbeitsbereich. Öffne nach dem Speichern »Veröffentlichung und Quizlink«. Veröffentliche den Entwurf, lege den Startschutz fest und gib den Link gesondert frei. Je nach Mitgliedschaft können einzelne Aktionen fehlen. Der Quizlink führt Lehrkräfte zum Klassenstart. Dein persönliches Redaktionspasswort bleibt bei dir.
 
 **Wenn die Anmeldung fehlt.** Ein frischer Entwicklungsserver mit `setup:dev` hat noch kein aktives Verlagsprofil und kein Redaktionskonto. Der Zugang setzt ein passendes Profil, eine persönliche Kennung und eine aktive Mitgliedschaft voraus. Die [Anleitung für das Redaktionsbackend](SETUP.md#redaktionsbackend) erklärt die Rollen und die getrennten Berechtigungen. Die [Testanleitung](TESTING.md#instanzprofile-v2) beschreibt Wiederholung und Diagnose.
 

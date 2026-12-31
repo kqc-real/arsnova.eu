@@ -52,10 +52,15 @@ import {
 })
 export class TopToolbarComponent {
   readonly appearance = inject(PublisherAppearance);
-  readonly brandHomeAria = computed(
-    () =>
-      $localize`:@@topToolbar.brandHomeAria:${this.appearance.name()}:INTERPOLATION: Startseite`,
-  );
+  readonly brandHomeAria = computed(() => {
+    if (
+      !this.appearance.brandResolved() ||
+      (this.classroom() && !this.appearance.classroomName())
+    ) {
+      return $localize`:@@common.toHome:Zur Startseite`;
+    }
+    return $localize`:@@topToolbar.brandHomeAria:${this.appearance.name()}:INTERPOLATION: Startseite`;
+  });
   /** Ab diesem Breakpoint: volle Desktop-Steuerung; darunter nur Hamburger-Menü. */
   static readonly DESKTOP_CONTROLS_MEDIA_QUERY = '(min-width: 840px)';
 
@@ -120,6 +125,11 @@ export class TopToolbarComponent {
   @Input() scrolled = false;
 
   readonly home = input(false);
+  readonly compactControls = computed(
+    () =>
+      this.home() ||
+      (!this.appearance.showPresetSwitcher() && !this.appearance.showThemeSwitcher()),
+  );
   readonly homeBrand = input<string>();
   readonly classroom = input(false);
   protected readonly device = inject(DeviceCheckService);
@@ -156,7 +166,7 @@ export class TopToolbarComponent {
         }
       }
       effect((onCleanup) => {
-        if (this.home()) {
+        if (this.compactControls()) {
           this.closeControlsMenu();
           return;
         }

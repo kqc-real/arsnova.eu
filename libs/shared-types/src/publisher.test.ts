@@ -303,6 +303,27 @@ it('trennt die beiden Live-Kanäle von der Menüauswahl und erlaubt sie einzeln 
     feedback: false,
     announcements: false,
   };
+  for (const flags of [
+    { presetSwitcher: false },
+    { themeSwitcher: false },
+    { presetSwitcher: false, themeSwitcher: true },
+  ]) {
+    const menu = { ...navigation, ...flags };
+    const parsed = PublisherProfileSchema.parse({
+      ...v2,
+      branding: { ...profile.branding, design: { navigation: menu } },
+    });
+    expect(parsed.schemaVersion === 2 && parsed.branding.design?.navigation).toEqual(menu);
+  }
+  expect(
+    PublisherProfileSchema.safeParse({
+      ...v2,
+      branding: {
+        ...profile.branding,
+        design: { navigation: { ...navigation, themeSwitcher: 'false' } },
+      },
+    }).success,
+  ).toBe(false);
   const learner = { joinTitle: 'A', codePrompt: 'B', teacherTitle: 'C', teacherHint: 'D' };
   const texts = { de: { title: 'Schule', subtitle: 'Mitmachen', learner } };
   for (const qa of [false, true])

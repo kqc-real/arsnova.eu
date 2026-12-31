@@ -13,15 +13,17 @@
 
 ## 1. Rollen-Trennung in der URL
 
-| Rolle          | Bedeutung              | URL-Segment(e)                                                                           |
-| -------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| **Host**       | Lehrperson (Steuerung) | `/session/:code/host`                                                                    |
-| **Present**    | Beamer / Projektion    | `/session/:code/present`                                                                 |
-| **Join**       | Teilnehmenden-Einstieg | `/join/:code`                                                                            |
-| **Vote**       | Teilnehmende aktiv     | `/session/:code/vote`                                                                    |
-| **Pair**       | Host-Pairing-Anfrage   | `/session/:code/pair` (Geheimnis nur im URL-Fragment, ohne Host-Token)                   |
-| **Blitzlicht** | Kanal der Live-Session | `/session/:code/host?tab=quickFeedback`, `/session/:code/vote?tab=quickFeedback`         |
-| **Admin**      | Admin/Betreiber        | `/admin` (Login; danach u. a. Sessions, **MOTD**, **Produktfeedback**-Tab, Epic 9/10/12) |
+| Rolle          | Bedeutung                  | URL-Segment(e)                                                                           |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| **Host**       | Lehrperson (Steuerung)     | `/session/:code/host`                                                                    |
+| **Present**    | Beamer / Projektion        | `/session/:code/present`                                                                 |
+| **Join**       | Teilnehmenden-Einstieg     | `/join/:code`                                                                            |
+| **Vote**       | Teilnehmende aktiv         | `/session/:code/vote`                                                                    |
+| **Pair**       | Host-Pairing-Anfrage       | `/session/:code/pair` (Geheimnis nur im URL-Fragment, ohne Host-Token)                   |
+| **Blitzlicht** | Kanal der Live-Session     | `/session/:code/host?tab=quickFeedback`, `/session/:code/vote?tab=quickFeedback`         |
+| **Redaktion**  | Persönlicher Verlagszugang | `/publisher/login`, `/publisher/quiz/:workspaceId`                                       |
+| **Quizstart**  | Lehrkraft vor dem Start    | `/publisher/book/:slug`                                                                  |
+| **Admin**      | Admin/Betreiber            | `/admin` (Login; danach u. a. Sessions, **MOTD**, **Produktfeedback**-Tab, Epic 9/10/12) |
 
 - **`/join/:code`** = Ziel des QR-Codes (Story 2.1b). Nach Nickname (oder anonym) → Redirect auf `/session/:code/vote`.
 - **`/session/:code`** ohne Segment: Im aktuellen Router **rollenabhängiger Redirect**: mit Host-Token → `/session/:code/host`, sonst `/join/:code`.
@@ -113,6 +115,23 @@ Technische Ablauf- und Betriebsdetails (Login, Token, Delete/Export, Troubleshoo
 | 16  | `/legal/imprint`         | alle         | Impressum                                                                                                                                                                                                                                                          |
 | 17  | `/legal/privacy`         | alle         | Datenschutz                                                                                                                                                                                                                                                        |
 | 18  | `/legal/accessibility`   | alle         | Erklärung zur Barrierefreiheit                                                                                                                                                                                                                                     |
+
+<a id="verlagsrouten"></a>
+
+### 2.1 Verlagsrouten und Stories aus Epic 11
+
+Die [Verlagsrouten](../apps/frontend/src/app/features/publisher/publisher.routes.ts) sind relativ zum Sprachpräfix angegeben. `/publisher/quiz` leitet zur Anmeldung weiter. Der [Server](../apps/backend/src/routers/publisher.ts) prüft Profil, Konto, Mitgliedschaft und Aktion im Arbeitsbereich. Der Quizlink hat einen eigenen Zugang für Lehrkräfte.
+
+| Route                                      | Story         | Funktion                                                                                                                      |
+| ------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/publisher/login`                         | 11.1          | Persönliche Anmeldung bei freigeschalteter Redaktion, auch über »Zur Redaktion« im Adminbereich.                              |
+| `/publisher/quiz/:workspaceId`             | 11.2          | Liste, Import und berechtigte Vorlagenexporte. Der Unterpfad `new` ohne ID führt zurück zur Liste.                            |
+| `/publisher/quiz/:workspaceId/new/:id`     | 11.2          | Neuanlage mit vorläufiger ID, optional `/preview` als Kindroute.                                                              |
+| `/publisher/quiz/:workspaceId/:id`         | 11.2          | Gespeicherten Entwurf bearbeiten, optional `/preview` als Kindroute.                                                          |
+| `/publisher/quiz/:workspaceId/:id/release` | 11.3          | Fassungen, Startschutz, Freigabe, QR-Code und Archiv.                                                                         |
+| `/publisher/book/:slug`                    | 11.3 und 11.4 | Buchadresse für die Lehrkraft. Vorschau und Start erfordern die [Prüfung der Freigabe](diagrams/phase-0.md#unterrichtsstart). |
+
+Erst der bestätigte Start liefert den Host-Zugang für `/session/:code/host`. Lernende nutzen `/join/:code`. Der Quizlink enthält weder den Host-Zugang noch ein Quizgeheimnis. Die zentrale [Instanzauswahl in 0c.5](implementation/ADMIN-FLOW.md#instanzverwaltung) ist geplant.
 
 ---
 

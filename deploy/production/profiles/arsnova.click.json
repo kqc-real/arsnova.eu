@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": 9,
+  "version": 10,
   "domain": "arsnova.click",
   "branding": {
     "name": "Westermann",
@@ -129,23 +129,23 @@
       "seo": {
         "de": {
           "title": "Westermann Quiz – Live mit deiner Klasse",
-          "description": "Mach beim Quiz deiner Klasse mit. Gib deinen Code ein oder scanne den QR-Code. Stell Fragen per Q&A und gib mit Blitzlicht Feedback."
+          "description": "Mach beim Quiz deiner Klasse mit. Gib deinen Code ein oder scanne den QR-Code."
         },
         "en": {
           "title": "Westermann Quiz – Live with your class",
-          "description": "Join your class quiz with a code or scan the QR code. Ask questions in Q&A and share quick feedback in a flash poll."
+          "description": "Join your class quiz with a code or scan the QR code."
         },
         "fr": {
           "title": "Quiz Westermann – En direct avec ta classe",
-          "description": "Participe au quiz de ta classe. Saisis ton code ou scanne le QR code. Pose tes questions et donne ton avis en direct."
+          "description": "Participe au quiz de ta classe. Saisis ton code ou scanne le QR code."
         },
         "es": {
           "title": "Quiz Westermann – En directo con tu clase",
-          "description": "Participa en el quiz de tu clase. Introduce tu código o escanea el código QR. Haz preguntas y comparte tu opinión en directo."
+          "description": "Participa en el quiz de tu clase. Introduce tu código o escanea el código QR."
         },
         "it": {
           "title": "Quiz Westermann – In diretta con la tua classe",
-          "description": "Partecipa al quiz della tua classe. Inserisci il codice o scansiona il codice QR. Fai domande e dai un riscontro in tempo reale."
+          "description": "Partecipa al quiz della tua classe. Inserisci il codice o scansiona il codice QR."
         }
       },
       "poweredByArsnova": true,
@@ -157,10 +157,12 @@
       "background": "/publisher-assets/heft.webp",
       "whiteLabel": true,
       "navigation": {
-        "channels": ["CLASSROOM", "EVENT", "QUICK"],
+        "channels": ["CLASSROOM"],
         "productInfo": false,
         "feedback": false,
-        "announcements": false
+        "announcements": false,
+        "presetSwitcher": false,
+        "themeSwitcher": true
       },
       "pwa": {
         "name": "Westermann Quiz (Test)",
@@ -184,7 +186,7 @@
             "joinTitle": "Mitmachen",
             "codePrompt": "Dein Code hat 6 Zeichen.",
             "teacherTitle": "Für Lehrkräfte und Redaktion",
-            "teacherHint": "Öffne deinen Quicklink, um das Quiz zu starten.",
+            "teacherHint": "Öffne den Quizlink auf der Website oder scanne den QR-Code zum Quiz.",
             "live": {
               "bothHint": "Im Unterricht kannst du auch Fragen sammeln (Q&A) oder kurz abstimmen lassen (Blitzlicht).",
               "qaHint": "Im Unterricht kannst du mit Q&A auch Fragen aus der Klasse sammeln.",
@@ -197,7 +199,7 @@
           "title": "Bist du bereit?",
           "subtitle": "Gib deinen Code ein oder scanne den QR-Code.",
           "welcome": "Live mit deiner Klasse",
-          "editorialNote": "Prüfe vor der Freigabe den Buchlink und den Startschutz.",
+          "editorialNote": "Prüfe den Startschutz, bevor du den Quizlink freigibst.",
           "reportHeader": "Westermann · Unterrichtsquiz",
           "reportFooter": "Testausgabe · Nur für den Unterricht",
           "links": [
@@ -212,7 +214,7 @@
             "joinTitle": "Join in",
             "codePrompt": "Your code has 6 characters.",
             "teacherTitle": "For teachers and editors",
-            "teacherHint": "Open your quick link to start the quiz.",
+            "teacherHint": "Open the quiz link on the website or scan the quiz QR code.",
             "live": {
               "bothHint": "In class, you can also collect questions with Q&A or run a quick poll with Pulse Check.",
               "qaHint": "You can also use Q&A to collect questions from your class.",
@@ -225,7 +227,7 @@
           "title": "Are you ready?",
           "subtitle": "Enter your code or scan the QR code.",
           "welcome": "Live with your class",
-          "editorialNote": "Check the book link and launch protection before publishing.",
+          "editorialNote": "Check launch protection before enabling the quiz link.",
           "reportHeader": "Westermann · Classroom quiz",
           "reportFooter": "Test edition · For classroom use only",
           "links": [
@@ -240,7 +242,7 @@
             "joinTitle": "Participer",
             "codePrompt": "Ton code contient 6 caractères.",
             "teacherTitle": "Enseignement et rédaction",
-            "teacherHint": "Ouvre ton lien direct pour lancer le quiz.",
+            "teacherHint": "Ouvre le lien du quiz sur le site ou scanne le code QR du quiz.",
             "live": {
               "bothHint": "En classe, tu peux aussi recueillir des questions avec Q&R ou lancer un sondage avec Feedback express.",
               "qaHint": "En classe, tu peux aussi recueillir des questions avec Q&R.",
@@ -253,7 +255,7 @@
           "title": "On commence ?",
           "subtitle": "Entre ton code ou scanne le code QR.",
           "welcome": "En direct avec ta classe",
-          "editorialNote": "Vérifiez le lien du manuel et la protection du lancement avant publication.",
+          "editorialNote": "Vérifie la protection du lancement avant d’activer le lien du quiz.",
           "reportHeader": "Westermann · Quiz en classe",
           "reportFooter": "Édition de test · Usage en classe uniquement",
           "links": [
@@ -268,7 +270,7 @@
             "joinTitle": "Participar",
             "codePrompt": "Tu código tiene 6 caracteres.",
             "teacherTitle": "Para docentes y editores",
-            "teacherHint": "Abre tu enlace directo para empezar el quiz.",
+            "teacherHint": "Abre el enlace del cuestionario en la web o escanea su código QR.",
             "live": {
               "bothHint": "En clase también puedes recoger preguntas con Q&A o hacer una votación con Sondeo rápido.",
               "qaHint": "En clase también puedes recoger preguntas con Q&A.",
@@ -281,7 +283,7 @@
           "title": "¿Empezamos?",
           "subtitle": "Escribe tu código o escanea el código QR.",
           "welcome": "En directo con tu clase",
-          "editorialNote": "Comprueba el enlace del libro y la protección de inicio antes de publicar.",
+          "editorialNote": "Comprueba la protección de inicio antes de activar el enlace del cuestionario.",
           "reportHeader": "Westermann · Quiz en clase",
           "reportFooter": "Edición de prueba · Solo para uso en clase",
           "links": [
@@ -296,7 +298,7 @@
             "joinTitle": "Partecipa",
             "codePrompt": "Il tuo codice ha 6 caratteri.",
             "teacherTitle": "Per docenti e redazione",
-            "teacherHint": "Apri il link diretto per avviare il quiz.",
+            "teacherHint": "Apri il link del quiz sul sito o scansiona il codice QR del quiz.",
             "live": {
               "bothHint": "In classe puoi anche raccogliere domande con Q&A o far votare la classe con Sondaggio rapido.",
               "qaHint": "In classe puoi anche raccogliere domande con Q&A.",
@@ -309,7 +311,7 @@
           "title": "Ci sei?",
           "subtitle": "Inserisci il tuo codice o scansiona il codice QR.",
           "welcome": "In diretta con la tua classe",
-          "editorialNote": "Controlla il link del libro e la protezione di avvio prima della pubblicazione.",
+          "editorialNote": "Controlla la protezione di avvio prima di attivare il link del quiz.",
           "reportHeader": "Westermann · Quiz in classe",
           "reportFooter": "Edizione di prova · Solo per uso didattico",
           "links": [
@@ -333,8 +335,8 @@
   "features": {
     "editorialAccess": true,
     "peerInstruction": true,
-    "qa": true,
-    "quickFeedback": true
+    "qa": false,
+    "quickFeedback": false
   },
   "results": {
     "retention": "NONE",

@@ -135,14 +135,34 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
     assert.deepEqual(profile.resumeAfterClose, { teacher: !click, participant: !click });
     assert.deepEqual(profile.locales, APP_LOCALES);
     if (click) {
-      assert.equal(profile.version, 9);
+      assert.equal(profile.version, 10);
       assert.equal(profile.branding.name, 'Westermann');
       const prior = JSON.parse(
-        readFileSync(new URL('./rollback/arsnova.click-8.json', source), 'utf8'),
+        readFileSync(new URL('./rollback/arsnova.click-9.json', source), 'utf8'),
       );
-      assert.deepEqual({ ...profile, version: 8, branding: prior.branding }, prior);
+      assert.equal(prior.version, 9);
+      assert.deepEqual(
+        {
+          ...profile,
+          version: 9,
+          branding: prior.branding,
+          features: { ...profile.features, qa: true, quickFeedback: true },
+        },
+        prior,
+      );
+      assert.equal(profile.features.qa, false);
+      assert.equal(profile.features.quickFeedback, false);
+      assert.equal(profile.reveal, 'HOST');
+      assert.equal(profile.quizRules.questionTypes, undefined);
       const design = profile.branding.design;
-      assert.deepEqual(design.navigation.channels, ['CLASSROOM', 'EVENT', 'QUICK']);
+      assert.deepEqual(design.navigation, {
+        channels: ['CLASSROOM'],
+        productInfo: false,
+        feedback: false,
+        announcements: false,
+        presetSwitcher: false,
+        themeSwitcher: true,
+      });
       assert.equal(design.whiteLabel, true);
       assert.equal(design.poweredByArsnova, true);
       assert.equal(design.colors.light.primary, '#007289');
@@ -187,7 +207,8 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
         ];
         assert.doesNotMatch(home.join(' '), /westermann/i, lang);
       }
-      assert.match(design.texts.de.learner.teacherHint, /Quicklink/);
+      assert.match(design.texts.de.learner.teacherHint, /Quizlink.*Website.*QR-Code/);
+      assert.match(design.texts.de.editorialNote, /Quizlink/);
       const live = design.texts.de.learner.live;
       assert.doesNotMatch(Object.values(live).join(' '), /Publikum/);
       assert.match(live.bothHint, /Unterricht.*Q&A.*Blitzlicht/);
@@ -201,7 +222,7 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
       );
       assert.ok(
         Buffer.byteLength(
-          JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 8 }),
+          JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 9 }),
         ) < 16384,
       );
       assert.equal(profile.quizRules.switches.showLeaderboard.value, true);

@@ -129,9 +129,11 @@
               <span i18n>Einstellungen anpassen</span>
             }
           </button>
-          <span class="quiz-form__preset-chip">{{ presetBadgeLabel() }}</span>
+          @if (appearance.showPresetSwitcher()) {
+            <span class="quiz-form__preset-chip">{{ presetBadgeLabel() }}</span>
+          }
         </div>
-        @if (hasLocalPresetOverrides()) {
+        @if (appearance.showPresetSwitcher() && hasLocalPresetOverrides()) {
           <div class="quiz-form__preset-note" role="note" aria-live="polite">
             <mat-icon aria-hidden="true">info</mat-icon>
             <p class="quiz-form__preset-note-text" i18n="@@quiz.new.presetOverridesHint">
@@ -166,25 +168,26 @@
               </div>
             </div>
             <mat-card-content class="l-stack l-stack--sm">
-              <div class="quiz-form__preset-actions">
-                @for (preset of presetOptions; track preset.value) {
-                  <button
-                    mat-button
-                    type="button"
-                    class="quiz-form__preset-apply"
-                    (click)="applyPreset(preset.value)"
-                  >
-                    <mat-icon
-                      class="quiz-form__preset-icon"
-                      [class.quiz-form__preset-icon--playful]="preset.value === 'PLAYFUL'"
-                      aria-hidden="true"
-                      >{{ preset.icon }}</mat-icon
+              @if (appearance.showPresetSwitcher()) {
+                <div class="quiz-form__preset-actions">
+                  @for (preset of presetOptions; track preset.value) {
+                    <button
+                      mat-button
+                      type="button"
+                      class="quiz-form__preset-apply"
+                      (click)="applyPreset(preset.value)"
                     >
-                    <span i18n="@@quiz.presetApply">{{ preset.label }} anwenden</span>
-                  </button>
-                }
-              </div>
-
+                      <mat-icon
+                        class="quiz-form__preset-icon"
+                        [class.quiz-form__preset-icon--playful]="preset.value === 'PLAYFUL'"
+                        aria-hidden="true"
+                        >{{ preset.icon }}</mat-icon
+                      >
+                      <span i18n="@@quiz.presetApply">{{ preset.label }} anwenden</span>
+                    </button>
+                  }
+                </div>
+              }
               <fieldset class="quiz-form__fieldset">
                 <legend class="quiz-form__legend" i18n>Spiel &amp; Auswertung</legend>
                 <mat-checkbox formControlName="showLeaderboard" i18n

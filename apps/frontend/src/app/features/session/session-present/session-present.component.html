@@ -31,12 +31,14 @@
     <div class="session-present__view-actions">
       @if (
         !showLobbyProjection() &&
-          !showFinishProjection() &&
-          appearance.design()?.classroom?.showLogo &&
-          appearance.logo();
+          !showPresentationEndedProjection() &&
+          !showQuizPauseProjection() &&
+          !presenterStandbyChannel() &&
+          (!showFinishProjection() || hasFinishResults()) &&
+          appearance.classroomIcon();
         as logo
       ) {
-        <img [src]="logo" alt="" width="32" height="32" />
+        <img [src]="logo" [alt]="appearance.classroomName() ?? ''" width="32" height="32" />
       }
       <button
         [matButton]="hostAnalysisHints().length ? 'filled' : 'text'"
@@ -92,37 +94,39 @@
     <mat-card appearance="outlined" class="session-present__lobby-card">
       <mat-card-content class="session-present__lobby">
         <div class="session-present__lobby-brand">
-          @if (appearance.design()?.classroom?.showLogo !== false) {
-            @if (appearance.logo(); as logo) {
-              <img class="session-present__lobby-brand-icon" [src]="logo" alt="" />
-            } @else if (!appearance.whiteLabel()) {
-              <svg
-                class="session-present__lobby-brand-icon"
-                viewBox="0 0 32 32"
-                preserveAspectRatio="xMidYMid meet"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="present-lobby-brand-eu-bg" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="var(--app-eu-blue)" />
-                    <stop offset="100%" stop-color="var(--app-eu-blue-dark)" />
-                  </linearGradient>
-                </defs>
-                <rect width="32" height="32" rx="6" fill="url(#present-lobby-brand-eu-bg)" />
-                <rect x="2" y="2" width="28" height="28" rx="5" fill="var(--app-eu-blue)" />
-                <path
-                  class="session-present__lobby-brand-star"
-                  d="M23 18 L24.12 21.46 L27.76 21.45 L24.82 23.59 L25.94 27.05 L23 24.91 L20.06 27.05 L21.18 23.59 L18.24 21.45 L21.88 21.46 Z"
-                  fill="var(--app-eu-yellow)"
-                />
-              </svg>
+          @if (appearance.classroomBrand(); as brand) {
+            <img class="session-present__lobby-wordmark" [src]="brand" [alt]="appearance.name()" />
+          } @else {
+            @if (appearance.design()?.classroom?.showLogo !== false) {
+              @if (appearance.classroomIcon(); as logo) {
+                <img class="session-present__lobby-brand-icon" [src]="logo" alt="" />
+              } @else if (appearance.brandResolved() && !appearance.whiteLabel()) {
+                <svg
+                  class="session-present__lobby-brand-icon"
+                  viewBox="0 0 32 32"
+                  preserveAspectRatio="xMidYMid meet"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="present-lobby-brand-eu-bg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="var(--app-eu-blue)" />
+                      <stop offset="100%" stop-color="var(--app-eu-blue-dark)" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="32" height="32" rx="6" fill="url(#present-lobby-brand-eu-bg)" />
+                  <rect x="2" y="2" width="28" height="28" rx="5" fill="var(--app-eu-blue)" />
+                  <path
+                    class="session-present__lobby-brand-star"
+                    d="M23 18 L24.12 21.46 L27.76 21.45 L24.82 23.59 L25.94 27.05 L23 24.91 L20.06 27.05 L21.18 23.59 L18.24 21.45 L21.88 21.46 Z"
+                    fill="var(--app-eu-yellow)"
+                  />
+                </svg>
+              }
             }
-          }
-          @if (appearance.design()?.classroom?.showName !== false) {
-            <span class="session-present__lobby-brand-title">{{
-              appearance.profile()?.branding?.name ?? instanceName
-            }}</span>
+            @if (appearance.classroomName(); as name) {
+              <span class="session-present__lobby-brand-title">{{ name }}</span>
+            }
           }
         </div>
         <p class="session-present__lobby-code">{{ sessionCode }}</p>
@@ -130,7 +134,7 @@
           <img
             class="session-present__lobby-qr app-qr-image"
             [src]="joinQrDataUrl()"
-            [alt]="joinUrl"
+            [alt]="appearance.joinQrLabel(sessionCode, joinUrl)"
             width="280"
             height="280"
           />
@@ -194,10 +198,12 @@
       @if (!hasFinishResults()) {
         <div class="session-present__finish-idle">
           <div class="session-present__finish-brand">
-            @if (appearance.design()?.classroom?.showLogo !== false) {
-              @if (appearance.logo(); as logo) {
+            @if (
+              !appearance.classroomBrand() && appearance.design()?.classroom?.showLogo !== false
+            ) {
+              @if (appearance.classroomIcon(); as logo) {
                 <img class="session-present__finish-brand-icon" [src]="logo" alt="" />
-              } @else if (!appearance.whiteLabel()) {
+              } @else if (appearance.brandResolved() && !appearance.whiteLabel()) {
                 <svg
                   class="session-present__finish-brand-icon"
                   viewBox="0 0 32 32"
@@ -215,9 +221,15 @@
               }
             }
             <div class="session-present__finish-brand-copy">
-              @if (appearance.design()?.classroom?.showName !== false) {
+              @if (appearance.classroomBrand(); as brand) {
+                <img
+                  class="session-present__finish-wordmark"
+                  [src]="brand"
+                  [alt]="appearance.name()"
+                />
+              } @else if (appearance.classroomName(); as name) {
                 <span class="session-present__finish-brand-title" aria-hidden="true">{{
-                  appearance.profile()?.branding?.name ?? instanceName
+                  name
                 }}</span>
               }
               <h1

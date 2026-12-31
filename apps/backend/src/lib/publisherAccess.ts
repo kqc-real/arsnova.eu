@@ -58,7 +58,7 @@ export async function requirePublisherAction(
   tx: Prisma.TransactionClient,
   ctx: PublisherContext,
   workspaceId: string,
-  action: PublisherAction,
+  action: PublisherAction | readonly PublisherAction[],
 ) {
   const profile = await activePublisherProfile(tx);
   if (profile.version !== ctx.profile.version || Date.parse(ctx.expiresAt) <= Date.now())
@@ -66,7 +66,10 @@ export async function requirePublisherAction(
   const membership = await tx.publisherMembership.findFirst({
     where: { ...scope(ctx), workspaceId },
   });
-  if (!membership || !publisherActions(rights(membership)).includes(action)) forbidden();
+  if (!membership) forbidden();
+  const allowed = publisherActions(rights(membership));
+  const required = typeof action === 'string' ? [action] : action;
+  if (!required.every((item) => allowed.includes(item))) forbidden();
 }
 
 export async function ensurePublisherAdmin(tx: Prisma.TransactionClient, workspaceId: string) {

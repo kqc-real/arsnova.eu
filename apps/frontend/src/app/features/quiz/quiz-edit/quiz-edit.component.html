@@ -227,10 +227,16 @@
           (click)="showSettings.set(true)"
         >
           <mat-icon>tune</mat-icon>
-          <span i18n>Einstellungen anpassen</span>
+          @if (workspace.editorial() && appearance.navigation()?.presetSwitcher === false) {
+            <span i18n="@@playful.options">Spieloptionen</span>
+          } @else {
+            <span i18n>Einstellungen anpassen</span>
+          }
         </button>
       }
-      <span class="quiz-edit__preset-chip">{{ settingsPresetLabel() }}</span>
+      @if (appearance.showPresetSwitcher()) {
+        <span class="quiz-edit__preset-chip">{{ settingsPresetLabel() }}</span>
+      }
     </div>
 
     @if (showSettings()) {
@@ -255,25 +261,26 @@
             [formGroup]="settingsForm"
             (ngSubmit)="saveAll()"
           >
-            <div class="quiz-edit-form__preset-actions">
-              @for (preset of presetOptions; track preset.value) {
-                <button
-                  mat-button
-                  type="button"
-                  class="quiz-edit-form__preset-apply"
-                  (click)="applySettingsPreset(preset.value)"
-                >
-                  <mat-icon
-                    class="quiz-edit-form__preset-icon"
-                    [class.quiz-edit-form__preset-icon--playful]="preset.value === 'PLAYFUL'"
-                    aria-hidden="true"
-                    >{{ preset.icon }}</mat-icon
+            @if (appearance.showPresetSwitcher()) {
+              <div class="quiz-edit-form__preset-actions">
+                @for (preset of presetOptions; track preset.value) {
+                  <button
+                    mat-button
+                    type="button"
+                    class="quiz-edit-form__preset-apply"
+                    (click)="applySettingsPreset(preset.value)"
                   >
-                  <span i18n="@@quiz.presetApply">{{ preset.label }} anwenden</span>
-                </button>
-              }
-            </div>
-
+                    <mat-icon
+                      class="quiz-edit-form__preset-icon"
+                      [class.quiz-edit-form__preset-icon--playful]="preset.value === 'PLAYFUL'"
+                      aria-hidden="true"
+                      >{{ preset.icon }}</mat-icon
+                    >
+                    <span i18n="@@quiz.presetApply">{{ preset.label }} anwenden</span>
+                  </button>
+                }
+              </div>
+            }
             <fieldset class="quiz-edit-form__fieldset">
               <legend class="quiz-edit-form__legend" i18n>Spiel &amp; Auswertung</legend>
               <mat-checkbox formControlName="showLeaderboard" i18n>Rangliste anzeigen</mat-checkbox>

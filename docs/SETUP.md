@@ -57,12 +57,12 @@ Im Anschluss entfernt das Skript die Testcontainer und Testdaten. Es bleibt kein
 
 ## Redaktionsbackend
 
-Das [Redaktionsbackend](../apps/backend/src/routers/publisher.ts) ist Teil von `apps/backend`. Der reguläre App-Server stellt die tRPC-Verfahren unter `publisher.*` bereit. Ein eigener Dienst oder Port für die Redaktion ist überflüssig. PostgreSQL hält unter anderem Konten, Mitgliedschaften, Entwürfe, Veröffentlichungen und Buchlinks. Redis verwaltet die Redaktionssitzungen.
+Das [Redaktionsbackend](../apps/backend/src/routers/publisher.ts) ist Teil von `apps/backend`. Der reguläre App-Server stellt die tRPC-Verfahren unter `publisher.*` bereit. Ein eigener Dienst oder Port für die Redaktion ist überflüssig. PostgreSQL hält unter anderem Konten, Mitgliedschaften, Entwürfe, Veröffentlichungen und Quizlinks. Redis verwaltet die Redaktionssitzungen.
 
 1. Das aktive Instanzprofil muss zur ersten HTTPS-Adresse aus `PUBLIC_FRONTEND_URL` passen und `features.editorialAccess` erlauben. Die JSON-Datei im Repository allein aktiviert nichts.
 2. Im Profiltest richtet der [Laboraufbau](../scripts/phase-0b/publishers.mjs) das Profil ein. Der [Klassenaufbau](../scripts/phase-0b/classroom.mjs) legt über `provision` je Instanz ein persönliches Testkonto mit Verwaltungsrechten und Arbeitsbereich an. Die Zugangsdaten werden zur Laufzeit erzeugt.
 3. In einer dauerhaft eingerichteten Instanz prüft der Betrieb das Profil per `preview`, aktiviert die geprüfte Revision und richtet Konten über den [Betriebsauftrag](implementation/phase-0b/0b.1-zugang-und-labor.md#profil-und-konten-im-isolierten-betrieb) ein. Die Redaktion hat keine öffentliche Registrierung. Passwörter gehören weder in Profil-JSON noch ins Repository.
-4. Eine berechtigte Person meldet sich unter `/de/publisher/login` an und wählt den Arbeitsbereich. Das Backend prüft eine persönliche Redaktionssitzung und die aktuelle Mitgliedschaft. Das allgemeine `ADMIN_SECRET` und der Buchlink gewähren keinen Redaktionszugang.
+4. Eine berechtigte Person meldet sich unter `/de/publisher/login` an und wählt den Arbeitsbereich. Das Backend prüft eine persönliche Redaktionssitzung und die aktuelle Mitgliedschaft. Das allgemeine `ADMIN_SECRET` und der Quizlink gewähren keinen Redaktionszugang.
 
 | Rolle oder Recht          | Befugnis im Arbeitsbereich                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
@@ -71,13 +71,13 @@ Das [Redaktionsbackend](../apps/backend/src/routers/publisher.ts) ist Teil von `
 | `ADMIN`                   | Alle Bereichsrechte einschließlich Mitgliederverwaltung                                   |
 | `PUBLISH` und `REPUBLISH` | Eine Fassung veröffentlichen beziehungsweise eine frühere Fassung erneut veröffentlichen  |
 | `CHANGE_PROTECTION`       | Instanzstandard übernehmen, erlaubte Schutzart wählen, Geheimnis ersetzen oder widerrufen |
-| `MANAGE_LINK`             | Den Buchlink gesondert freigeben oder sperren                                             |
+| `MANAGE_LINK`             | Den Quizlink gesondert freigeben oder sperren                                             |
 
 Bei einem Wechsel der Schutzart sperrt die App den betroffenen Link bis zur erneuten Freigabe. Eine Lehrkraft startet über den freigegebenen Link eine eigene Klasse. Der [Profilvergleich](implementation/phase-0c/0c.1-startschutz.md) erklärt die Vorgaben für die beiden Instanzen.
 
 ## Profilgestaltung prüfen
 
-Mit `features.qa` und `features.quickFeedback` schaltest du [Q&A und Blitzlicht](implementation/phase-0c/0c.1-startschutz.md#qa-und-blitzlicht) einzeln ein oder aus. Beide Testprofile erlauben beide Kanäle. Setze einen Schalter auf `false` und erhöhe die Profilrevision. Teste die geänderte Auswahl mit `npm run setup:profiles -- --reuse-image`, wenn das vorhandene Image diese Schalter unterstützt. Nur die Menüeinträge auszublenden verhindert keinen direkten Start.
+Mit `features.qa` und `features.quickFeedback` schaltest du [Q&A und Blitzlicht](implementation/phase-0c/0c.1-startschutz.md#qa-und-blitzlicht) einzeln ein oder aus. Im Testprofil für arsnova.eu sind beide Kanäle aktiv, bei Westermann 10 sind beide ausgeschaltet. Ändere einen Schalter und erhöhe die Profilrevision. Teste die geänderte Auswahl mit `npm run setup:profiles -- --reuse-image`, wenn das vorhandene Image diese Schalter unterstützt. Nur die Menüeinträge auszublenden verhindert keinen direkten Start.
 
 Im [Schulbuchprofil](../deploy/production/profiles/arsnova.click.json) stehen Farben, Schriften, Links und Texte unter `branding.design`. Die [Anleitung](implementation/phase-0c/0c.1-startschutz.md#gestaltung-ohne-neuen-frontend-build) beschreibt eigene Dateien, Aktivierung und Rücknahme. Bei reinen Profiländerungen kann der isolierte Test das passende Image wiederverwenden. Der Test verwendet die beiden mitgelieferten Profile als Referenz. Bei geänderten Erwartungen auch die Prüffälle anpassen.
 

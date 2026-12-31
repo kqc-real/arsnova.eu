@@ -8,6 +8,20 @@ async function checkHeader(page, branding, dark) {
   assert.ok((await link.getAttribute('aria-label')).includes(branding.name));
   const image = link.locator('.top-toolbar__home-brand');
   const pair = branding.design?.homeBrand;
+  if (branding.design?.navigation?.presetSwitcher === false) {
+    assert.equal(
+      await page.locator('.top-toolbar__toggles--preset,.top-toolbar__motd-btn').count(),
+      0,
+    );
+    assert.ok(
+      await page
+        .locator(
+          '.top-toolbar__controls .top-toolbar__theme-btn:visible, .top-toolbar__menu-btn:visible',
+        )
+        .first()
+        .isVisible(),
+    );
+  }
   if (!pair) {
     assert.equal(await image.count(), 0);
     assert.equal(await link.locator('.top-toolbar__brand-title').innerText(), branding.name);
@@ -73,8 +87,8 @@ async function teacherScreen(page, screenshots, name) {
   if (!screenshots) return;
   const summary = page.locator('.school-teacher summary');
   await summary.click();
-  const presets = page.locator('.school-teacher .home-preset');
-  await presets.waitFor();
+  const login = page.locator('.school-teacher > a[href*="publisher/login"]');
+  await login.waitFor();
   await page
     .locator('#main-content')
     .evaluate((main) => main.scrollTo({ top: main.scrollHeight, behavior: 'instant' }));
@@ -83,7 +97,7 @@ async function teacherScreen(page, screenshots, name) {
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
   assert.ok(
-    await presets.evaluate((el) => {
+    await login.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       return (
         rect.top >= document.querySelector('.top-toolbar').getBoundingClientRect().bottom &&
@@ -129,16 +143,22 @@ async function seriousScreens(context, base, school, domain, screenshots, source
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator('html.' + theme + ':not(.preset-playful)').count(), 1);
       assert.equal(await page.locator('.school-cards').count(), 0);
-      assert.equal(
-        await page.locator('.home-preset button').nth(1).getAttribute('aria-pressed'),
-        'true',
-      );
+      if (school) {
+        assert.equal(await page.locator('.home-preset').count(), 0);
+        assert.ok(await page.locator('.top-toolbar__theme-btn').isVisible());
+      } else {
+        assert.equal(
+          await page.locator('.home-preset button').nth(1).getAttribute('aria-pressed'),
+          'true',
+        );
+        assert.ok(await page.locator('.top-toolbar__theme-btn').isVisible());
+      }
       const name = domain + '-serioes-' + (theme === 'light' ? 'hell' : 'dunkel');
       if (screenshots) await page.screenshot({ path: join(screenshots, name + '.png') });
       if (school) {
         await teacherScreen(page, screenshots, name);
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.locator('.top-toolbar__controls .top-toolbar__theme-btn').waitFor();
+        await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         if (screenshots) await page.screenshot({ path: join(screenshots, name + '-mobil.png') });
         await teacherScreen(page, screenshots, name + '-mobil');
@@ -193,10 +213,14 @@ async function checkDelayedPresentation(context, base, profile) {
       undefined,
       { timeout: 4500 },
     );
+    const brand = page.locator('.top-toolbar__brand');
     assert.deepEqual(await head(), expected);
+    assert.equal(await brand.getAttribute('aria-label'), 'Zur Startseite');
     release();
     await page.locator('#home-host-tab-qa').waitFor({ state: 'attached' });
     assert.deepEqual(await head(), expected);
+    assert.equal(await brand.getAttribute('aria-label'), 'Zur Startseite');
+    assert.ok(!(await brand.innerText()).includes(profile.domain));
     // Die Willkommensmeldung kann erst während des Klicks aus der Testdatenbank eintreffen.
     await page.addLocatorHandler(page.locator('.home-motd-sheet__head button'), async (button) => {
       await button.click();
@@ -320,7 +344,7 @@ async function browserCheck(browser, instance, lesson, school) {
         );
         assert.ok(await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').isVisible());
         const presets = page.locator('.school-teacher .home-preset');
-        assert.equal(await presets.count(), 1);
+        assert.equal(await presets.count(), 0);
         assert.equal(await presets.isVisible(), false);
         const homeLink = page.locator('.app-test-server a');
         assert.equal(await homeLink.count(), 1);
@@ -391,7 +415,7 @@ async function browserCheck(browser, instance, lesson, school) {
           if (screenshots) {
             await teacherScreen(page, screenshots, 'arsnova.click');
             await page.setViewportSize({ width: 390, height: 844 });
-            await page.locator('.top-toolbar__controls .top-toolbar__theme-btn').waitFor();
+            await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').waitFor();
             await assertPlayfulBackground(page);
             await page.screenshot({ path: join(screenshots, 'arsnova.click-mobil-dunkel.png') });
             await teacherScreen(page, screenshots, 'arsnova.click-mobil-dunkel');
@@ -401,18 +425,21 @@ async function browserCheck(browser, instance, lesson, school) {
           await summary.press('Enter');
           assert.ok(await page.locator('.school-teacher > a[href*="publisher/login"]').isVisible());
           assert.equal(await page.locator('#home-host-tab-quiz').count(), 0);
-          const presetButtons = page.locator('.school-teacher .home-preset button');
-          for (const index of [1, 0]) {
-            const button = presetButtons.nth(index);
-            await button.press('Enter');
-            await button.and(page.locator('[aria-pressed="true"]')).waitFor();
-            assert.equal(await button.getAttribute('aria-pressed'), 'true');
-            assert.ok(
-              await button.evaluate(
-                (el) => document.activeElement === el && el.closest('details').open,
-              ),
-            );
-            assert.equal(await page.locator('html.preset-playful').count(), Number(index === 0));
+          assert.equal(
+            await page.locator('.school-teacher .home-host-chooser, .home-preset').count(),
+            0,
+          );
+          const color = page.locator('.top-toolbar__controls .top-toolbar__theme-btn');
+          assert.ok(await color.isVisible());
+          for (const mode of dark ? ['light', 'dark'] : ['dark', 'light']) {
+            await color.press('Enter');
+            await page
+              .getByRole('menuitemradio')
+              .filter({ has: page.locator('mat-icon', { hasText: mode + '_mode' }) })
+              .press('Enter', { timeout: 3000 });
+            await page.locator('html.' + mode).waitFor();
+            assert.equal(await page.evaluate(() => localStorage.getItem('home-theme')), mode);
+            await checkHeader(page, branding, mode === 'dark');
           }
           const { qa, quickFeedback } = instance.profile.features;
           const hint = page.locator('.school-teacher__hint');
@@ -467,7 +494,7 @@ async function browserCheck(browser, instance, lesson, school) {
           await checkHeader(page, branding, false);
           await teacherScreen(page, screenshots, 'arsnova.click-hell');
           await page.setViewportSize({ width: 390, height: 844 });
-          await page.locator('.top-toolbar__controls .top-toolbar__theme-btn').waitFor();
+          await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').waitFor();
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           await assertPlayfulBackground(page);
           if (screenshots)
@@ -524,9 +551,14 @@ async function browserCheck(browser, instance, lesson, school) {
         }
         await seriousScreens(context, base, school, instance.profile.domain, screenshots, page);
         await page.goto(origin + new URL(lesson.address).pathname);
+        assert.equal(await page.locator('app-publisher-book h1').innerText(), 'Quizvorschau');
         await page.locator('app-publisher-book form button').waitFor();
-        if (school)
+        await checkHeader(page, branding, false);
+        if (design?.homeBrand) {
+          assert.equal(await page.locator('app-publisher-book .brand').count(), 0);
+        } else if (school) {
           await page.locator('app-publisher-book .brand img').evaluate((img) => img.decode());
+        }
         const room = lesson.room;
         await page.addInitScript(
           ({ code, token }) => sessionStorage.setItem('arsnova-host-token:' + code, token),
@@ -535,26 +567,124 @@ async function browserCheck(browser, instance, lesson, school) {
         await page.goto(base + 'session/' + room.code + '/present');
         const lobby = page.locator('.session-present__lobby-brand');
         await lobby.waitFor();
-        assert.equal((await lobby.innerText()).trim(), branding.name);
-        assert.equal(await lobby.locator('img').count(), Number(school));
+        if (design?.homeBrand) {
+          const brand = lobby.locator('.session-present__lobby-wordmark');
+          await brand.evaluate((img) => img.decode());
+          assert.equal(await brand.getAttribute('src'), design.homeBrand.light);
+          assert.equal(await brand.getAttribute('alt'), branding.name);
+          assert.equal((await lobby.innerText()).trim(), '');
+        } else {
+          assert.equal((await lobby.innerText()).trim(), branding.name);
+          assert.equal(await lobby.locator('img').count(), Number(school));
+        }
         await page.goto(base + 'session/' + room.code + '/host');
         await page.locator('app-session-host .session-host__live-code').first().waitFor();
-        if (school)
+        if (design?.homeBrand) {
+          const icon = page.locator('.session-host__live-access img');
+          assert.equal(await icon.getAttribute('src'), design.pwa.icon192);
+          const dialog = page.locator('#session-host-join-info');
+          if (!(await dialog.isVisible()))
+            await page.locator('.session-host__live-join-control').press('Enter');
+          const mark = dialog.locator('.session-host__join-menu-brand');
+          assert.equal(await mark.getAttribute('src'), design.homeBrand.light);
+          assert.equal(await mark.getAttribute('alt'), branding.name);
+          assert.ok(!(await dialog.innerText()).includes(new URL(origin).host));
+          assert.ok((await dialog.innerText()).includes(room.code));
+          const qr = dialog.locator('.session-host__join-menu-qr');
+          await qr.press('Enter');
+          const caption = page.locator('.markdown-image-lightbox__caption');
+          await caption.waitFor();
+          assert.ok((await caption.innerText()).includes(branding.name));
+          assert.ok((await caption.innerText()).includes(room.code));
+          assert.ok(!(await caption.innerText()).includes(new URL(origin).host));
+          await page.locator('.markdown-image-lightbox__close').press('Enter');
+          await caption.waitFor({ state: 'hidden' });
+          await dialog.locator('.session-host__join-menu-close-action').press('Enter');
+          await dialog.waitFor({ state: 'hidden' });
+        } else if (school) {
           await page
             .locator('.session-host__live-access img, .top-toolbar__brand img')
             .first()
             .waitFor();
+        }
         const learner = await context.newPage();
         await learner.goto(base + 'join/' + room.code);
         await learner.locator('#join-nickname-input').fill('Alex');
         await learner.locator('.join-card__submit').click();
         await learner.locator('app-session-vote').waitFor();
-        assert.equal(
-          (await learner.locator('.top-toolbar__brand-title').textContent()).trim(),
-          branding.name,
-        );
+        await checkHeader(learner, branding, false);
         await learner.close();
-        console.log('OK · Buchlink, Projektion, Host und Teilnahme', instance.profile.domain);
+        console.log('OK · Quizlink, Projektion, Host und Teilnahme', instance.profile.domain);
+      }
+      if (school) {
+        await page.goto(
+          base + 'publisher/book/' + new URL(lesson.address).pathname.split('/').at(-1),
+        );
+        const form = page.locator('app-publisher-book form');
+        await form.locator('input').fill(lesson.secret);
+        await form.locator('button').press('Enter');
+        const settings = page.locator('app-playful-options > button');
+        await settings.waitFor();
+        for (const width of index === 0 ? [320, 1200] : [320]) {
+          await page.setViewportSize({ width, height: 800 });
+          await settings.press('Enter');
+          const dialog = page.locator('.preset-toast');
+          await dialog.waitFor();
+          await page.waitForFunction(() => document.activeElement?.matches('.preset-toast__close'));
+          assert.equal(
+            await dialog.locator('.preset-toast__switch-preset, input[type=file]').count(),
+            0,
+          );
+          if (screenshots)
+            await page.screenshot({
+              path: join(screenshots, 'spieloptionen-' + locale + '-' + width + '.png'),
+            });
+          if (width === 320) {
+            const audit = await new AxeBuilder({ page })
+              .include('.preset-toast')
+              .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+              .analyze();
+            assert.deepEqual(
+              audit.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]),
+              [],
+            );
+          }
+          const first = dialog.locator('button.preset-toast__chip').first();
+          await first.waitFor();
+          assert.ok(
+            await dialog
+              .locator('.preset-toast__scroll')
+              .evaluate((el) => el.scrollWidth <= el.clientWidth),
+            'Spieloptionen ohne horizontales Scrollen',
+          );
+          assert.ok(
+            await dialog
+              .locator('.preset-toast__chip')
+              .evaluateAll((chips) => chips.every((el) => el.scrollWidth <= el.clientWidth)),
+            'Spieloptionen ohne abgeschnittene Beschriftungen',
+          );
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          if (width === 320) await page.keyboard.press('Escape');
+          else {
+            const before = await first.getAttribute('aria-pressed');
+            await first.press('Space');
+            await dialog
+              .locator(
+                `button.preset-toast__chip[aria-pressed="${before === 'true' ? 'false' : 'true'}"]`,
+              )
+              .and(first)
+              .waitFor();
+            await dialog.locator('.preset-toast__actions button').last().click();
+          }
+          await dialog.waitFor({ state: 'hidden' });
+          await page.waitForFunction(() =>
+            document.activeElement?.matches('app-playful-options > button'),
+          );
+        }
+        assert.equal(
+          await page.evaluate(() => localStorage.getItem('home-preset-options-spielerisch')),
+          null,
+        );
       }
       // Statisch vorgerenderte Route direkt aufrufen, ohne HTTP-Weiterleitung.
       await page.goto(base + 'quiz/');
@@ -579,6 +709,10 @@ async function browserCheck(browser, instance, lesson, school) {
         .locator('.publisher-note')
         .filter({ hasText: design.texts[locale].editorialNote })
         .waitFor();
+      await panel.locator('.protection summary').waitFor();
+      if (await panel.locator('.protection:not([open])').count()) {
+        await panel.locator('.protection summary').press('Enter');
+      }
       const radios = panel.getByRole('radio');
       await radios.first().waitFor();
       assert.equal(await radios.count(), 4);
@@ -593,7 +727,7 @@ async function browserCheck(browser, instance, lesson, school) {
       assert.ok(await radios.last().isChecked());
       await secret.waitFor({ state: 'visible' });
       await secret.fill('x');
-      await panel.locator('[type=submit]').press('Enter');
+      await panel.locator('.secret-entry .save-secret:enabled').press('Enter');
       await panel.locator('input[type=password][aria-invalid=true]:focus').waitFor();
       await panel.locator('[role=alert]').waitFor();
       assert.ok(

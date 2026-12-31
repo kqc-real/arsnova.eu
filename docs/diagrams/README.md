@@ -2,6 +2,18 @@
 
 Die Diagramme in diesem Ordner sind in **Mermaid** geschrieben. Alle Diagramme haben einen Titel und eine Kurzbeschreibung für Screenreader. Bei Änderungen `accTitle` und `accDescr` zusammen mit den dargestellten Abläufen aktualisieren.
 
+## Phase 0 im Überblick
+
+[**Vom Quizentwurf zum Klassenbericht**](phase-0.md) verbindet die Abläufe für eigene Quiz (0a) und Verlagsquiz (0b). Der [Prüffall für Westermann](phase-0.md#westermann) gehört zur Planung für 0c.
+
+| Frage                                                   | Diagramm                                                                                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Wie hängen Konto, Arbeitsbereich und Vorlage zusammen?  | [Architektur](architecture-overview.md#verlagsredaktion-und-unterricht) und [Prisma-Modelle](diagrams.md#verlagsmodell) |
+| Wann kann die Redaktion den QR-Code drucken?            | [Veröffentlichung und Quizlink](phase-0.md#veröffentlichung-und-quizlink)                                               |
+| Wie entstehen zwei Klassen aus demselben Quizlink?      | [Unterrichtsstart und Wiederholung](phase-0.md#unterrichtsstart)                                                        |
+| Wie lange gibt es einen Bericht?                        | [Ergebnisse und Fristen](phase-0.md#ergebnisse-und-fristen)                                                             |
+| Welche Dienste teilen sich die Replikate eines Verlags? | [Zwei Testverlage im Labor](netzwerkplan.md#verlagslabor)                                                               |
+
 ## Domänenmodelle für Phase 0a
 
 Das [fachliche Modell](architecture-overview.md#fachliches-domänenmodell) erklärt am Beispiel zweier Quiz im selben Raum, wie die [Produktbegriffe](../GLOSSAR.md#phase-0a-im-beispiel) zusammenhängen.
@@ -34,7 +46,7 @@ Oder über die Kommandopalette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 
 ### Nach der Installation
 
-1. `netzwerkplan.md`, `diagrams.md` oder `architecture-overview.md` öffnen.
+1. `phase-0.md`, `netzwerkplan.md`, `diagrams.md` oder `architecture-overview.md` öffnen.
 2. **Markdown-Vorschau** öffnen: rechte Maustaste → **„Open Preview“** oder `Ctrl+Shift+V` / `Cmd+Shift+V`.
 3. Die Mermaid-Blöcke sollten in der Vorschau als Diagramme erscheinen.
 
@@ -47,12 +59,13 @@ Falls die Integration in die Markdown-Vorschau nicht funktioniert:
 
 ## Dateien
 
-| Datei                                             | Inhalt                                                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Netzwerkplan](netzwerkplan.md)                   | Browser, Ports, Datenhaltung und zeitkritische Quizaktionen               |
-| [Detaildiagramme](diagrams.md)                    | Komponenten, ER-Modell, Abläufe für Host, Teilnehmende und Administration |
-| [Architekturübersicht](architecture-overview.md)  | Systeme, Datenflüsse, Speicheradapter und Berechtigungen                  |
-| [Konsistenzprüfung](diagram-consistency-check.md) | Quellen, Reichweite der Diagramme und Renderprüfung                       |
+| Datei                                             | Inhalt                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [Phase 0](phase-0.md)                             | Eigene Quiz, Quizlink, Klassenstart, Ergebnisfristen und Planungsstand für Westermann |
+| [Netzwerkplan](netzwerkplan.md)                   | Browser, Ports, Datenhaltung und zeitkritische Quizaktionen                           |
+| [Detaildiagramme](diagrams.md)                    | Komponenten, ER-Modell, Abläufe für Host, Teilnehmende und Administration             |
+| [Architekturübersicht](architecture-overview.md)  | Systeme, Datenflüsse, Speicheradapter und Berechtigungen                              |
+| [Konsistenzprüfung](diagram-consistency-check.md) | Quellen, Reichweite der Diagramme und Renderprüfung                                   |
 
 ## Online-Rendering
 

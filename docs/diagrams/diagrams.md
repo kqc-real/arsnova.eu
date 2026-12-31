@@ -7,7 +7,7 @@ Alle Diagramme sind in Mermaid geschrieben und werden von GitHub nativ gerendert
 
 [Fachliches Domänenmodell](architecture-overview.md#fachliches-domänenmodell) · [Drei technische Modelle](#durchlaufmodelle) · [Produktglossar](../GLOSSAR.md#phase-0a-im-beispiel) · [Konsistenzprüfung](diagram-consistency-check.md)
 
-**Phase 0a · Stand 27. Dezember 2026.** Der vorbereitete Start eigener Quiz und die Trennung von Raum und Durchlauf sind in [#896](https://github.com/kqc-real/arsnova.eu/pull/896) gemeinsam geprüft. Nur der isolierte Testbetrieb weist neuen Räumen den Vertrag 1 zu. Im Altvertrag 0 bleiben die bisherigen Raumbezüge erhalten. [Abläufe und Grenzen](../implementation/phase-0a/DURCHLAEUFE.md) · [Abnahmematrix](../implementation/PHASE-0A-IMPLEMENTATION-PLAN.md)
+**[Phase 0 · Stand 29. Dezember 2026](phase-0.md).** [0a](../implementation/phase-0a/DURCHLAEUFE.md) trennt Raum, Durchlauf und Teilnahme. [0b](../implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss) ergänzt die Redaktion und den synchronen Quizstart. Der Start setzt Vertrag 1 voraus und ist standardmäßig deaktiviert. Im Altvertrag 0 bleiben die bisherigen Raumbezüge erhalten. [0c](phase-0.md#westermann) beschreibt die Planung für Westermann.
 
 > **VS Code:** Mermaid wird in der Standard-Markdown-Vorschau nicht gerendert. Bitte die Erweiterung **„Markdown Preview Mermaid Support“** (`bierner.markdown-mermaid`) installieren. Siehe [README.md](./README.md) in diesem Ordner.
 >
@@ -24,8 +24,8 @@ Express · tRPC v11 · Prisma 7.9.1 · Redis · WebSocket · Yjs (Epic 0 umgeset
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 64, 'rankSpacing': 92, 'padding': 20}}}%%
 graph LR
-  accTitle: Servermodule und gemeinsame Verträge
-  accDescr: Die tRPC-Router verwenden gemeinsame Eingabeschemata und Fachlogik. Durchlaufprüfung und Löschschutz ergänzen die Quiz- und Raumfunktionen.
+  accTitle: tRPC-Router für Raum, Quiz und Verlagsbereich
+  accDescr: Die tRPC-Router verwenden gemeinsame Eingabeschemata und Fachlogik. Der Verlagsrouter prüft Redaktion und Quizstart. Die Session prüft die gebundenen Ergebnisregeln.
     subgraph Entry["Entry Point"]
         express[Express Server - Port 3000]
         cors["Dev-CORS - Prod ohne CORS"]
@@ -35,6 +35,7 @@ graph LR
     subgraph Router["appRouter (tRPC)"]
         health[healthRouter]
         quiz[quizRouter]
+        publisher[publisherRouter]
         session[sessionRouter]
         vote[voteRouter]
         qa[qaRouter]
@@ -73,6 +74,10 @@ graph LR
     express --> cors --> trpcmw
     trpcmw --> health
     trpcmw --> quiz
+    trpcmw --> publisher
+    publisher --> drafts[publisherQuiz und publisherPublication]
+    publisher --> book[publisherStart]
+    session --> expiry[publisherResults]
     trpcmw --> session
     trpcmw --> vote
     trpcmw --> qa
@@ -114,8 +119,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 64, 'rankSpacing': 92, 'padding': 20}}}%%
 graph LR
-  accTitle: Datenhaltung und Echtzeitkommunikation
-  accDescr: PostgreSQL hält die dauerhaften Zustände. Redis unterstützt die Live-Anzeige und Ratenbegrenzung. WebSockets transportieren Aktualisierungen.
+  accTitle: Datenhaltung und Echtzeitkommunikation je Instanz
+  accDescr: PostgreSQL speichert Vorlagen, Durchläufe und Verlagsprojektionen. Redis hält Verlagssitzungen und begrenzt Anfragen. WebSockets transportieren Aktualisierungen.
     BACKEND_PROC[Backend-Prozess]
     SESSION[sessionRouter]
     VOTE[voteRouter]
@@ -138,7 +143,10 @@ graph LR
     SESSION --> SCORING
     SESSION --> RUNS[Durchläufe und Teilnahmen] --> PG
     CLEANUP --> RETENTION[Löschschutz je Lauf] --> PG
-    SESSION --> PROJ[Freitextprojektion nach Prüfung von Lauf und Frage] --> REDIS
+    SESSION --> PROJ[Freitextprojektion eigener Quiz] --> REDIS
+    SESSION --> BOUND[Verlagsprojektion am Durchlauf] --> PG
+    PUBLISHER[publisherRouter] -->|Konten, Vorlagen und Quizlinks| PG
+    PUBLISHER -->|Sitzungen und Anmeldebudget| REDIS
     SESSION --> CLEANUP
     VOTE --> SCORING
     WORDCLOUD --> WCANALYSIS
@@ -281,8 +289,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 66, 'rankSpacing': 100, 'padding': 20}}}%%
 graph LR
-  accTitle: Routen zu den Hauptfunktionen
-  accDescr: Der Einstieg führt unter anderem zur Quizsammlung, zum Beitritt, zu den Sitzungsrollen und zur Administration.
+  accTitle: Feature-Routen mit Redaktion und Quizvorschau
+  accDescr: Der Router trennt die persönliche Anmeldung, den Verlagsarbeitsbereich und den Quizlink von Sammlung, Beitritt, Sitzungsrollen und Administration.
     ROUTES[app.routes.ts]
     HOME[HomeComponent<br/>inkl. Blitzlicht-Schnellstart]
     QUIZ[QuizComponent]
@@ -298,6 +306,10 @@ graph LR
 
     ROUTES --> HOME
     ROUTES --> QUIZ
+    ROUTES --> PUBLISHER[publisher.routes.ts]
+    PUBLISHER --> LOGIN[Anmeldung]
+    PUBLISHER --> WORKSPACE[Arbeitsbereich mit Editor und Veröffentlichung]
+    PUBLISHER --> BOOK[Quizlink und Klassenvorschau]
     ROUTES --> SESSION
     ROUTES --> JOIN
     ROUTES --> HOSTRECOVERY
@@ -889,13 +901,13 @@ erDiagram
 
 - **Eintritt und Wertung.** Der Schlüssel aus `quizRunId` und `participantId` verhindert einen doppelten Eintritt. Je Frage und Runde ist eine Abgabe möglich. Gibt es eine gültige Stimme in Runde 2, zählt diese Runde für alle. Die Statistik trennt beide Runden. `answerWindows` bewahrt die damaligen Zeitoptionen für die Auswertung. [Beispiel mit vier Personen](../GLOSSAR.md#phase-0a-im-beispiel)
 - **Abschluss.** Der Durchlauf speichert die damalige Teamzuordnung, die Wertung und die endgültige Bonusentscheidung (`ISSUED` oder `NONE`). `QuizRunParticipant.teamId` gehört zum historischen Teamstand und hat keinen Fremdschlüssel zum aktuellen Team. Ein Widerruf ändert die Vergabeentscheidung nicht.
-- **Optionale Beziehungen.** Stimmen im Altvertrag haben keinen Durchlauf. Bei Vertrag 1 prüft der Server für persönliche Ergebnisse, Quizbewertung und Bonus die zugehörige Quizteilnahme. Für Bonus und Bewertung ist je Durchlauf und Teilnahme höchstens ein Eintrag zulässig. Die reguläre Bereinigung kann deren Bezüge lösen. Die direkten Bezüge zu Raum und Person zeigt [Abschnitt 3.2](#32-session-erweiterungen-team-bonus-feedback-qa-audit). [Teamwertung](../features/team-mode.md) · [Bonus-Codes](../features/bonus-codes.md)
+- **Optionale Beziehungen.** Stimmen im Altvertrag haben keinen Durchlauf. Bei Vertrag 1 prüft der Server für persönliche Ergebnisse, Quizbewertung und Bonus die zugehörige Quizteilnahme. Für Bonus und Bewertung ist je Durchlauf und Teilnahme höchstens ein Eintrag zulässig. Bei eigenen Quiz kann die Bereinigung deren Bezüge lösen. [Verlagsergebnisse](phase-0.md#ergebnisse-und-fristen) folgen der gebundenen Speicherregel. Die direkten Bezüge zu Raum und Person zeigt [Abschnitt 3.2](#32-session-erweiterungen-team-bonus-feedback-qa-audit). [Teamwertung](../features/team-mode.md) · [Bonus-Codes](../features/bonus-codes.md)
 
 <a id="schutz-und-wiederherstellung"></a>
 
 ### 3.7 Freischaltung, Nachbereitung, Löschschutz und Wiederherstellung
 
-Der Server bindet den Vertrag bei der Raumanlage. Nur der isolierte Testbetrieb weist Vertrag 1 für eigene, synchron gesteuerte Quiz zu. Eine Rücknahme stoppt neue Zuweisungen. Bestehende Räume behalten ihren Vertrag. [Betriebsentscheidung M16](../../Backlog.md#modell-m16)
+Der Server bindet den Vertrag bei der Raumanlage. Für eigene Quiz zeigt [0a](../implementation/phase-0a/DURCHLAEUFE.md) die Zuweisung im Testverbund. Beim Quizstart verlangt der [optionale Betriebsweg](../implementation/phase-0b/0b.7-zielprobe.md#betriebsweg-für-verlagsläufe) Vertrag 1, ein aktives Profil und die freigegebenen Replikate. Eine Rücknahme stoppt neue Zuweisungen. Bestehende Räume behalten ihren Vertrag. [Betriebsentscheidung M16](../../Backlog.md#modell-m16)
 
 ```mermaid
 erDiagram
@@ -951,13 +963,114 @@ erDiagram
 
 | Entscheidung                | Maßgeblicher Stand                                                                                                                                                                                                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Freischaltung und Protokoll | `QuizRunControl` beschreibt die Freigabe des Testverbunds. `QuizRunAudit` protokolliert Eingriffe und Prüffälle anhand gehashter Kennungen. Beide stehen ohne Fremdschlüssel zum Raum.                                                                                                  |
+| Freischaltung und Protokoll | `QuizRunControl` hält die Freigabe und die erwarteten Replikate fest. `QuizRunAudit` protokolliert Eingriffe und Prüffälle anhand gehashter Kennungen. Beide stehen ohne Fremdschlüssel zum Raum.                                                                                       |
 | Verlorene Antwort           | Beim freien Start ist die Bestätigung mit gültigem Nachweis höchstens fünf Minuten erneut abrufbar. Beim Anhängen prüft der Server den letzten Vorgang und die Lernkontextrevision. Die gespeicherte `quizId` im Nachweis ist kein Fremdschlüssel.                                      |
 | Nachbereitung               | Für eigene Durchläufe gelten 14 Tage ab `QuizRun.endedAt`. Ein Anschlussquiz verschiebt diese Frist nicht. Für die Forenbeiträge zählt `qaClosesAt`. Die regulären Aufbewahrungsfristen für Bonus und Quizbewertung sind davon getrennt.                                                |
 | Schutz und Löschung         | `legalHoldUntil` schützt den Raum, `holdUntil` den einzelnen Durchlauf. Beide lassen Zugriffsfristen unverändert. Zugriffsentzug und ausdrücklicher Löschauftrag werden getrennt erfasst.                                                                                               |
 | Wiederherstellung           | In der Betriebsprobe bleibt die zurückgespielte Datenbank bis zum Abgleich mit einer unabhängigen aktuellen Quelle gesperrt. Geprüft werden unter anderem Abschluss, Wertung, Vergabe, Widerruf, Rechte und Schutz. Auch die Nachbereinigung muss ohne offene Fälle abgeschlossen sein. |
 
 [Wiederherstellungsprobe im Ablauf](../implementation/phase-0a/DURCHLAEUFE.md) · [Fristen und Grenzen](../features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a)
+
+<a id="verlagsmodell"></a>
+
+### 3.8 Redaktion, Veröffentlichung und Quizstart
+
+**Zugang und Bestand.** Ein Konto kann mehreren Arbeitsbereichen angehören. Je Paar aus Konto und Bereich gibt es höchstens eine Mitgliedschaft. Das aktive Profil gilt für die gesamte Instanz. Ein Personalwechsel ändert die Zugehörigkeit der Vorlagen zum Bereich nicht.
+
+```mermaid
+erDiagram
+  accTitle: Redaktionskonto, Mitgliedschaft und Arbeitsbereich
+  accDescr: Die Rolle und die Einzelrechte stehen an der Mitgliedschaft. Jedes Quiz gehört genau einem Bereich und verweist auf das anlegende und das zuletzt bearbeitende Konto. Die aktive Profilrevision gilt für die Instanz.
+  PublisherAccount ||--o{ PublisherMembership : hat
+  PublisherWorkspace ||--o{ PublisherMembership : umfasst
+  PublisherWorkspace ||--o{ PublisherQuiz : besitzt
+  PublisherQuiz }o--|| PublisherAccount : angelegt_von
+  PublisherQuiz }o--|| PublisherAccount : bearbeitet_von
+  PublisherProfile {
+    int version PK
+    json configuration
+    boolean activeSlot UK
+  }
+  PublisherAccount {
+    string id PK
+    string username UK
+    int credentialVersion
+    boolean active
+  }
+  PublisherWorkspace {
+    string id PK
+    string name UK
+    boolean active
+  }
+  PublisherMembership {
+    string workspaceId PK, FK
+    string accountId PK, FK
+    PublisherRole role
+    string_array grants
+  }
+  PublisherQuiz {
+    string id PK
+    string workspaceId FK
+    string createdByAccountId FK
+    string updatedByAccountId FK
+    string sourceQuizId UK
+    int revision
+  }
+```
+
+**Von der Vorlage zur Klasse.** Die Publikation hält den damaligen Inhalt und die Quellrevision fest. `publishedVersionId` verweist zusammen mit der Quiz-ID auf eine Fassung derselben Vorlage. `policyRevision` zählt Änderungen der Startrichtlinie unabhängig vom Entwurf. Die stabile Buchkennung verweist auf die Vorlage.
+
+```mermaid
+erDiagram
+  accTitle: Veröffentlichungsverlauf, Buchkennung und Bindung der Live-Kopie
+  accDescr: Eine Vorlage hat mehrere Fassungen und höchstens einen Quizlink. Nach Löschung bleibt die Kennung ohne Vorlage. Die Live-Kopie und der Durchlauf speichern die Startregeln als JSON. Der Vorschauversuch ist getrennt gespeichert.
+  PublisherQuiz ||--o{ PublisherPublication : Verlauf
+  PublisherQuiz |o--o| PublisherPublication : aktuelle_Fassung
+  PublisherPublication }o--|| PublisherAccount : publiziert_von
+  PublisherQuiz |o--o| PublisherBookLink : Buchadresse
+  Quiz ||--o{ QuizRun : Live_Kopie
+  PublisherQuiz {
+    string id PK, FK
+    string publishedVersionId FK
+    int policyRevision
+    boolean linkEnabled
+    datetime archivedAt
+  }
+  PublisherPublication {
+    string id PK
+    string quizId FK
+    int number
+    int revision
+    string publishedByAccountId FK
+    string requestId UK
+  }
+  PublisherBookLink {
+    string slug PK
+    string quizId FK, UK
+    string domain
+    string locale
+  }
+  PublisherLaunchAttempt {
+    string operationId PK
+    string proofHash
+    datetime expiresAt
+    boolean consumed
+  }
+  Quiz {
+    string id PK
+    json publisherBinding
+  }
+  QuizRun {
+    string id PK
+    string quizId FK
+    string origin
+    json publisherBinding
+    json publisherProjection
+  }
+```
+
+- **Versuch und Quittung.** `PublisherLaunchAttempt` sichert eine autorisierte Vorschau für 15 Minuten ab. Die [Startquittung](#schutz-und-wiederherstellung) in `FreeQuizStartReplay` erlaubt die Wiederholung eines bestätigten Auftrags für fünf Minuten. Freier Start und Quizstart verwenden getrennte Prüfwerte.
+- **Bindung ohne Fremdschlüssel zur Vorlage.** `publisherBinding` übernimmt die [geprüften Versionen, Regeln und Optionen](../../libs/shared-types/src/publisher-start.ts). `publisherProjection` ist eine löschbare Ergebnisprojektion. Das Entfernen der Vorlage ändert die gebundene Klasse nicht. [Veröffentlichung](../../apps/backend/src/lib/publisherPublication.ts) · [Quizstart](../../apps/backend/src/lib/publisherStart.ts) · [Ergebnisbereinigung](../../prisma/migrations/20261228210000_publisher_results/migration.sql)
 
 ---
 
@@ -1086,10 +1199,12 @@ sequenceDiagram
 
 ### 4.3 Session-Ende, Bonus und Export
 
+Das Beispiel gilt für eigene Quiz. Beim Quizstart gelten [gesonderte Ergebnisfristen](phase-0.md#ergebnisse-und-fristen). Die lokale Quizhistorie enthält keine Verlagsläufe.
+
 ```mermaid
 sequenceDiagram
-  accTitle: Abschluss, Bonus und Bericht
-  accDescr: Der Host beendet das Quiz. Das System sichert die Wertung und liefert berechtigte Ergebnisse und Exporte. Ein offener Fragenkanal kann bestehen bleiben.
+  accTitle: Abschluss, Bonus und Bericht für eigene Quiz
+  accDescr: Der Host beendet das eigene Quiz. Das System sichert die Wertung und liefert berechtigte Ergebnisse und Exporte. Ein offener Fragenkanal kann bestehen bleiben.
     participant D as Dozent
     participant FE as Browser Angular
     participant BE as Backend tRPC
@@ -1316,8 +1431,8 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-  accTitle: Löschauftrag und behördlicher Auszug
-  accDescr: Der Server prüft Berechtigung und Schutz, protokolliert die Aktion und meldet verbliebene geschützte Läufe oder liefert den Auszug.
+  accTitle: Löschschutz und Grenzen des Behördenexports
+  accDescr: Der Server prüft Berechtigung und Schutz und meldet verbliebene geschützte Läufe. Für Räume mit Verlagslauf ist der allgemeine Behördenexport gesperrt.
     participant A as Admin
     participant FE as Browser Angular
     participant BE as Backend tRPC
@@ -1337,11 +1452,15 @@ sequenceDiagram
     opt Story 9.3: Auszug für Behörden
         A->>FE: Auszug exportieren
         FE->>BE: admin.exportForAuthorities (sessionId) + Token
-        BE->>BE: Retention prüfen (PURGED -> reject)
-        BE->>PG: Session + Quiz + aggregierte Daten lesen
-        BE->>PG: AdminAuditLog INSERT (Export)
-        BE-->>FE: ExportOutput (PDF/JSON, base64, sha256)
-        FE->>A: JSON/PDF-Download
+        BE->>PG: Raum auf Verlagslauf und Aufbewahrung prüfen
+        alt Verlagslauf vorhanden oder Daten gelöscht
+            BE-->>FE: Auszug verweigern
+        else Auszug zulässig
+            BE->>PG: Session, Quiz und aggregierte Daten lesen
+            BE->>PG: AdminAuditLog INSERT für Export
+            BE-->>FE: ExportOutput mit PDF oder JSON
+            FE->>A: JSON/PDF-Download
+        end
     end
 ```
 

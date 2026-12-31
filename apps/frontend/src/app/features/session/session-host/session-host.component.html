@@ -583,16 +583,8 @@
               >
                 <mat-icon aria-hidden="true">qr_code_2</mat-icon>
               </button>
-              @if (
-                isImmersiveMode() && appearance.design()?.classroom?.showLogo && appearance.logo();
-                as logo
-              ) {
-                <img
-                  [src]="logo"
-                  [alt]="appearance.design()?.classroom?.showName ? appearance.name() : ''"
-                  width="32"
-                  height="32"
-                />
+              @if (isImmersiveMode() && appearance.classroomIcon(); as logo) {
+                <img [src]="logo" [alt]="appearance.classroomName() ?? ''" width="32" height="32" />
               }
               <div class="session-host__live-code-block">
                 <p class="session-host__live-code">
@@ -673,7 +665,7 @@
                 class="session-host__join-viewport-overlay__surface session-host__join-menu-panel"
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="session-host-join-origin"
+                aria-labelledby="session-host-join-code"
                 id="session-host-join-info"
                 tabindex="-1"
                 cdkTrapFocus
@@ -695,12 +687,25 @@
                   class="session-host__join-menu-head dialog-title-header session-host__join-menu-title-header"
                 >
                   <div class="dialog-title-header__copy session-host__join-menu-title-copy">
-                    <p class="session-host__join-menu-origin" id="session-host-join-origin">
-                      <strong class="session-host__join-menu-origin-text">
-                        {{ joinOriginForMenu() }}
-                      </strong>
-                    </p>
-                    <p class="session-host__join-menu-origin session-host__join-menu-origin--code">
+                    @if (appearance.classroomBrand(); as brand) {
+                      <img
+                        class="session-host__join-menu-brand"
+                        [src]="brand"
+                        [alt]="appearance.name()"
+                      />
+                    } @else if (appearance.classroomName(); as name) {
+                      <p class="session-host__join-menu-origin">
+                        <strong class="session-host__join-menu-origin-text">
+                          {{ appearance.profile() ? name : joinOriginForMenu() }}
+                        </strong>
+                      </p>
+                    } @else if (appearance.classroomIcon(); as icon) {
+                      <img [src]="icon" alt="" width="40" height="40" />
+                    }
+                    <p
+                      id="session-host-join-code"
+                      class="session-host__join-menu-origin session-host__join-menu-origin--code"
+                    >
                       <span class="sr-only">{{ sessionCodeDisplayAria(s.code) }}</span>
                       <strong class="session-host__join-menu-origin-text" aria-hidden="true">
                         {{ s.code }}
@@ -714,7 +719,7 @@
                       <img
                         appMarkdownImageLightbox
                         [src]="qr"
-                        [attr.alt]="joinUrl"
+                        [attr.alt]="appearance.joinQrLabel(s.code, joinUrl)"
                         data-markdown-image-lightbox="true"
                         class="session-host__join-menu-qr session-host__join-menu-qr--viewport-overlay app-qr-image"
                         width="320"
@@ -6365,7 +6370,7 @@
           (click)="pendingHostMoreAction.set('feedback')"
         >
           <mat-icon aria-hidden="true">insights</mat-icon>
-          <span i18n="@@productFeedback.inApp.action">{{ instanceName }} verbessern</span>
+          <span i18n="@@productFeedback.inApp.action">{{ appearance.name() }} verbessern</span>
         </button>
       }
     </mat-menu>

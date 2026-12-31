@@ -213,7 +213,7 @@ async function exercise(browser, instance) {
     assert.equal(page.url(), listUrl);
     await assertLanguage(page, locale);
     await library
-      .getByRole('heading', { name: message(locale, 'publisher.drafts'), exact: true })
+      .getByRole('heading', { name: message(locale, 'publisher.library'), exact: true })
       .waitFor();
     await checkPage(page, locale + ' Liste');
     const mapped = structuredClone(fixture);
@@ -355,6 +355,23 @@ async function exercise(browser, instance) {
     assert.ok(archive.documents.some((d) => d.quiz.sourceQuizId === exported.quiz.sourceQuizId));
     await ensureFocus(page, 'app-publisher-library h1');
     console.log('OK ·', locale, 'Gesamtexport, Netzwerkfehler, Tastatur, Fokus und JSON-Datei');
+    await importFile(archive);
+    const selection = library.locator('app-publisher-zip');
+    await selection.locator('.quiz').first().waitFor();
+    await ensureFocus(page, '#archive-title');
+    await checkPage(page, locale + ' Wiederherstellung');
+    await selection.locator('[data-testid="zip-save"]').press('Enter');
+    await selection
+      .getByText(message(locale, 'publisher.unchanged'), { exact: true })
+      .first()
+      .waitFor();
+    await ensureFocus(page, '#archive-title');
+    await selection
+      .getByRole('button', { name: message(locale, 'publisher.zipBack') })
+      .press('Enter');
+    await library.locator('ul[aria-busy=false]').waitFor({ state: 'attached' });
+    await ensureFocus(page, 'app-publisher-library h1');
+    console.log('OK ·', locale, 'Gesamtexport wieder eingelesen, vorhandene Einträge unverändert');
     const secondTab = await context.newPage();
     await secondTab.goto(loginUrl);
     const secondLogin = secondTab.locator('app-publisher');

@@ -51,7 +51,7 @@ function summary({
 
 export function listPublisherQuizzes(
   ctx: PublisherContext,
-  { workspaceId, cursor, limit, search }: PublisherListQuizzes,
+  { workspaceId, cursor, limit, search, includeArchived }: PublisherListQuizzes,
 ) {
   return publisherContent(async (tx) => {
     await requirePublisherAction(tx, ctx, workspaceId, 'VIEW');
@@ -62,14 +62,22 @@ export function listPublisherQuizzes(
     const rows = await tx.publisherQuiz.findMany({
       where: {
         workspaceId,
+        ...(includeArchived === false && { archivedAt: null }),
         ...(cursor && { id: { gt: cursor } }),
         ...(filter && { OR: [{ name: filter }, { description: filter }] }),
       },
-      select: summaryFields,
+      select: {
+        ...summaryFields,
+        currentPublication: { select: { revision: true, publishedAt: true } },
+      },
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    const items = rows.slice(0, limit).map(summary);
+    const items = rows.slice(0, limit).map(({ currentPublication, ...row }) => ({
+      ...summary(row),
+      publishedRevision: currentPublication?.revision ?? null,
+      publishedAt: currentPublication?.publishedAt.toISOString() ?? null,
+    }));
     return { items, nextCursor: rows.length > limit ? items[limit - 1]!.quizId : null };
   });
 }
@@ -82,32 +90,6 @@ export async function exportPublisherQuiz(ctx: PublisherContext, input: Publishe
   const { document, revision } = await readPublisherQuiz(ctx, input, 'EXPORT_QUIZ');
   if (revision !== input.expectedRevision) throw new TRPCError({ code: 'CONFLICT' });
   return { ...document, exportedAt: new Date().toISOString() };
-}
-
-export function exportPublisherWorkspace(ctx: PublisherContext, workspaceId: string) {
-  return publisherContent(async (tx) => {
-    await requirePublisherAction(tx, ctx, workspaceId, 'EXPORT_WORKSPACE');
-    // Wie beim Einzelexport zählt die aktuelle Arbeitskopie, auch im Archiv.
-    // Eine gemeinsame Bearbeitung überträgt die Zuordnung nicht.
-    const { branding, domain, templateExport } = ctx.profile;
-    const rows = await tx.publisherQuiz.findMany({
-      where: {
-        workspaceId,
-        ...(templateExport === 'ACCOUNT' ? { createdByAccountId: ctx.account.id } : {}),
-      },
-      orderBy: { id: 'asc' },
-      select: { document: true },
-    });
-    const exportedAt = new Date().toISOString();
-    return {
-      publisher: { name: branding.name, domain },
-      exportedAt,
-      documents: rows.map(({ document }) => ({
-        ...QuizExportV2Schema.parse(document),
-        exportedAt,
-      })),
-    };
-  });
 }
 
 function readPublisherQuiz(

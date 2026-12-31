@@ -387,6 +387,7 @@ describe('AppComponent', () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+    await fixture.componentInstance.appearance.ready();
     fixture.componentInstance.isHomeRoute.set(false);
     fixture.detectChanges();
     const toolbar = fixture.debugElement.query(By.directive(TopToolbarComponent))
@@ -410,6 +411,7 @@ describe('AppComponent', () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+    await fixture.componentInstance.appearance.ready();
     fixture.componentInstance.isHomeRoute.set(false);
     fixture.detectChanges();
     const toolbar = fixture.debugElement.query(By.directive(TopToolbarComponent))
@@ -435,6 +437,7 @@ describe('AppComponent', () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+    await fixture.componentInstance.appearance.ready();
     fixture.componentInstance.isHomeRoute.set(false);
     fixture.detectChanges();
     const toolbar = fixture.debugElement.query(By.directive(TopToolbarComponent))
@@ -515,7 +518,7 @@ describe('AppComponent', () => {
     fixture.destroy();
   });
 
-  it('verwendet die Wortmarke in der Redaktion und behält die Logos für Buch und Unterricht', async () => {
+  it('verwendet die Wortmarke durchgehend in der Redaktion, am Quizlink und im Unterricht', async () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
     const component = fixture.componentInstance;
@@ -569,15 +572,26 @@ describe('AppComponent', () => {
       for (const path of [
         '/de/publisher/book/abc',
         '/en/session/ABC123/vote',
-        '/quiz',
-        '/publisher/quiz-extra',
+        '/de/session/ABC123/host',
+        '/it/join/ABC123',
       ]) {
         go(path);
-        expect(brand()).toBeNull();
-        expect(host.querySelector('.top-toolbar__brand-icon')?.getAttribute('src')).toBe(
-          '/publisher-assets/buch.png',
-        );
+        expect(brand()?.getAttribute('src')).toBe('/publisher-assets/weiss.png');
+        expect(
+          host.querySelector('.top-toolbar__brand-icon, .top-toolbar__brand-title'),
+        ).toBeNull();
       }
+      const profile = component.appearance.profile()!;
+      component.appearance.apply({
+        ...profile,
+        branding: {
+          ...profile.branding,
+          design: { ...profile.branding.design, classroom: { showLogo: false, showName: true } },
+        },
+      });
+      fixture.detectChanges();
+      expect(brand()).toBeNull();
+      expect(host.querySelector('.top-toolbar__brand-title')?.textContent?.trim()).toBe('Beispiel');
       go('/de/');
       expect(brand()?.getAttribute('src')).toBe('/publisher-assets/weiss.png');
     } finally {
@@ -682,9 +696,11 @@ describe('AppComponent', () => {
     fixture.destroy();
   });
 
-  it('zeigt die Preset-Snackbar auf dem Vote-Pfad nicht', () => {
+  it('zeigt die Preset-Snackbar auf dem Vote-Pfad nicht', async () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    await fixture.componentInstance.appearance.ready();
     const router = TestBed.inject(Router);
     const themePreset = TestBed.inject(ThemePresetService);
     const url = vi.spyOn(router, 'url', 'get');

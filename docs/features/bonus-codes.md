@@ -1,7 +1,7 @@
 # Bonus-Codes (Story 4.6)
 
 > **Zielgruppe:** Product Owner, Entwickler  
-> **Aktualisiert am 27. Dezember 2026.** [Durchläufe im isolierten Vertrag von Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) und Altvertrag.
+> **Aktualisiert am 29. Dezember 2026.** Eigene Quiz, [Verlagsläufe](session-lifecycle.md#verlagsläufe-der-phase-0b) und Altvertrag.
 
 ## Konzept
 
@@ -157,7 +157,7 @@ classDiagram
 
 `nickname` und `quizName` im BonusToken sind **Snapshots** – sie werden zum
 Generierungszeitpunkt eingefroren und bleiben unverändert, solange die Token-Zeile existiert.
-Bei regulärer Bereinigung eines gebundenen Durchlaufs können Bezüge zu Raum, Teilnahme und Lauf entfallen. Die getrennte technische Frist von 90 Tagen verlängert den regulären Zugriff von 14 Tagen ab Abschluss nicht. Für Löschaufträge und Holds gelten die [Regeln des Lebenszyklus](session-lifecycle.md#isolierte-durchläufe-der-phase-0a).
+Bei regulärer Bereinigung eines eigenen gebundenen Durchlaufs können Bezüge zu Raum, Teilnahme und Lauf entfallen. Die getrennte technische Frist von 90 Tagen verlängert den regulären Zugriff von 14 Tagen ab Abschluss nicht. Für Löschaufträge und Holds gelten die [Regeln des Lebenszyklus](session-lifecycle.md#isolierte-durchläufe-der-phase-0a).
 
 ---
 
@@ -212,20 +212,26 @@ Dazu ein **CSV-Export-Button** (Dateiname: `bonus-codes-{SESSION-CODE}.csv`).
 
 ```mermaid
 stateDiagram-v2
-  accTitle: Endgültige Entscheidung im Durchlauf
-  accDescr: Eine offene Entscheidung wird beim Abschluss zur Vergabe oder Nullvergabe. Widerruf und Fristablauf erlauben keine zweite Vergabe.
+  accTitle: Bonusentscheidung und Bereinigung von Verlagsergebnissen
+  accDescr: Der Abschluss legt Vergabe oder Nullvergabe fest. Nach der Löschung von Verlagsergebnissen bleibt der Lauf als bereinigt markiert. Kein Weg erlaubt eine zweite Vergabe.
   direction TB
 
     [*] --> OPEN : Gebundener Lauf
     OPEN --> NONE : Abschluss ohne Vergabe
     OPEN --> ISSUED : Abschluss mit Vergabe
-    ISSUED --> [*]
-    NONE --> [*]
+    ISSUED --> PURGED : Nur Verlagslauf
+    NONE --> PURGED : Nur Verlagslauf
+    note right of PURGED
+        Ergebnisse gelöscht
+    end note
+    PURGED --> [*]
     note right of ISSUED
         Widerruf oder Fristende sperren den Abruf.
         Die Vergabe bleibt endgültig.
     end note
 ```
+
+Für **Verlagsläufe** gelten die [Fristen der gebundenen Regel](session-lifecycle.md#verlagsläufe-der-phase-0b) auch für Codes. `PURGED` bezeichnet die erfolgte Bereinigung. Bei **eigenen Quiz** bleibt die Entscheidung `ISSUED` oder `NONE` erhalten. Für diese Quiz gilt die folgende Tabelle.
 
 | Phase                | Zeitpunkt                                       | Tokens vorhanden?              |
 | -------------------- | ----------------------------------------------- | ------------------------------ |

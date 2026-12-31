@@ -32,7 +32,10 @@ function identities({ quiz }) {
 }
 async function checkOnly(client, draft) {
   const { document, ...summary } = draft;
-  assert.deepEqual(await list(client, draft), { items: [summary], nextCursor: null });
+  assert.deepEqual(await list(client, draft), {
+    items: [{ ...summary, publishedRevision: null, publishedAt: null }],
+    nextCursor: null,
+  });
   const loaded = await read(client, draft);
   assert.deepEqual(loaded, draft);
   assert.deepEqual(loaded.document, document);

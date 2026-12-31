@@ -1,10 +1,6 @@
 # Netzwerkplan: arsnova.eu
 
-**Topologie vom 9. Oktober 2026, ergänzt am 27. Dezember 2026.** [Phase 0a](../implementation/phase-0a/DURCHLAEUFE.md) nutzt im Labor zwei getrennt adressierbare App-Prozesse mit gemeinsamem PostgreSQL und Redis. Die zusätzlichen Prüfungen im gebundenen Raum ändern keine Ports.
-
-Dieser Plan beschreibt den Weg einer Live-Sitzung: vom Tippen in der Oberfläche
-bis zur gespeicherten Stimme und zur Aktualisierung der anderen Geräte. Er gilt
-für den einen Produktionsrechner. Eine zweite App-Instanz ist nicht im Betrieb.
+**Grundtopologie vom 9. Oktober 2026, ergänzt am 29. Dezember 2026.** Die Abschnitte 1 bis 4 verfolgen eine Stimme vom Browser bis zur Anzeige im Einzelbetrieb. [Abschnitt 5](#verlagslabor) zeigt den gesonderten Laboraufbau für Phase 0. Die [Betriebsprofile](../operations/PRODUCTION-REPLICAS.md) beschreiben die Konfiguration mit mehreren Apps.
 
 Abgleich: `docker-compose.prod.yml`, `docs/deployment-debian-root-server.md`,
 `docs/operations/MULTI-INSTANCE-PLAN.md`, `apps/frontend/src/app/core/trpc.client.ts`,
@@ -233,7 +229,36 @@ Der Verbindungspool öffnet standardmäßig 40 Verbindungen zu PostgreSQL.
 auf 40 zurück. PostgreSQL selbst lässt in der üblichen Installation etwa 100
 Verbindungen zu. Die restlichen bleiben für Verwaltung und Kontrolle frei.
 
-Nachrichten über Redis wecken heute die Dozenten-Kopplung und die
+Im Einzelbetrieb wecken Nachrichten über Redis die Dozenten-Kopplung und die
 Sitzungsbereinigung. Sitzungsstand und Fragen nutzen das nicht. Ihr Signal lebt
 nur im Anwendungsprozess. Ein zweiter Prozess auf einem anderen Rechner würde
 es nicht hören.
+
+<a id="verlagslabor"></a>
+
+## 5. Zwei Verlage mit je zwei Replikaten
+
+[0a](../implementation/phase-0a/DURCHLAEUFE.md) prüft zwei getrennt erreichbare Apps mit gemeinsamem PostgreSQL und Redis. [0b.7](../implementation/phase-0b/0b.7-zielprobe.md#labor-und-noch-ausstehende-abnahme) wiederholt diesen Aufbau je Testverlag hinter Nginx. Die Replikate einer Instanz sehen dieselben Entwürfe, Sitzungen und Sperren. Die beiden Verlage haben getrennte Domains, Profile, Dienste und Zugangsdaten.
+
+```mermaid
+flowchart TB
+  accTitle: Zwei isolierte Verlagsinstanzen im Labor von Phase 0b
+  accDescr: Je Verlag verteilt Nginx Anfragen auf zwei Apps. Innerhalb einer Instanz teilen die Apps PostgreSQL, Redis und einen PDF-Worker. Zwischen den Verlagen gibt es keinen gemeinsamen Datenbestand.
+  subgraph A[Verlag A]
+    GateA[a.example.test · Nginx] --> A1[App 1]
+    GateA --> A2[App 2]
+    A1 & A2 --> PgA[(PostgreSQL A)]
+    A1 & A2 --> CacheA[(Redis A)]
+    A1 & A2 --> PdfA[PDF-Worker A]
+  end
+  subgraph B[Verlag B]
+    GateB[b.example.test · Nginx] --> B1[App 1]
+    GateB --> B2[App 2]
+    B1 & B2 --> PgB[(PostgreSQL B)]
+    B1 & B2 --> CacheB[(Redis B)]
+    B1 & B2 --> PdfB[PDF-Worker B]
+  end
+```
+
+- **Stufe 1 im Labor.** Auf derselben Architektur verwenden beide Verlage zum Vergleich dasselbe Image. Ein Wechsel oder eine Wiederherstellung in A darf die laufende Klasse in B nicht beeinflussen. [Prüfprotokoll](../implementation/phase-0b/0b.7-abnahme-und-pilot.md#stufe-1)
+- **Stufe 2 vor Betriebsfreigabe.** Für ARM64 und AMD64 sind die nativen Images desselben Commits und CI-Laufs getrennt zu prüfen. Der [Wechsel samt Rücknahme auf arsnova.click](../implementation/phase-0b/0b.7-abnahme-und-pilot.md#stufe-2) bei unverändertem arsnova.eu steht aus. Die Testverlage A und B bezeichnen keine Zielserver.

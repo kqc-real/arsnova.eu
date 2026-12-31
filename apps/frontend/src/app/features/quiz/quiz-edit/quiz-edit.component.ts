@@ -17,6 +17,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
 import { UpdateBannerSuppressionService } from '../../../core/update-banner-suppression.service';
 import {
@@ -416,6 +417,7 @@ export class QuizEditComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly sanitizer = inject(DomSanitizer);
+  readonly appearance = inject(PublisherAppearance);
   readonly workspace = inject(QuizWorkspaceFacade);
   private readonly localeGuard = inject(LocaleSwitchGuardService);
   private readonly dialog = inject(MatDialog);
@@ -2616,7 +2618,7 @@ export class QuizEditComponent implements OnDestroy {
         if (!ok) return false;
         this.syncUpdateBannerSuppression();
         if (this.workspace.editorial()) {
-          this.snackBar.open($localize`:@@publisher.saved:Entwurf gespeichert.`, '', {
+          this.snackBar.open($localize`:@@publisher.saved:Quiz gespeichert.`, '', {
             duration: 4000,
           });
           afterNextRender(

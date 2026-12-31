@@ -55,7 +55,7 @@ und Kerntabellen ohne Verbindung zum Produktions-PostgreSQL und ohne dessen
 Volume. Der vierteljährliche Test auf einem frischen Host belegt zusätzlich,
 dass weder Produktionshost noch dessen lokaler Cache benötigt werden.
 
-Bei einem Dump mit den [Zeilenregeln für Buchstarts](../implementation/phase-0b/0b.7-zielprobe.md#betriebsweg-für-verlagsläufe) referenzieren die Regeln die Rolle `arsnova_publisher_app`. PostgreSQL sichert Rollen getrennt vom Datenbankdump. Auch `--no-acl` entfernt diese Referenzen nicht. Vor der ersten Installation der Regeln das aktualisierte `arsnova-restore-check.sh` gemäß [Servereinrichtung](#server-einrichten) installieren. Der isolierte Test legt eine Platzhalterrolle ohne Anmelderecht an. `scripts/backup/tests/postgres-readiness-integration.sh` prüft die Wiederherstellung mit einer solchen Regel.
+Bei einem Dump mit den [Zeilenregeln für Quizstarts](../implementation/phase-0b/0b.7-zielprobe.md#betriebsweg-für-verlagsläufe) referenzieren die Regeln die Rolle `arsnova_publisher_app`. PostgreSQL sichert Rollen getrennt vom Datenbankdump. Auch `--no-acl` entfernt diese Referenzen nicht. Vor der ersten Installation der Regeln das aktualisierte `arsnova-restore-check.sh` gemäß [Servereinrichtung](#server-einrichten) installieren. Der isolierte Test legt eine Platzhalterrolle ohne Anmelderecht an. `scripts/backup/tests/postgres-readiness-integration.sh` prüft die Wiederherstellung mit einer solchen Regel.
 
 Backup und Restore verwenden zusätzlich zu ihren eigenen Reentrancy-Locks
 denselben lokalen Repository-Lock `/run/lock/arsnova-restic.lock`. Der Restore
@@ -278,7 +278,7 @@ als root aus.
 
    **Manuelle Neubindung vor Schritt 7 bei Verlagsbetrieb**
 
-   1. Verkehr, Hintergrundschreiber und alte Replikate sperren. Den bisherigen Cluster gegen Wiederanlauf sichern. Das Ziel bleibt isoliert. Die zuständigen Betreiber und die berechtigte Redaktion gleichen den Stand mit einer vom Dump unabhängigen, aktuellen, autorisierten Quelle gemäß [Buchlinks und Sperren](#gedruckte-buchlinks-bei-verlagsinstanzen) ab. Auch Kontosperren, Passwortversionen, entzogene Rechte, Löschungen, Aufbewahrungsfristen und laufende Sitzungen berücksichtigen. Keine alten Sitzungen freigeben. Bei fehlendem Nachweis oder Widerspruch abbrechen und die Sperren beibehalten.
+   1. Verkehr, Hintergrundschreiber und alte Replikate sperren. Den bisherigen Cluster gegen Wiederanlauf sichern. Das Ziel bleibt isoliert. Die zuständigen Betreiber und die berechtigte Redaktion gleichen den Stand mit einer vom Dump unabhängigen, aktuellen, autorisierten Quelle gemäß [Quizlinks und Sperren](#gedruckte-quizlinks-bei-verlagsinstanzen) ab. Auch Kontosperren, Passwortversionen, entzogene Rechte, Löschungen, Aufbewahrungsfristen und laufende Sitzungen berücksichtigen. Keine alten Sitzungen freigeben. Bei fehlendem Nachweis oder Widerspruch abbrechen und die Sperren beibehalten.
    2. Die bisherige Identität aus der bestätigten Quelle mit `SELECT "clusterIdentity", enabled, replicas FROM public."QuizRunControl" WHERE id=1` am Ziel vergleichen. Eine Zeile, alte Identität, `false` und die freigegebene Replikatliste erwarten. Die Zielidentität getrennt als Eigentümer am verifizierten Ersatz ermitteln und mit der Freigabe für dieses Ziel vergleichen. Die Identität umfasst PostgreSQL-System-ID und Datenbank-OID.
 
       ```sql
@@ -304,18 +304,18 @@ als root aus.
         -f scripts/backup/rebind-publisher.sql
       ```
 
-   5. Die Abfrage aus Punkt 3 mit neuen Verbindungen wiederholen. Auf jedem vorgesehenen Replikat muss jetzt `true | 0 | false` erscheinen. Ein nicht zugelassener Replikatname muss weiter scheitern. Bei jeder Abweichung gesperrt bleiben. Erst danach Schritt 7 ausführen. Die Freigabe der Buchstarts bleibt eine getrennte Betriebsentscheidung nach der Abnahme. Die [isolierte Probe](../../scripts/backup/tests/postgres-readiness-integration.sh) verwendet einen echten Dump und eine neue Datenbank-OID. Sie ersetzt keinen Abgleich mit der aktuellen Quelle.
+   5. Die Abfrage aus Punkt 3 mit neuen Verbindungen wiederholen. Auf jedem vorgesehenen Replikat muss jetzt `true | 0 | false` erscheinen. Ein nicht zugelassener Replikatname muss weiter scheitern. Bei jeder Abweichung gesperrt bleiben. Erst danach Schritt 7 ausführen. Die Freigabe der Quizstarts bleibt eine getrennte Betriebsentscheidung nach der Abnahme. Die [isolierte Probe](../../scripts/backup/tests/postgres-readiness-integration.sh) verwendet einen echten Dump und eine neue Datenbank-OID. Sie ersetzt keinen Abgleich mit der aktuellen Quelle.
 
 7. Migrationen und reguläres Digest-Deploy ausführen (`DEPLOY_IMAGE` +
    `DEPLOY_SHA` → `./scripts/deploy.sh`; schreibt `.env.arsnova-image`). Das
    Deploy-Skript muss das Retention-Gate vor dem App-Start erfolgreich
    abschließen. Healthchecks prüfen. Bei Verlagsinstanzen vor der Umschaltung
-   auch die [Buchlinks und Sperren](#gedruckte-buchlinks-bei-verlagsinstanzen) prüfen.
+   auch die [Quizlinks und Sperren](#gedruckte-quizlinks-bei-verlagsinstanzen) prüfen.
    Erst danach DNS beziehungsweise Traffic umschalten.
 8. Temporäre Restore-Dateien sicher löschen und den zeitlich begrenzten
    Recovery-Key widerrufen.
 
-## Gedruckte Buchlinks bei Verlagsinstanzen
+## Gedruckte Quizlinks bei Verlagsinstanzen
 
 **Verantwortung für fünf bis acht Jahre.** Vor dem ersten Druck vereinbaren Verlag und Plattformbetrieb die tatsächliche Laufzeit je Auflage einschließlich Nachdruck und nennen jeweils Verantwortliche und Vertretung. Der Verlag hält die ursprüngliche Domain, verlängert die Registrierung und übergibt das Auflagenverzeichnis mit den gedruckten QR-Codes. Der Plattformbetrieb hält DNS, Zertifikate, Weiterleitungen, Anwendung und die dauerhafte Reservierung stillgelegter Kennungen aufrecht. Beim Betreiberwechsel unterschreiben abgebende und übernehmende Stelle die Übergabe. Ohne Nachfolge keine Abschaltung der alten Domain. Auch nach Ende der Buchlaufzeit die Kennungen nicht neu vergeben.
 
@@ -324,6 +324,14 @@ als root aus.
 3. Am gesperrten Ziel den aktuellen Stand mit der unabhängigen Quelle abgleichen. Fehlende Löschungen, Entzüge und Sperren vorab nachvollziehen. Lässt sich der aktuelle Schutz nicht belegen, bleibt der Link gesperrt, bis die berechtigte Redaktion einen neuen Schutz eingerichtet hat. Bei fehlendem Abgleich Verwaltung, Lesezugriffe und Start auf allen Replikaten gesperrt halten. Ein älteres Image allein setzt weder die Datenbank noch eine Sperre zurück.
 4. Vor Verkehrsfreigabe und nach jeder Umschaltung auf allen Replikaten die **vorhandenen Drucke** über die ursprüngliche Domain lesen. Endziel, Zertifikat, Veröffentlichungs-ID, Richtlinienrevision, Profil und Schutzmodus vergleichen. Für freigegebene Ziele zusätzlich im Testbetrieb den autorisierten Start und die Ablehnung alter Nachweise prüfen. Gesperrte, archivierte und gelöschte Adressen dürfen auch bei bereits geöffneter Seite keine Daten oder Startrechte liefern. Bei Abweichung die Auslieferung sperren und den letzten kompatiblen Stand mit den aktuellen Sperren herstellen.
 5. Datum, Auflage, Verantwortliche, Commit, Image, Prüfergebnis je Druck und Entscheidung protokollieren. [Laborprotokoll zu 0b.4](../implementation/phase-0b/0b.4-veroeffentlichung-und-link.md) beschreibt die technische Vorprüfung. Die Probe im Kundennetz mit echten Drucken und der Startweg bleiben eigene Nachweise.
+
+### Einzelne Quizze aus der Redaktion zurückholen
+
+Der [Gesamtexport der Redaktion](../implementation/phase-0b/0b.6-export-und-fristen.md#gesamtexport-mit-quizlinks) setzt die ursprüngliche Domain, die Arbeitsbereichs- und Konto-IDs sowie den beim Export verwendeten Instanzschlüssel `CAPABILITY_ENVELOPE_KEY_BASE64` voraus. Den Schlüssel getrennt sichern. Bei geplanter Rotation anschließend neue Gesamtexporte erstellen. Für einen vollständigen Umzug die Datenbank samt Reservierungen und Sperren nach dem obigen Verfahren übernehmen.
+
+Die [Migration](../../prisma/migrations/20261230220000_publisher_book_link_restore/migration.sql) trägt bei noch zugeordneten Quizlinks die logische Quiz-ID ein. Schon vorher verwaiste Kennungen bleiben gesperrt. Die Trigger lassen nur dieselbe Quiz-ID an derselben Adresse im gesperrten Zustand wieder zu. Nach einem App-Rollback die additive Spalte, den eindeutigen Index und die Trigger beibehalten. Die ältere App kann keine Gesamtsicherung mit Wiederherstellungsnachweis erstellen.
+
+**Drucke aus dem Altsystem.** Je gedruckter Adresse den ursprünglichen Quicklink oder den unveränderten Inhalt des QR-Codes, eine eindeutige Referenz zur Exportdatei und möglichst die Auflage erfassen. Mehrere Adressen je Quiz berücksichtigen. Gleiche Titel belegen keine Identität. Vor dem Aussortieren auf noch genutzte Drucke prüfen. Bei einem Verlags-Quicklink das Ziel nach Freigabe beim Verlag ändern. Bei einem direkten Link die ursprüngliche Domain mit dem alten Pfad erhalten und kontrolliert weiterleiten. Der ZIP-Import von Inhalten richtet solche Weiterleitungen nicht ein.
 
 ## Schlüsselrotation und Incident
 

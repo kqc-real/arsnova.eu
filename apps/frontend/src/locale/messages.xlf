@@ -2,6 +2,42 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.restoreTooLarge" datatype="html">
+        <source>Dieses Quiz lässt sich nicht wiederherstellen. Mit Verlauf überschreitet es die Grenze von 30 Millionen UTF-16-Codeeinheiten.</source>
+      </trans-unit>
+      <trans-unit id="publisher.fileTooLarge" datatype="html">
+        <source>Die Datei ist größer als 100 MiB. Wähle eine kleinere Datei oder erstelle den Gesamtexport erneut.</source>
+      </trans-unit>
+      <trans-unit id="publisher.partsReady" datatype="html">
+        <source>Lade alle Teile einzeln herunter. Du kannst jeden Teil ohne Warnhinweis separat wiederherstellen.</source>
+      </trans-unit>
+      <trans-unit id="publisher.archiveDownload" datatype="html">
+        <source>Nur zur Archivierung</source>
+      </trans-unit>
+      <trans-unit id="publisher.partDownload" datatype="html">
+        <source>Teil herunterladen</source>
+      </trans-unit>
+      <trans-unit id="book.usage" datatype="html">
+        <source>Der Quizlink bleibt bei neuen Fassungen gleich. Du kannst ihn online teilen oder als QR-Code drucken.</source>
+      </trans-unit>
+      <trans-unit id="lesson.quizPreview" datatype="html">
+        <source>Quizvorschau</source>
+      </trans-unit>
+      <trans-unit id="playful.classHint" datatype="html">
+        <source>Die Änderungen gelten nur für diese Klasse. Das veröffentlichte Quiz bleibt unverändert.</source>
+      </trans-unit>
+      <trans-unit id="playful.permission" datatype="html">
+        <source>Lehrkräfte können zum Beispiel Rangliste, Namen, Teams und Ton für ihre Klasse anpassen. Für die Zeit gilt die separate Freigabe.</source>
+      </trans-unit>
+      <trans-unit id="playful.applied" datatype="html">
+        <source>Spieloptionen für diese Klasse übernommen.</source>
+      </trans-unit>
+      <trans-unit id="playful.options" datatype="html">
+        <source>Spieloptionen</source>
+      </trans-unit>
+      <trans-unit id="playful.failed" datatype="html">
+        <source>Spieloptionen konnten nicht geladen werden. Lade die Seite neu.</source>
+      </trans-unit>
       <trans-unit id="protection.open" datatype="html">
         <source>Offener Start</source>
       </trans-unit>
@@ -27,7 +63,7 @@
         <source>Instanzstandard übernehmen</source>
       </trans-unit>
       <trans-unit id="protection.change" datatype="html">
-        <source>Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut frei.</source>
+        <source>Nach dem Speichern ist der Quizlink gesperrt. Gib ihn anschließend erneut frei.</source>
       </trans-unit>
       <trans-unit id="protection.same" datatype="html">
         <source>Die Schutzart bleibt gleich. Speichere die neue Auswahl.</source>
@@ -36,7 +72,7 @@
         <source>Nutzungsbedingungen</source>
       </trans-unit>
       <trans-unit id="school.title" datatype="html">
-        <source>Quiz zum Schulbuch</source>
+        <source>Quiz für die Klasse</source>
       </trans-unit>
       <trans-unit id="school.join" datatype="html">
         <source>Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.</source>
@@ -60,7 +96,7 @@
         <source>Ergebnisse verfügbar bis</source>
       </trans-unit>
       <trans-unit id="book.deleted" datatype="html">
-        <source>Quiz gelöscht. Die Adresse bleibt dauerhaft gesperrt.</source>
+        <source>Quiz gelöscht. Der Quizlink ist gesperrt.</source>
       </trans-unit>
       <trans-unit id="book.saved" datatype="html">
         <source>Änderung bestätigt. Du siehst den aktuellen Stand.</source>
@@ -78,10 +114,10 @@
         <source>Der aktuelle Stand ist unklar. Lade die Daten neu.</source>
       </trans-unit>
       <trans-unit id="book.confirmAgain" datatype="html">
-        <source>Diese frühere Fassung erneut veröffentlichen? Entwurf und Startschutz bleiben unverändert.</source>
+        <source>Du legst eine neue Fassung mit dem Inhalt von Fassung <x id="INTERPOLATION" equiv-text="{{ source.number }}"/> an. Deine gespeicherten Änderungen und der Startschutz bleiben unverändert.</source>
       </trans-unit>
       <trans-unit id="book.confirmDelete" datatype="html">
-        <source>Entwurf und alle Veröffentlichungen endgültig löschen? Gedruckte Links werden dauerhaft unbrauchbar.</source>
+        <source>Quiz und alle Veröffentlichungen löschen? Gedruckte Links werden gesperrt. Nur die Verwaltung kann dasselbe Quiz aus einem geprüften Gesamtexport wiederherstellen. Der Link muss erneut freigegeben werden.</source>
       </trans-unit>
       <trans-unit id="book.invalid" datatype="html">
         <source>Prüfe Länge und Zeichen des Startschutzes.</source>
@@ -96,22 +132,49 @@
         <source>Stand laden</source>
       </trans-unit>
       <trans-unit id="book.title" datatype="html">
-        <source>Veröffentlichung und Buchlink</source>
+        <source>Veröffentlichung und Quizlink</source>
       </trans-unit>
       <trans-unit id="book.retry" datatype="html">
         <source>Auftrag wiederholen</source>
       </trans-unit>
       <trans-unit id="book.draft" datatype="html">
-        <source>Gespeicherter Entwurf</source>
+        <source>Entwurf</source>
       </trans-unit>
       <trans-unit id="book.archived" datatype="html">
         <source>Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</source>
       </trans-unit>
+      <trans-unit id="book.confirmTitle" datatype="html">
+        <source>Quiz veröffentlichen?</source>
+      </trans-unit>
+      <trans-unit id="book.confirmDraft" datatype="html">
+        <source>Du legst eine neue Fassung an. Sie bleibt unverändert im Verlauf erhalten.</source>
+      </trans-unit>
+      <trans-unit id="book.publishLive" datatype="html">
+        <source>Der freigegebene Quizlink zeigt sofort die neue Fassung.</source>
+      </trans-unit>
+      <trans-unit id="book.publishLocked" datatype="html">
+        <source>Der Quizlink bleibt gesperrt.</source>
+      </trans-unit>
+      <trans-unit id="book.confirmPublish" datatype="html">
+        <source>Veröffentlichen</source>
+      </trans-unit>
+      <trans-unit id="book.publishing" datatype="html">
+        <source>Neue Fassung wird veröffentlicht …</source>
+      </trans-unit>
+      <trans-unit id="book.published" datatype="html">
+        <source>Veröffentlicht</source>
+      </trans-unit>
+      <trans-unit id="book.receipt" datatype="html">
+        <source>Fassung <x id="INTERPOLATION" equiv-text="{{ result.number }}"/> wurde veröffentlicht.</source>
+      </trans-unit>
+      <trans-unit id="book.reloadAfterPublish" datatype="html">
+        <source>Der Verlauf konnte nicht aktualisiert werden. Lade den Stand neu.</source>
+      </trans-unit>
       <trans-unit id="book.publish" datatype="html">
-        <source>Entwurf veröffentlichen</source>
+        <source>Quiz veröffentlichen</source>
       </trans-unit>
       <trans-unit id="book.link" datatype="html">
-        <source>Buchlink</source>
+        <source>Quizlink</source>
       </trans-unit>
       <trans-unit id="book.copy" datatype="html">
         <source>Adresse kopieren</source>
@@ -126,10 +189,31 @@
         <source>Link gesperrt</source>
       </trans-unit>
       <trans-unit id="book.setup" datatype="html">
-        <source>Vor der Freigabe den Startschutz einrichten.</source>
+        <source>Die Redaktion muss vor der Freigabe den Startschutz einrichten.</source>
+      </trans-unit>
+      <trans-unit id="book.saveBeforeRelease" datatype="html">
+        <source>Speichere die Änderungen, um den Quizlink freizugeben.</source>
+      </trans-unit>
+      <trans-unit id="book.setupToken" datatype="html">
+        <source> Bitte lege unten ein <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;secretHref&quot; (click)=&quot;focusSecret($event)&quot;&gt;"/>Quiztoken<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> fest und speichere es, um den Quizlink freizugeben. </source>
+      </trans-unit>
+      <trans-unit id="book.setupPassword" datatype="html">
+        <source> Bitte lege unten ein <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;secretHref&quot; (click)=&quot;focusSecret($event)&quot;&gt;"/>Quizpasswort<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> fest und speichere es, um den Quizlink freizugeben. </source>
+      </trans-unit>
+      <trans-unit id="book.saveTokenRules" datatype="html">
+        <source>Token und Regeln speichern</source>
+      </trans-unit>
+      <trans-unit id="book.savePasswordRules" datatype="html">
+        <source>Passwort und Regeln speichern</source>
+      </trans-unit>
+      <trans-unit id="book.saveToken" datatype="html">
+        <source>Quiztoken speichern</source>
+      </trans-unit>
+      <trans-unit id="book.savePassword" datatype="html">
+        <source>Quizpasswort speichern</source>
       </trans-unit>
       <trans-unit id="book.afterRelease" datatype="html">
-        <source>Buchlink und QR-Code erscheinen erst nach der Freigabe.</source>
+        <source>Quizlink und QR-Code erscheinen erst nach der Freigabe.</source>
       </trans-unit>
       <trans-unit id="book.block" datatype="html">
         <source>Link sperren</source>
@@ -179,8 +263,23 @@
       <trans-unit id="book.revoke" datatype="html">
         <source>Zugang widerrufen und Link sperren</source>
       </trans-unit>
+      <trans-unit id="book.changes" datatype="html">
+        <source>Unveröffentlichte Änderungen</source>
+      </trans-unit>
+      <trans-unit id="book.update" datatype="html">
+        <source>Änderungen veröffentlichen</source>
+      </trans-unit>
+      <trans-unit id="book.moreActions" datatype="html">
+        <source>Weitere Aktionen</source>
+      </trans-unit>
+      <trans-unit id="book.archiveAndBlock" datatype="html">
+        <source>Archivieren und Link sperren</source>
+      </trans-unit>
       <trans-unit id="book.history" datatype="html">
-        <source>Verlauf</source>
+        <source>Veröffentlichungsverlauf</source>
+      </trans-unit>
+      <trans-unit id="book.lastPublished" datatype="html">
+        <source>Zuletzt veröffentlicht</source>
       </trans-unit>
       <trans-unit id="book.version" datatype="html">
         <source>Fassung</source>
@@ -195,7 +294,7 @@
         <source>Erneut veröffentlichen</source>
       </trans-unit>
       <trans-unit id="book.none" datatype="html">
-        <source>Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.</source>
+        <source>Nach der Veröffentlichung gibt die Redaktion den Quizlink separat frei.</source>
       </trans-unit>
       <trans-unit id="book.restore" datatype="html">
         <source>Aus Archiv holen</source>
@@ -204,7 +303,7 @@
         <source>Archivieren</source>
       </trans-unit>
       <trans-unit id="book.delete" datatype="html">
-        <source>Endgültig löschen</source>
+        <source>Quiz löschen</source>
       </trans-unit>
       <trans-unit id="lesson.changed" datatype="html">
         <source>Die Freigabe hat sich geändert. Öffne die Vorschau erneut und prüfe deine Auswahl.</source>
@@ -255,7 +354,7 @@
         <source>Der Start ist unbestätigt. Wiederhole denselben Versuch, um die Klasse wiederzufinden.</source>
       </trans-unit>
       <trans-unit id="lesson.available" datatype="html">
-        <source>Der Buchlink ist freigegeben. Öffne die Vorschau für deine Klasse.</source>
+        <source>Prüfe das Quiz, bevor du es mit deiner Klasse startest.</source>
       </trans-unit>
       <trans-unit id="lesson.retry" datatype="html">
         <source>Start wiederholen</source>
@@ -321,10 +420,10 @@
         <source>Vorschau öffnen</source>
       </trans-unit>
       <trans-unit id="book.wait" datatype="html">
-        <source>Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</source>
+        <source>Der Quizlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</source>
       </trans-unit>
       <trans-unit id="book.unavailable" datatype="html">
-        <source>Dieser Buchlink ist nicht verfügbar.</source>
+        <source>Dieser Quizlink ist nicht verfügbar.</source>
       </trans-unit>
       <trans-unit id="publisher.adminEntry" datatype="html">
         <source>Zur Redaktion</source>
@@ -338,26 +437,71 @@
       <trans-unit id="publisher.untitled" datatype="html">
         <source>Neues Quiz</source>
       </trans-unit>
-      <trans-unit id="publisher.drafts" datatype="html">
-        <source>Quizentwürfe</source>
+      <trans-unit id="publisher.library" datatype="html">
+        <source>Quizübersicht</source>
       </trans-unit>
       <trans-unit id="publisher.create" datatype="html">
         <source>Quiz anlegen</source>
       </trans-unit>
       <trans-unit id="publisher.import" datatype="html">
-        <source>JSON als Kopie importieren</source>
+        <source>Quiz oder Gesamtexport importieren</source>
+      </trans-unit>
+      <trans-unit id="publisher.invalidBackup" datatype="html">
+        <source>Der Gesamtexport ist leer oder ungültig. Prüfe die Originaldatei.</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoreButton" datatype="html">
+        <source>Auswahl wiederherstellen</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoreRole" datatype="html">
+        <source>Nur die Verwaltung des ursprünglichen Arbeitsbereichs kann diesen Gesamtexport wiederherstellen.</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoreConflict" datatype="html">
+        <source>Wiederherstellung abgelehnt. Prüfe Originaldatei, Arbeitsbereich, Profil und Quizlink.</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoreHelp" datatype="html">
+        <source>Die Angaben zeigen den Stand der Sicherung. Bestehende Quizze bleiben unverändert. Gelöschte Quizlinks musst du erneut freigeben. Richte den Startschutz bei Bedarf neu ein.</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoreLegacy" datatype="html">
+        <source>Älterer Gesamtexport ohne Quizlinks und Veröffentlichungen. Du kannst die Quizze als neue Entwürfe übernehmen.</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoring" datatype="html">
+        <source>Wiederherstellung läuft …</source>
+      </trans-unit>
+      <trans-unit id="publisher.processed" datatype="html">
+        <source>Bearbeitet</source>
+      </trans-unit>
+      <trans-unit id="publisher.restoreSearch" datatype="html">
+        <source>Quiztitel oder Quizlink</source>
+      </trans-unit>
+      <trans-unit id="publisher.versions" datatype="html">
+        <source>Veröffentlichungen</source>
+      </trans-unit>
+      <trans-unit id="publisher.unchanged" datatype="html">
+        <source>Bereits vorhanden · unverändert</source>
+      </trans-unit>
+      <trans-unit id="publisher.reprotect" datatype="html">
+        <source>Wiederhergestellt · Startschutz neu einrichten und Link freigeben</source>
+      </trans-unit>
+      <trans-unit id="publisher.rerelease" datatype="html">
+        <source>Wiederhergestellt · Link erneut freigeben</source>
+      </trans-unit>
+      <trans-unit id="publisher.restored" datatype="html">
+        <source>Wiederhergestellt</source>
+      </trans-unit>
+      <trans-unit id="publisher.includeArchived" datatype="html">
+        <source>Archivierte Quizze anzeigen</source>
+      </trans-unit>
+      <trans-unit id="publisher.archived" datatype="html">
+        <source>Archiviert</source>
       </trans-unit>
       <trans-unit id="publisher.search" datatype="html">
-        <source>Entwürfe durchsuchen</source>
+        <source>Quizze durchsuchen</source>
       </trans-unit>
       <trans-unit id="publisher.refresh" datatype="html">
         <source>Liste laden</source>
       </trans-unit>
       <trans-unit id="publisher.empty" datatype="html">
-        <source>Keine Entwürfe gefunden.</source>
-      </trans-unit>
-      <trans-unit id="publisher.revision" datatype="html">
-        <source>Revision</source>
+        <source>Keine Quizze gefunden.</source>
       </trans-unit>
       <trans-unit id="publisher.count" datatype="html">
         <source>Fragen</source>
@@ -369,10 +513,10 @@
         <source>JSON exportieren</source>
       </trans-unit>
       <trans-unit id="publisher.more" datatype="html">
-        <source>Weitere Entwürfe laden</source>
+        <source>Weitere Quizze laden</source>
       </trans-unit>
       <trans-unit id="publisher.saved" datatype="html">
-        <source>Entwurf gespeichert.</source>
+        <source>Quiz gespeichert.</source>
       </trans-unit>
       <trans-unit id="publisher.changed" datatype="html">
         <source>Das Quiz wurde geändert. Lade die Liste neu.</source>
@@ -399,7 +543,7 @@
         <source>Änderungen für dieses Quiz akzeptieren</source>
       </trans-unit>
       <trans-unit id="publisher.zipBack" datatype="html">
-        <source>Zurück zu den Entwürfen</source>
+        <source>Zurück zur Quizübersicht</source>
       </trans-unit>
       <trans-unit id="publisher.zipBlocked" datatype="html">
         <source>Gesperrt</source>
@@ -486,7 +630,7 @@
         <source>Quizze auswählen</source>
       </trans-unit>
       <trans-unit id="publisher.zipUncertain" datatype="html">
-        <source>Speicherung unklar. Prüfe die Entwurfsliste, bevor du diese Datei erneut importierst.</source>
+        <source>Speicherung unklar. Prüfe die Quizübersicht, bevor du diese Datei erneut importierst.</source>
       </trans-unit>
       <trans-unit id="publisher.clickCount" datatype="html">
         <source>Anzahl importierbarer Fragen</source>

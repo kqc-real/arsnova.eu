@@ -13,31 +13,48 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import {
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
+  PublisherWorkspaceFileSchema,
+  type PublisherWorkspaceFile,
   type PublisherCreateQuiz,
   type PublisherQuizPage,
 } from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
 import { invalidQuiz, preparePublisherImport } from './publisher-import';
+import {
+  WORKSPACE_FILE_BYTES,
+  workspaceDownloads,
+  restoreSizeWarning,
+  type WorkspaceDownload,
+} from './publisher-workspace-files';
 import { PublisherZipComponent } from './publisher-zip.component';
 import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
 
-import { focusVisible } from './publisher-workspace.component';
+import { focusVisible, injectPublicationTime } from './publisher-workspace.component';
 
 @Component({
   selector: 'app-publisher-library',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, PublisherZipComponent],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatInputModule,
+    PublisherZipComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './publisher-workspace.component.scss',
   templateUrl: './publisher-library.component.html',
 })
 export class PublisherLibraryComponent {
+  protected readonly time = injectPublicationTime();
   private readonly session = inject(PublisherQuizWorkspaceFacade);
   private readonly scope = this.session.scope()!;
   private readonly destroy = inject(DestroyRef);
@@ -48,6 +65,7 @@ export class PublisherLibraryComponent {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private operation?: AbortController;
   protected readonly appliedSearch = signal('');
+  protected readonly includeArchived = signal(false);
   private creating = false;
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
   readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
@@ -58,6 +76,7 @@ export class PublisherLibraryComponent {
     payload: PublisherCreateQuiz;
     notes: string[];
   } | null>(null);
+  readonly workspaceFile = signal<PublisherWorkspaceFile | null>(null);
   readonly zipFile = signal<File | null>(null);
   private readonly zipButton = viewChild('zipButton', { read: ElementRef<HTMLButtonElement> });
   private readonly reviewTitle = viewChild<ElementRef<HTMLElement>>('reviewTitle');
@@ -69,6 +88,9 @@ export class PublisherLibraryComponent {
   readonly ready = signal(false);
   readonly error = signal('');
   readonly info = signal('');
+  protected readonly downloads = signal<WorkspaceDownload[]>([]);
+  protected readonly restoreSizeWarning = restoreSizeWarning;
+  private downloadName = '';
 
   constructor() {
     this.destroy.onDestroy(() => this.operation?.abort());
@@ -78,7 +100,7 @@ export class PublisherLibraryComponent {
   private focus(returnToImport = false) {
     afterNextRender(
       () => {
-        if (this.destroy.destroyed) return;
+        if (this.destroy.destroyed || this.zipFile()) return;
         const target = returnToImport ? this.importButton() : this.reviewTitle();
         focusVisible((target ?? this.heading()).nativeElement);
       },
@@ -93,6 +115,7 @@ export class PublisherLibraryComponent {
     if (this.busy()) return;
     const controller = new AbortController();
     this.operation = controller;
+    this.downloads.set([]);
     this.running.set(true);
     this.error.set('');
     this.info.set('');
@@ -129,11 +152,12 @@ export class PublisherLibraryComponent {
     this.operation?.abort();
   }
 
-  list(filter = '', more = false) {
+  list(filter = '', more = false, includeArchived = this.includeArchived()) {
     return this.run(
       async (options) => {
         if (!more) {
           this.appliedSearch.set(filter.trim());
+          this.includeArchived.set(includeArchived);
           this.items.set([]);
           this.cursor.set(null);
           this.ready.set(false);
@@ -144,6 +168,7 @@ export class PublisherLibraryComponent {
           {
             workspaceId,
             limit: 20,
+            includeArchived,
             ...(search && { search }),
             ...(more && { cursor: this.cursor() ?? undefined }),
           },
@@ -172,8 +197,10 @@ export class PublisherLibraryComponent {
     input.value = '';
     if (!file || !this.canEdit || this.busy() || !this.ready()) return;
     return this.run(async (options) => {
-      if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3) {
-        this.error.set(invalidQuiz);
+      if (file.size > WORKSPACE_FILE_BYTES) {
+        this.error.set(
+          $localize`:@@publisher.fileTooLarge:Die Datei ist größer als 100 MiB. Wähle eine kleinere Datei oder erstelle den Gesamtexport erneut.`,
+        );
         return;
       }
       const text = await file
@@ -181,8 +208,29 @@ export class PublisherLibraryComponent {
         .then(decodeQuizJson)
         .catch(() => null);
       this.session.check(this.scope, options.signal);
+      let raw: unknown;
+      try {
+        raw = JSON.parse(text ?? '');
+      } catch {
+        this.error.set(invalidQuiz);
+        return;
+      }
+      if (raw && typeof raw === 'object' && ('documents' in raw || 'restorations' in raw)) {
+        const parsed = PublisherWorkspaceFileSchema.safeParse(raw);
+        if (!parsed.success || !parsed.data.documents.length) {
+          this.error.set(
+            $localize`:@@publisher.invalidBackup:Der Gesamtexport ist leer oder ungültig. Prüfe die Originaldatei.`,
+          );
+          return;
+        }
+        this.workspaceFile.set(parsed.data);
+        this.zipFile.set(file);
+        return;
+      }
       const result =
-        text === null ? { problem: invalidQuiz } : preparePublisherImport(text, this.scope);
+        text === null || file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3
+          ? { problem: invalidQuiz }
+          : preparePublisherImport(text, this.scope);
       if ('problem' in result) {
         this.error.set(result.problem);
         return;
@@ -213,13 +261,18 @@ export class PublisherLibraryComponent {
   }
 
   closeZip(refresh: boolean) {
+    const json = !!this.workspaceFile();
+    this.workspaceFile.set(null);
     this.zipFile.set(null);
     if (refresh) {
       void this.list();
     } else {
-      afterNextRender(() => focusVisible(this.zipButton()?.nativeElement), {
-        injector: this.injector,
-      });
+      afterNextRender(
+        () => focusVisible((json ? this.importButton() : this.zipButton())?.nativeElement),
+        {
+          injector: this.injector,
+        },
+      );
     }
   }
 
@@ -253,12 +306,10 @@ export class PublisherLibraryComponent {
     await this.router.navigate([row.quizId], { relativeTo: this.route });
   }
 
-  private saveDownload(payload: unknown, filename: string) {
+  private saveDownload(blob: Blob, filename: string) {
     const link = this.document.createElement('a');
     link.download = filename;
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
-    );
+    const url = URL.createObjectURL(blob);
     try {
       link.href = url;
       link.click();
@@ -267,6 +318,21 @@ export class PublisherLibraryComponent {
     }
     this.info.set(
       $localize`:@@publisher.downloaded:Die Quizdatei wurde für den Download bereitgestellt.`,
+    );
+  }
+
+  protected downloadPart(index: number) {
+    const files = this.downloads();
+    const file = files[index];
+    if (!file || this.busy() || !this.canExportWorkspace || this.scope !== this.session.scope())
+      return;
+    const suffix = file.archiveOnly ? '-archive' : '';
+    this.saveDownload(
+      file.blob,
+      this.downloadName.replace(
+        /\.json$/,
+        '-' + (index + 1) + '-' + files.length + suffix + '.json',
+      ),
     );
   }
 
@@ -279,7 +345,20 @@ export class PublisherLibraryComponent {
           options,
         );
         this.session.check(this.scope, options.signal);
-        this.saveDownload(payload, buildQuizExportJsonFilename(payload.publisher.domain));
+        const files = workspaceDownloads(payload);
+        if (!files.length) {
+          this.info.set($localize`:@@publisher.empty:Keine Quizze gefunden.`);
+          return;
+        }
+        this.downloadName = buildQuizExportJsonFilename(payload.publisher.domain);
+        if (files.length === 1 && !files[0]!.archiveOnly) {
+          this.saveDownload(files[0]!.blob, this.downloadName);
+          return;
+        }
+        this.downloads.set(files);
+        this.info.set(
+          $localize`:@@publisher.partsReady:Lade alle Teile einzeln herunter. Du kannst jeden Teil ohne Warnhinweis separat wiederherstellen.`,
+        );
       },
       $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
     );
@@ -294,7 +373,10 @@ export class PublisherLibraryComponent {
           options,
         );
         this.session.check(this.scope, options.signal);
-        this.saveDownload(payload, buildQuizExportJsonFilename(payload.quiz.name));
+        this.saveDownload(
+          new Blob([JSON.stringify(payload)], { type: 'application/json' }),
+          buildQuizExportJsonFilename(payload.quiz.name),
+        );
       },
       $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
     );

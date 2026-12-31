@@ -1,6 +1,6 @@
 # Durchläufe im synchronen Quiz
 
-**Technischer Stand vom 27. Dezember 2026.** [PR #896](https://github.com/kqc-real/arsnova.eu/pull/896) bündelt die sieben Arbeitspakete. Die Anwendung und ihre Regressionstests wurden bei `a77fb036` auf der abhängigen Branchfolge geprüft. [Einzelkriterien](../PHASE-0A-IMPLEMENTATION-PLAN.md) · [Prüfergebnisse und Freigabegrenzen](../PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) · [Testaufbau](../../TESTING.md#freier-start-auf-zwei-apps-phase-0a)
+**Integrierter Stand vom 28. Dezember 2026.** [#896](https://github.com/kqc-real/arsnova.eu/pull/896) hat die sieben Arbeitspakete als `20db9315` in `main` zusammengeführt. Die [Wiederholung auf `82fe5f95`](../PHASE-0A-UEBERGABE.md#integrierter-stand) belegt 56 von 61 Kriterien technisch. [Einzelkriterien](../PHASE-0A-IMPLEMENTATION-PLAN.md) · [Testaufbau](../../TESTING.md#freier-start-auf-zwei-apps-phase-0a) · [Verlagsstart und Ergebnisregeln aus 0b](../../diagrams/phase-0.md)
 
 Der Raum behält seinen Code. Ein Durchlauf bezeichnet **ein konkretes Quiz in diesem Raum**. Die beiden Abstimmungsrunden bei Peer Instruction gehören zum selben Durchlauf. Q&A und Blitzlicht bleiben Raumkanäle. Die Beispiele für Vertrag 1 gelten für eigene, synchron vom Host gesteuerte Quiz im isolierten Testbetrieb (`OWN/SYNC/HOST`). Bei Vertrag 0 bleiben die bisherigen Raumbezüge maßgeblich.
 
@@ -8,7 +8,7 @@ Zum Nachschlagen dienen das [fachliche Domänenmodell](../../diagrams/architectu
 
 ## 0a.1 und 0a.2 · Entwurf, Kopie und Sicherung
 
-Editor und Kindvorschau verwenden denselben Entwurf. Die Speicherantwort gilt für den angefragten Speicher, die Quiz-ID und die passende Revision. Eine abgewiesene Speicherung lässt die Eingaben bestehen. Bei Rechteentzug wird der Zugriff gesperrt. Die technische Probe verwendet neben dem lokalen Speicher einen simulierten Adapter. Reale Verlagsarbeitsbereiche folgen später.
+Editor und Kindvorschau verwenden denselben Entwurf. Die Speicherantwort gilt für den angefragten Speicher, die Quiz-ID und die passende Revision. Eine abgewiesene Speicherung lässt die Eingaben bestehen. Bei Rechteentzug wird der Zugriff gesperrt. Die technische Probe verwendet neben dem lokalen Speicher einen simulierten Adapter. Den realen Verlagsadapter beschreibt [0b.3](../phase-0b/0b.3-editor-und-import.md).
 
 ```mermaid
 flowchart TD
@@ -140,8 +140,8 @@ Ein ausdrücklicher Löschauftrag und der automatische Ablauf unterscheiden sich
 
 ```mermaid
 flowchart TD
-  accTitle: Vertrag bei der Raumanlage festlegen
-  accDescr: Bei unklarer Freigabe erhalten neue Räume den Altvertrag. Bei Rücknahme bleiben bestehende gebundene Räume auf kompatiblen Apps.
+  accTitle: Vertrag bei der Raumanlage im 0a-Labor
+  accDescr: Im Labor für eigene Quiz erhalten neue Räume bei unklarer Freigabe den Altvertrag. Bei Rücknahme bleiben bestehende gebundene Räume auf kompatiblen Apps.
     Request[Raum anlegen oder weiterverwenden] --> New{Neuer Raum?}
     New -->|Nein| Keep[Gespeicherten Vertrag beibehalten]
     New -->|Ja| Control[Freigabe in QuizRunControl prüfen]
@@ -155,7 +155,7 @@ flowchart TD
     Off --> Compatible[Gebundene Räume weiter kompatibel bedienen]
 ```
 
-Die technische Prüfung ist auf die Branchfolge beschränkt. [M16](../../../Backlog.md#modell-m16) verlangt eine eigenständige Betriebsentscheidung. [M17](../../../Backlog.md#modell-m17) regelt die fachliche Bestätigung und Zuordnung der Restleistungen. Die frühere Bestandsaufnahme und der Zwischenstand von 0a.4 folgen zur Einordnung der Migration.
+Der [Verlagsstart aus 0b](../../diagrams/phase-0.md#unterrichtsstart) setzt Vertrag 1 voraus. Bei fehlender Freigabe scheitert der neue Quizstart. [M16](../../../Backlog.md#modell-m16) verlangt eine eigenständige Betriebsentscheidung. [M17](../../../Backlog.md#modell-m17) regelt die fachliche Bestätigung und Zuordnung der Restleistungen. Die frühere Bestandsaufnahme und der Zwischenstand von 0a.4 folgen zur Einordnung der Migration.
 
 ## Historischer Entwurf vor der Migration
 

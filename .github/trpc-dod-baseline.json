@@ -412,6 +412,11 @@
       "fingerprint": "sha256:4eff296a4a2b7df76fb4c97f25f83ce26a85709722445797a16b4c79ba4616d2",
       "missing": []
     },
+    "publisher.restoreWorkspaceQuiz": {
+      "kind": "mutation",
+      "fingerprint": "sha256:8eb0972133989f5ae4c0e22459b437db15c19e4f043fc5f5d6be9ae18b425577",
+      "missing": []
+    },
     "publisher.saveQuiz": {
       "kind": "mutation",
       "fingerprint": "sha256:8a1ff016525aaa866e043329cf45fed008e9feb7efcce71cae17f83d6e004e2d",

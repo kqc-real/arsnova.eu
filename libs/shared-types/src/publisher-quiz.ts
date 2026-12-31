@@ -135,6 +135,7 @@ const revision = z.int().positive().max(2147483647);
 export const PublisherListQuizzesSchema = PublisherWorkspaceInputSchema.extend({
   limit: z.int().min(1).max(50).default(20),
   cursor: z.uuid().optional(),
+  includeArchived: z.boolean().optional(),
   search: z.string().trim().min(1).max(200).optional(),
 });
 export const PublisherGetQuizSchema = PublisherWorkspaceInputSchema.extend({ quizId: z.uuid() });
@@ -147,12 +148,11 @@ export const PublisherSaveQuizSchema = PublisherGetQuizSchema.extend({
   document: PublisherDraftSchema,
 });
 
-export const PublisherWorkspaceExportSchema = z.strictObject({
+export const PublisherLegacyWorkspaceExportSchema = z.strictObject({
   publisher: PublisherIdentitySchema,
   exportedAt: z.iso.datetime(),
   documents: z.array(QuizExportV2Schema),
 });
-export type PublisherWorkspaceExport = z.infer<typeof PublisherWorkspaceExportSchema>;
 
 export const PublisherExportQuizSchema = PublisherGetQuizSchema.extend({
   expectedRevision: revision,
@@ -171,7 +171,14 @@ export const PublisherQuizSummarySchema = PublisherGetQuizSchema.extend({
   updatedByAccountId: z.uuid(),
 });
 export const PublisherQuizPageSchema = z.strictObject({
-  items: z.array(PublisherQuizSummarySchema).max(50),
+  items: z
+    .array(
+      PublisherQuizSummarySchema.extend({
+        publishedRevision: revision.nullable(),
+        publishedAt: z.iso.datetime().nullable(),
+      }),
+    )
+    .max(50),
   nextCursor: z.uuid().nullable(),
 });
 export const PublisherQuizDetailSchema = PublisherQuizSummarySchema.extend({

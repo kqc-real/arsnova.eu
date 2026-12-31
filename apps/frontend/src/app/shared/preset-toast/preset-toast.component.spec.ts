@@ -1,3 +1,4 @@
+import { PublisherGameOptionsSchema } from '@arsnova/shared-types';
 /**
  * Unit-Tests für PresetToastComponent (Preset-Optionen, localStorage, UI-State).
  */
@@ -34,6 +35,34 @@ describe('PresetToastComponent', () => {
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closed).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+
+  it('ändert nur die Klasse, ohne Moduswechsel, Zeitfreigabe oder lokale Speicherung', () => {
+    const fixture = TestBed.createComponent(PresetToastComponent);
+    const dialog = fixture.componentInstance;
+    const saved = vi.fn();
+    dialog.saved.subscribe(saved);
+    dialog.themePreset.setPreset('serious');
+    const original = PublisherGameOptionsSchema.parse({
+      showLeaderboard: false,
+      bonusTokenCount: 6,
+    });
+    fixture.componentRef.setInput('published', original);
+    fixture.detectChanges();
+    expect(dialog.toastTitle()).toBe('Spieloptionen');
+    expect(
+      fixture.nativeElement.querySelector('.preset-toast__switch-preset, input[type=file]'),
+    ).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Zeitlimit pro Frage');
+    dialog.toggleOption('showLeaderboard');
+    dialog.resetOptions();
+    expect(dialog.optionEffective('showLeaderboard')).toBe(false);
+    dialog.toggleOption('showLeaderboard');
+    dialog.saveAndClose();
+    expect(saved).toHaveBeenCalledWith({ ...original, showLeaderboard: true });
+    expect(dialog.themePreset.preset()).toBe('serious');
+    expect(localStorage.getItem('home-preset-options-spielerisch')).toBeNull();
     fixture.destroy();
   });
 

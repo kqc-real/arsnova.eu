@@ -5,6 +5,7 @@ import {
   PublisherCreateQuizSchema,
   PublisherDraftSchema,
   PublisherListQuizzesSchema,
+  PublisherQuizPageSchema,
   PublisherSaveQuizSchema,
 } from './publisher-quiz';
 
@@ -62,9 +63,30 @@ describe('Publisher · gespeichertes QuizExport', () => {
       },
     );
   });
+  it('unterscheidet unveröffentlichte Quizze von einer veröffentlichten Revision in der Liste', () => {
+    const { publishedRevision: field, publishedAt } =
+      PublisherQuizPageSchema.shape.items.element.shape;
+    expect(publishedAt.parse(null)).toBeNull();
+    expect(publishedAt.parse('2026-03-15T10:20:30.000Z')).toBe('2026-03-15T10:20:30.000Z');
+    expect(publishedAt.safeParse('2026-03-15').success).toBe(false);
+    expect(field.parse(null)).toBeNull();
+    expect(field.parse(3)).toBe(3);
+    for (const invalid of [0, -1, 1.5, undefined]) {
+      expect(field.safeParse(invalid).success).toBe(false);
+    }
+  });
   it('prüft Rollen, Revisionen und Seitengrenzen als strikte Eingaben', () => {
     expect(PublisherListQuizzesSchema.parse({ workspaceId }).limit).toBe(20);
-    for (const invalid of [{ limit: 51 }, { limit: 0 }, { cursor: 'foreign' }, { role: 'ADMIN' }])
+    expect(
+      PublisherListQuizzesSchema.parse({ workspaceId, includeArchived: false }).includeArchived,
+    ).toBe(false);
+    for (const invalid of [
+      { includeArchived: 'false' },
+      { limit: 51 },
+      { limit: 0 },
+      { cursor: 'foreign' },
+      { role: 'ADMIN' },
+    ])
       expect(PublisherListQuizzesSchema.safeParse({ workspaceId, ...invalid }).success).toBe(false);
     for (const expectedRevision of [undefined, 0, 1.5, 2147483648])
       expect(

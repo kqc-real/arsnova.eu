@@ -23,13 +23,13 @@ Der Flow ist als **Shared-Secret-Login** umgesetzt:
 
 ## Planungsentscheidung vom 28. Dezember 2026 · Eine Verwaltung für alle Instanzen
 
-Der Plattformbetreiber und Product Owner verwaltet alle von ihm betriebenen Instanzen über den bestehenden Bereich `/admin`. Dazu gehören arsnova.eu, arsnova.click und jede von ihm betreute Verlagsinstanz. Er wählt die Instanz einmal aus und nutzt dort die vertrauten Verwaltungsfunktionen. Ein weiterer Verlag erscheint als weiterer Eintrag in derselben Auswahl. Die Apps A und B eines Verlags sind Replikate desselben Ziels.
+Ab 0c.5 soll der Plattformbetreiber und Product Owner alle von ihm betriebenen Instanzen über den bestehenden Bereich `/admin` verwalten. Dazu gehören arsnova.eu, arsnova.click und jede von ihm betreute Verlagsinstanz. Er wählt die Instanz einmal aus und nutzt dort die vertrauten Verwaltungsfunktionen. Ein weiterer Verlag erscheint als weiterer Eintrag in derselben Auswahl. Die Apps A und B eines Verlags sind Replikate desselben Ziels.
 
 **Heute** prüft [adminAuth.ts](../../apps/backend/src/lib/adminAuth.ts) den Schlüssel der jeweiligen Installation und erstellt eine Sitzung in deren Redis. [0b.1](phase-0b/0b.1-zugang-und-labor.md) hat einen separaten persönlichen Verlagszugang eingeführt. [0b.3](phase-0b/0b.3-editor-und-import.md) ergänzt den Einstieg für das aktive Instanzprofil. Die zentrale Auswahl und die persönliche Betreiberidentität stehen noch aus.
 
 **Bedienung.** Im Kopf der Verwaltung bleiben Name, Domain und Umgebung des aktiven Ziels sichtbar. Die Auswahl zeigt nur berechtigte Instanzen. Für einen Löschauftrag oder eine Änderung des Instanzprofils zeigt die Bestätigung das konkrete Ziel erneut an. Jeder Zielwechsel verwirft offene Bestätigungen endgültig, auch bei sofortiger Rückkehr. Ein bereits versandter Auftrag bleibt an sein ursprüngliches Ziel gebunden. Seine verspätete Antwort darf die Ansicht einer anderen Instanz nicht verändern. Bei einem Ausfall bleibt das Ziel als nicht erreichbar gekennzeichnet. Die übrigen Instanzen bleiben bedienbar.
 
-**Profiländerung in 0c.5.** Vor der Bestätigung Ziel und Umgebung, aktive und vorgeschlagene Revision, Vorher- und Nachherwerte sowie Folgen für freigegebene Buchlinks zeigen. Bei Wechsel von Ziel, Entwurf, Berechtigung oder aktiver Revision neu prüfen. Die [lokale Vorschau](phase-0b/0b.1-zugang-und-labor.md#profilvorschau) liefert die V1-Fachdaten. Im späteren Adminbereich Vorschau und Bestätigung serverseitig an dieselbe Person, dasselbe Ziel und denselben geprüften Entwurf binden. Keine Betriebsbefehle aus dem Browser entgegennehmen.
+**Profiländerung in 0c.5.** Vor der Bestätigung Ziel und Umgebung, aktive und vorgeschlagene Revision, Vorher- und Nachherwerte sowie Folgen für freigegebene Quizlinks zeigen. Bei Wechsel von Ziel, Entwurf, Berechtigung oder aktiver Revision neu prüfen. Die [lokale Vorschau](phase-0b/0b.1-zugang-und-labor.md#profilvorschau) liefert die V1-Fachdaten. Im späteren Adminbereich Vorschau und Bestätigung serverseitig an dieselbe Person, dasselbe Ziel und denselben geprüften Entwurf binden. Keine Betriebsbefehle aus dem Browser entgegennehmen.
 
 **Betreiberzugriff.** Das persönliche Betreiberkonto erhält bei der Einrichtung und bei jeder weiteren Aufnahme technischen Zugriff auf alle betreuten Instanzen. Die Zuordnung wird je Ziel eingerichtet, geprüft und protokolliert. Weitere Personen sehen nur ihre ausdrücklich zugewiesenen Ziele. Jeder Auftrag wird serverseitig an Person, Instanz und Aktion gebunden. Die Zielauswahl allein erteilt kein Recht. Ein lokaler Admin-Schlüssel oder ein Sitzungstoken einer Installation darf in keiner anderen gelten. Zugangsdaten bleiben außerhalb von URLs, Instanzprofilen und Protokollen. Für den Nachweis genügen Person, Ziel, Aktion, Zeitpunkt und Ergebnis.
 
@@ -170,6 +170,8 @@ Zusätzliche Sicherheits-/Bedienregeln:
 
 ### 4.2 Export-Flow (Story 9.3)
 
+Für Räume mit Verlagslauf sperrt der [Server](../../apps/backend/src/lib/publisherResults.ts) sowohl `admin.exportForAuthorities` als auch `admin.exportSessionAsQuizImport`, selbst nach einem eigenen Folgequiz. Die [Ergebnisrechte der Lehrkraft](../features/session-lifecycle.md#verlagsläufe-der-phase-0b) und der Vorlagenexport der Redaktion sind davon getrennt.
+
 - Formate: `PDF` oder `JSON`
 - Ausgabe enthält normalisierte Markdown-/KaTeX-Inhalte in lesbarer Textform
 - Bei `PURGED` wird Export serverseitig abgelehnt
@@ -233,11 +235,13 @@ Die folgenden Prozedurnamen und Aufgaben sind **kanonisch**. Für Rohaufrufe per
 - Input: `sessionId`, `enabled`, optional `reason`, optional `holdDays`
 - Output: aktualisierter Retention-Status
 
+Für [gebundene Räume](../features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a) verlangt `admin.applyQuizRunProtection` eine Admin-Sitzung, die Session-ID und eine Begründung. `HOLD` mit 1–365 Tagen und `RELEASE_HOLD` benötigen zusätzlich die Durchlauf-ID. `BLOCK` und `LIFT_BLOCK` gelten für den Raum. Die Aufhebung einer Sperre reaktiviert keine alten Zugänge. Eine redaktionelle Quizlinksperre verhindert nur neue Starts.
+
 ## 5.5 Session löschen
 
 - Procedure: `admin.deleteSession`
 - Input: `sessionId`, optional `reason`
-- Output: `deleted`, `sessionId`, `sessionCode`
+- Output: `deleted`, `sessionId`, `sessionCode`. Bei teilweiser Löschung eines gebundenen Raums meldet `deleted=false` mit `remainingHeldRuns` die Zahl der noch geschützten Durchläufe. [Prüfung mit Verlagslauf](phase-0b/0b.6-export-und-fristen.md#eingriffe)
 - Procedure: `admin.deleteAllSessions`
 - Input: `confirmationText`, `expectedSessionCount`, optional `reason`
 - Output: Anzahl gelöschter Sessions und unreferenzierter Parent-Quizze. Die

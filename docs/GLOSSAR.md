@@ -2,7 +2,7 @@
 
 # Glossar: arsnova.eu
 
-**Stand:** 27. Dezember 2026 · einschließlich [Phase 0a](implementation/phase-0a/DURCHLAEUFE.md)
+**Stand vom 29. Dezember 2026** · [Phase 0 im Überblick](diagrams/phase-0.md)
 
 Das Glossar erklärt die Begriffe aus der App und ordnet sie den [Datenmodellen](#domänenmodell-postgresql--prisma) zu. Technische Kürzel stehen im [Abkürzungsverzeichnis](#abkürzungsverzeichnis-projektbezogen).
 
@@ -23,6 +23,14 @@ Eine Lehrperson startet Quiz A aus ihrer Sammlung. Danach setzt sie im selben Ra
 
 **Geltungsbereich.** Das Beispiel beschreibt den isolierten Testbetrieb mit eigenen, synchron vom Host gesteuerten Quiz (`OWN/SYNC/HOST`). In einem **gebundenen Raum** gilt der Durchlaufvertrag (Vertrag 1). Im **Altvertrag** (Vertrag 0) bleibt die Session der Bezugspunkt. Die [technischen Prüfergebnisse](implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) liegen vor. Die [fachliche Abnahme](../Backlog.md#modell-m17) und die [Freigabe für den Produktivbetrieb](../Backlog.md#modell-m16) stehen noch aus.
 
+## Phase 0b im Beispiel
+
+Eine Redaktion speichert fünf Fragen im **Arbeitsbereich**. Nach der ersten **Veröffentlichung** ist die Adresse reserviert. Erst mit der **Linkfreigabe** erscheinen Adresse und QR-Code in der Redaktion. Der **Quizlink** führt von einer Website oder einem gedruckten QR-Code zur **Quizvorschau**. Dort startet eine Lehrkraft Klasse A. Der Beitrittscode dieser Klasse führt die Lernenden in ihren Raum.
+
+Die Redaktion veröffentlicht eine Korrektur. Klasse B startet über dieselbe Adresse mit der neuen Fassung. A arbeitet mit der bisherigen **Live-Kopie** weiter. Jede Klasse hat einen eigenen Host-Zugang und eine eigene Ergebnisfrist. [Ablauf und Wiederholung](diagrams/phase-0.md#unterrichtsstart) · [Verlagsmodell](diagrams/diagrams.md#verlagsmodell)
+
+**Ausblick auf 0c.** Die [offenen Entscheidungen für Westermann](diagrams/phase-0.md#westermann) betreffen Startschutz, Ergebnisspeicherung, Wiedereinstieg, Rückmeldung und Gesamtexport.
+
 ## Produktbegriffe
 
 [A bis D](#a-bis-d) · [E bis H](#e-bis-h) · [I bis L](#i-bis-l) · [M bis P](#m-bis-p) · [Q](#q) · [R bis S](#r-bis-s) · [T bis Z](#t-bis-z)
@@ -37,8 +45,8 @@ Eine Lehrperson startet Quiz A aus ihrer Sammlung. Danach setzt sie im selben Ra
 - **Answer Streak / Serienbonus** – Fortlaufende Erfolgsserie bewertbarer Antworten, die als Motivations- und Multiplikator-Konzept in Scorecard, Leaderboard und Bonus-Logik einfließt. Vertiefung: Story 5.5.
 - **Antwortfenster** – Zeitraum, in dem Antworten auf eine Frage möglich sind. Für die erste Runde hält der Durchlauf die damals geltenden persönlichen Zeitoptionen fest. Spätere Änderungen der persönlichen Zeit lassen den Bericht unverändert.
 - **Antwortphase** – Antworten wählbar (Status `ACTIVE`); ohne `isCorrect` für Teilnehmende. Vorkommen: Quiz. Vertiefung: Data-Stripping.
-- **Arbeitsbereich / Speicherort** – Legt fest, aus welchem Bestand der Editor ein Quiz lädt und wohin er Änderungen schreibt. Dieselbe Quiz-ID kann in zwei Speichern unterschiedliche Entwürfe bezeichnen. Phase 0a prüft die lokale Sammlung und einen simulierten zweiten Speicher. Echte Verlagsarbeitsbereiche folgen separat.
-- **Aufbewahrung** – Nach der regulären Bereinigung eines Durchlaufs können Bonus-Codes und Quizbewertungen ohne Zuordnung zu Raum, Durchlauf und Teilnahme erhalten bleiben. Die reguläre Löschfrist beträgt für beide 90 Tage ab Erstellung. Für den Zugriff auf Ergebnisse gilt die kürzere Nachbereitungsfrist. [Löschung und Fristen](features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a)
+- **Arbeitsbereich / Speicherort** – Legt fest, aus welchem Bestand der Editor ein Quiz lädt und wohin er Änderungen schreibt. Dieselbe Quiz-ID kann in zwei Speichern unterschiedliche Entwürfe bezeichnen. In 0b speichert die Redaktion im gemeinsamen Arbeitsbereich auf dem Server. Die eigene Sammlung bleibt im Browser.
+- **Aufbewahrung** – Nach der regulären Bereinigung eines eigenen Durchlaufs können Bonus-Codes und Quizbewertungen ohne Zuordnung zu Raum, Durchlauf und Teilnahme erhalten bleiben. Die reguläre Löschfrist beträgt für beide 90 Tage ab Erstellung. Für [Verlagsläufe](features/session-lifecycle.md#verlagsläufe-der-phase-0b) gilt die kürzere Regel des Laufs auch für Codes und Bewertungen. Für den Zugriff auf Ergebnisse gilt die kürzere Nachbereitungsfrist. [Löschung und Fristen](features/session-lifecycle.md#isolierte-durchläufe-der-phase-0a)
 - **Bezugszahl / Nenner** – Bei Auswahl- und Bewertungsfragen zeigt der Host im gebundenen Raum die Zahl der Antworten im Verhältnis zu den bestätigten Quizteilnahmen. Die Antwortverteilung bezieht sich auf die gültigen Stimmen der jeweiligen Runde. [Rechenbeispiel](#phase-0a-im-beispiel)
 - **Blitzlicht** – Kurze Live-Abfrage für Stimmung, Ja/Nein, Sterne, ABCD oder Tempo. Die Vorlagen auf der Startseite öffnen den Blitzlicht-Kanal einer Live-Session. Ein kanalloser Start und ein eigenes Feedback-Host-Token gibt es nicht mehr. Vertiefung: [Blitzlicht-Richtlinien](ui/BLITZLICHT-GUIDELINES.md).
 - **Bonus-Code** – Freiwillig einreichbarer Nachweis (`BNS-…`) für eine berechtigte Platzierung. Im gebundenen Raum entscheidet der Abschluss des jeweiligen Durchlaufs über die Vergabe. Im Altvertrag gilt die Vergabe je Session. [Bonus-Codes](features/bonus-codes.md)
@@ -60,7 +68,7 @@ Eine Lehrperson startet Quiz A aus ihrer Sammlung. Danach setzt sie im selben Ra
 - **Freier Quizstart (`FREE_QUIZ`)** – Die Lehrperson bereitet ihr eigenes Quiz in Liste oder Vorschau vor. Der Server prüft die Auswahl und speichert Live-Kopie, neuen Raum und Startquittung zusammen. Im selben Historienkontext kann nur ein solcher Start gleichzeitig aktiv sein.
 - **Freischaltung / Rücknahme** – Im isolierten Test erhalten neue Räume Vertrag 1 nur bei eindeutiger Freigabe und kompatiblen Servern. Die Rücknahme stoppt weitere Zuweisungen. Bereits gebundene Räume brauchen weiterhin kompatible Server. [M16](../Backlog.md#modell-m16)
 - **Freitext / `FREETEXT`** – Offene, unbewertete Textfrage; sammelt freie Antworten und speist die Wortwolke. Beim Maximieren der Host-Wortwolke wechselt der Presenter exklusiv von der Frage zur Wolke; beim Schließen wieder zurück, sofern nicht bereits die Ergebnisphase gilt. Zählt nicht für Streak, Scorecard, Leaderboards oder Bonus-Codes. Der optionale Host-Themenmodus aus Story 1.14d nutzt in allen fünf App-Locales denselben privaten Encoderpfad wie Q&A und fällt bei Ausfällen lexikalisch zurück; sein Kill-Switch ist standardmäßig aus. Vertiefung: ADR-0012, Story 1.14 / 1.14a / 1.14b / 1.14d, [word-cloud-spacy](features/word-cloud-spacy.md), [word-cloud-semantic](features/word-cloud-semantic.md).
-- **Herkunft** – Der Server legt fest, woher die Live-Kopie stammt. `OWN` steht für ein eigenes Quiz. Die Herkunft bleibt beim Durchlauf gespeichert.
+- **Herkunft** – Der Server legt fest, woher die Live-Kopie stammt. `OWN` steht für ein eigenes Quiz, `PUBLISHER` für den Start aus einer veröffentlichten Verlagsvorlage. Die Herkunft bleibt beim Durchlauf gespeichert.
 - **Historie / Historienkontext** – Der Historienkontext verbindet die verschiedenen Live-Kopien desselben Sammlungsquiz. Die Historie sortiert nach dem ursprünglichen Abschlusszeitpunkt. Fehlt für den jüngsten Abschluss die Freigabe zur Lernstandsauswertung, bleibt die letzte Analyse gesperrt. Es rückt kein älterer Bericht nach.
 - **Host** – Rolle/Ansicht: Dozent steuert Ablauf, Kanäle, Fragen. Vorkommen: Route `session/.../host`. Vertiefung: ADR-0006, [Host-/Vote-Einstieg](features/session-entry-host-vote.md).
 - **Host-Capability** – Langlebiger Browser-Nachweis für einen gespeicherten Host-Zugang (Live-Karte auf der Startseite, höchstens 8 von 32). Keine Berechtigung allein aus Route oder Sessioncode. Vertiefung: [session-capabilities](features/session-capabilities.md), Epic #405.
@@ -70,6 +78,7 @@ Eine Lehrperson startet Quiz A aus ihrer Sammlung. Danach setzt sie im selben Ra
 ### I bis L
 
 - **Import / Duplikat** – Beide erzeugen eine eigenständige Kopie mit neuen Kennungen für Quiz, Fragen, Antwortoptionen und Lernziele. Das ältere Importformat V1 enthält keine Lernziele. In V2 werden Zielbezüge auf die neuen Fragen umgestellt. Erst die vollständige Kopie erscheint in der Sammlung. Bei einer Sammlungssicherung bleiben die fachlichen IDs erhalten.
+- **Instanzprofil** – Versionierte Vorgaben für eine Installation. [V1](implementation/phase-0c/0c.0-instanzprofile.md#instanzprofil-v1-in-916) bestimmt unter anderem die Schutzart, die Ergebnisregel und den Wiedereinstieg je Rolle. Die beim Start gebundenen Regeln gelten für den jeweiligen Durchlauf.
 - **Join / Raumbeitritt** – Der Beitritt mit Session-Code, Nickname und gegebenenfalls Teamwahl begründet die Raumteilnahme. Der Server bestätigt den Eintritt in ein Quiz gesondert. [Host- und Teilnahme-Einstieg](features/session-entry-host-vote.md)
 - **Kanal** – Aktivierbares Live-Format unter demselben Sessioncode. `SessionLiveChannelSchema` kennt `quiz`, `qa` und `quickFeedback`. Bei mehreren aktivierten Formaten gibt es Tabs. Ein geschlossenes, weiterhin aktiviertes Format bleibt sichtbar. Vertiefung: [Host-Führung](ui/HOST-FUEHRUNG.md).
 - **Kanalfrist** – Bestimmt, wie lange ein Raumkanal für die Teilnahme offen ist. Die Q&A-Frist (`qaClosesAt`) kann früher als die Raumfrist enden. Ab ihr berechnet sich im gebundenen Raum die Nachbereitung der Q&A-Beiträge. Ein Quizwechsel startet diese Frist nicht neu.
@@ -133,6 +142,7 @@ Eine Lehrperson startet Quiz A aus ihrer Sammlung. Danach setzt sie im selben Ra
 - **Session-Code** – Sechs Zeichen (ohne verwechselbare Zeichen), Zugang für Teilnehmende. Vorkommen: Startseite, Join, QR. Vertiefung: Story 2.1a, ADR-0006.
 - **Session-Tagesrekord / Daily Highscore** – Größte einzelne Session pro UTC-Tag, als 100-Tage-Verlauf im Server-Status-Hilfedialog. Prisma-Modell: `DailyStatistic`. Vertiefung: ADR-0024.
 - **Startauswahl** – Legt vor dem Start fest, welche Fragen in welcher Reihenfolge und mit welchen Zeitoptionen ins Live-Quiz gelangen. Deaktivierte Fragen entfallen. Eine leere Auswahl, doppelte oder unbekannte Frage-IDs verhindern den Start.
+- **Startversuch beim Quizlink** – Die autorisierte Vorschau liefert einen persönlichen Nachweis für 15 Minuten. Mit der ersten erfolgreichen Anlage ist der Versuch verbraucht. Für denselben Auftrag kann die Lehrkraft die [Quittung](diagrams/phase-0.md#unterrichtsstart) fünf Minuten lang auch nach dem Neuladen im selben Tab nutzen.
 - **Startquittung / Vorgangs-ID** – Geht beim freien Start die Antwort verloren, kann dieselbe Ansicht den identischen Auftrag mit Vorgangs-ID und privatem Nachweis bis zu fünf Minuten lang wiederholen. Sie erhält bei weiterhin gültigem Zugang den bereits angelegten Raum. Nach einem Neuladen fehlt der vorübergehende Nachweis. [Ablauf bei Antwortverlust](implementation/phase-0a/DURCHLAEUFE.md)
 - **Sync-Link / Sync-Code** – Berechtigungslink für dieselbe Quiz-Sammlung auf einem weiteren Gerät. Die Synchronisation nutzt Yjs und einen serverseitig geprüften Freigabenachweis. Vertiefung: [Mehrgeräte-Sync](APP-FUNKTIONSUEBERSICHT.md#39-mehrgeräte-sync-der-quiz-sammlung).
 - **Synchrones Quiz** – Die Teilnehmenden bearbeiten die Fragen im gemeinsamen Takt (`SYNC`). Der Host steuert Fragen, Runden und Ergebnisfreigabe (`HOST`). Das ist der in Phase 0a geprüfte Ablauf für eigene Quiz (`OWN`).
@@ -196,37 +206,45 @@ Diese Kürzel tauchen in Doku, Tickets, Reviews, Commits und im technischen Gesp
 
 Maßgeblich ist [`prisma/schema.prisma`](../prisma/schema.prisma). Die [Diagrammsammlung](diagrams/diagrams.md#3-datenbank-schema-postgresql--prisma) und die [Architekturübersicht](diagrams/architecture-overview.md#datenbank-schema-übersicht) zeigen die folgenden Modelle und ihre Beziehungen. [Handbuch, Abschnitt 5](architecture/handbook.md#5-datenmodell-single-source-of-truth)
 
-| Alltag / UI                       | Prisma-Modell              | Kurz                                                                                                                               |
-| --------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Raum / Live-Session               | `Session`                  | Code, Kanäle und Fristen. `quizRunContract` legt die Regeln fest, `quizRunId` verweist gegebenenfalls auf den aktuellen Durchlauf. |
-| Raumteilnahme                     | `Participant`              | Nickname und aktuelle Teamzuordnung im Raum.                                                                                       |
-| Live-Kopie                        | `Quiz`                     | Serverseitiger Stand der Vorlage beim Start mit eigenem Datenbankschlüssel. Die lokale Sammlung bleibt im Browser.                 |
-| Quizdurchlauf                     | `QuizRun`                  | Verbindet Raum und Live-Kopie. Hält Reihenfolge, Abschluss, Wertung, Vergabeentscheidung und gegebenenfalls Löschschutz fest.      |
-| Quizteilnahme                     | `QuizRunParticipant`       | Ein Eintrag je Durchlauf und Raumteilnahme. Enthält den damaligen Teamstand.                                                       |
-| Startquittung                     | `FreeQuizStartReplay`      | Ermöglicht die zeitlich begrenzte Wiederholung eines bestätigten freien Starts.                                                    |
-| Quiz anhängen                     | `SessionQuizAttachReplay`  | Erkennt die Wiederholung der letzten Übernahme eines Quiz in einen bestehenden Raum.                                               |
-| Durchlaufprotokoll                | `QuizRunAudit`             | Dokumentiert Eingriffe und Prüffälle mit gehashten Kennungen.                                                                      |
-| Freischaltung im Testbetrieb      | `QuizRunControl`           | Hält die Freigabe und die beteiligten Serverinstanzen fest.                                                                        |
-| Lernziel der Live-Kopie           | `QuizLearningObjective`    | Lernziel aus dem beim Start übernommenen Quiz.                                                                                     |
-| Lernziel im Raum                  | `SessionLearningObjective` | Lernziel im aktuellen Lernkontext des Raums.                                                                                       |
-| Frage im Quiz                     | `Question`                 | zu einem `Quiz`; `type`, `order`, Timer, Rating-Grenzen, Kurzantwort-Konfiguration, optional `confidenceEnabled` / Labels, …       |
-| Antwortoption                     | `AnswerOption`             | u. a. `isCorrect` — Data-Stripping bis `RESULTS`                                                                                   |
-| Abgegebene Stimme                 | `Vote`                     | Je Quizteilnahme, Frage und Runde eine Abgabe. Im Altvertrag gilt der bisherige Bezug zur Raumteilnahme.                           |
-| MC: gewählte Option(en)           | `VoteAnswer`               | n:m `Vote` ↔ `AnswerOption`                                                                                                        |
-| Team im Raum                      | `Team`                     | Das aktuelle Team der Person steht in `Participant.teamId`. Den Teamstand des Durchlaufs hält `QuizRunParticipant` fest.           |
-| Bonus-Code                        | `BonusToken`               | Hält Pseudonym, Quizname, Punkte und Rang bei der Vergabe fest. Im gebundenen Raum je Durchlauf und Teilnahme höchstens ein Code.  |
-| Frage im Q&A-Kanal                | `QaQuestion`               | Text, Status, Upvotes                                                                                                              |
-| Up-/Downvote auf Q&A-Frage        | `QaUpvote`                 | Richtung `UP` oder `DOWN`; Grundlage für Top-, Wilson- und Kontroversitäts-Sortierung                                              |
-| Quizbewertung (Story 4.8)         | `SessionFeedback`          | Eine Rückmeldung je berechtigter Teilnahme und Durchlauf. Im Altvertrag gilt eine Bewertung je Raumteilnahme.                      |
-| Plattform-Rückmeldung             | `ProductFeedback`          | Bewertungen und Texte aus der App oder nach einer Session. `collectionVersion` kennzeichnet die Erhebungsversion.                  |
-| Plattformweite Rekorde und Summen | `PlatformStatistic`        | Singleton für Allzeit-Rekord max. Teilnehmende pro Session und kumulative abgeschlossene Sessions                                  |
-| Session-Tagesrekord               | `DailyStatistic`           | ein UTC-Tageswert für die größte einzelne Session; Quelle für `dailyHighscores`                                                    |
-| Admin-Audit                       | `AdminAuditLog`            | Lösch- und Behördenexport-Protokoll mit Session-Snapshot                                                                           |
-| MOTD-Vorlage                      | `MotdTemplate`             | Wiederverwendbare Markdown-Vorlagen je Locale                                                                                      |
-| MOTD-Nachricht                    | `Motd`                     | Status, Zeitraum, Priorität, Archivsichtbarkeit und Content-Version                                                                |
-| MOTD-Locale                       | `MotdLocale`               | Lokalisierter Markdown-Inhalt pro MOTD                                                                                             |
-| MOTD-Interaktionen                | `MotdInteractionCounter`   | Zähler für Bestätigungen, Daumen hoch/runter und Dismiss-Aktionen pro Content-Version                                              |
-| MOTD-Audit                        | `MotdAuditLog`             | Protokoll der Admin-Aktionen an MOTDs und Vorlagen                                                                                 |
+| Alltag / UI                         | Prisma-Modell              | Kurz                                                                                                                               |
+| ----------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Raum / Live-Session                 | `Session`                  | Code, Kanäle und Fristen. `quizRunContract` legt die Regeln fest, `quizRunId` verweist gegebenenfalls auf den aktuellen Durchlauf. |
+| Raumteilnahme                       | `Participant`              | Nickname und aktuelle Teamzuordnung im Raum.                                                                                       |
+| Live-Kopie                          | `Quiz`                     | Serverseitiger Stand der Vorlage beim Start mit eigenem Datenbankschlüssel. Die lokale Sammlung bleibt im Browser.                 |
+| Quizdurchlauf                       | `QuizRun`                  | Verbindet Raum und Live-Kopie. Hält Reihenfolge, Abschluss, Wertung, Vergabeentscheidung und gegebenenfalls Löschschutz fest.      |
+| Quizteilnahme                       | `QuizRunParticipant`       | Ein Eintrag je Durchlauf und Raumteilnahme. Enthält den damaligen Teamstand.                                                       |
+| Startquittung                       | `FreeQuizStartReplay`      | Befristete Wiederholung eines bestätigten freien Starts oder Quizstarts mit je eigenem Prüfwert.                                   |
+| Quiz anhängen                       | `SessionQuizAttachReplay`  | Erkennt die Wiederholung der letzten Übernahme eines Quiz in einen bestehenden Raum.                                               |
+| Durchlaufprotokoll                  | `QuizRunAudit`             | Dokumentiert Eingriffe und Prüffälle mit gehashten Kennungen.                                                                      |
+| Freischaltung des Durchlaufvertrags | `QuizRunControl`           | Hält die Freigabe und die beteiligten Serverinstanzen fest.                                                                        |
+| Lernziel der Live-Kopie             | `QuizLearningObjective`    | Lernziel aus dem beim Start übernommenen Quiz.                                                                                     |
+| Lernziel im Raum                    | `SessionLearningObjective` | Lernziel im aktuellen Lernkontext des Raums.                                                                                       |
+| Frage im Quiz                       | `Question`                 | zu einem `Quiz`; `type`, `order`, Timer, Rating-Grenzen, Kurzantwort-Konfiguration, optional `confidenceEnabled` / Labels, …       |
+| Antwortoption                       | `AnswerOption`             | u. a. `isCorrect` — Data-Stripping bis `RESULTS`                                                                                   |
+| Abgegebene Stimme                   | `Vote`                     | Je Quizteilnahme, Frage und Runde eine Abgabe. Im Altvertrag gilt der bisherige Bezug zur Raumteilnahme.                           |
+| MC: gewählte Option(en)             | `VoteAnswer`               | n:m `Vote` ↔ `AnswerOption`                                                                                                        |
+| Team im Raum                        | `Team`                     | Das aktuelle Team der Person steht in `Participant.teamId`. Den Teamstand des Durchlaufs hält `QuizRunParticipant` fest.           |
+| Bonus-Code                          | `BonusToken`               | Hält Pseudonym, Quizname, Punkte und Rang bei der Vergabe fest. Im gebundenen Raum je Durchlauf und Teilnahme höchstens ein Code.  |
+| Frage im Q&A-Kanal                  | `QaQuestion`               | Text, Status, Upvotes                                                                                                              |
+| Up-/Downvote auf Q&A-Frage          | `QaUpvote`                 | Richtung `UP` oder `DOWN`; Grundlage für Top-, Wilson- und Kontroversitäts-Sortierung                                              |
+| Quizbewertung (Story 4.8)           | `SessionFeedback`          | Eine Rückmeldung je berechtigter Teilnahme und Durchlauf. Im Altvertrag gilt eine Bewertung je Raumteilnahme.                      |
+| Plattform-Rückmeldung               | `ProductFeedback`          | Bewertungen und Texte aus der App oder nach einer Session. `collectionVersion` kennzeichnet die Erhebungsversion.                  |
+| Plattformweite Rekorde und Summen   | `PlatformStatistic`        | Singleton für Allzeit-Rekord max. Teilnehmende pro Session und kumulative abgeschlossene Sessions                                  |
+| Session-Tagesrekord                 | `DailyStatistic`           | ein UTC-Tageswert für die größte einzelne Session; Quelle für `dailyHighscores`                                                    |
+| Admin-Audit                         | `AdminAuditLog`            | Lösch- und Behördenexport-Protokoll mit Session-Snapshot                                                                           |
+| MOTD-Vorlage                        | `MotdTemplate`             | Wiederverwendbare Markdown-Vorlagen je Locale                                                                                      |
+| MOTD-Nachricht                      | `Motd`                     | Status, Zeitraum, Priorität, Archivsichtbarkeit und Content-Version                                                                |
+| MOTD-Locale                         | `MotdLocale`               | Lokalisierter Markdown-Inhalt pro MOTD                                                                                             |
+| MOTD-Interaktionen                  | `MotdInteractionCounter`   | Zähler für Bestätigungen, Daumen hoch/runter und Dismiss-Aktionen pro Content-Version                                              |
+| MOTD-Audit                          | `MotdAuditLog`             | Protokoll der Admin-Aktionen an MOTDs und Vorlagen                                                                                 |
+| Verlagsprofil                       | `PublisherProfile`         | Versionierte Instanzkonfiguration mit höchstens einer aktiven Revision.                                                            |
+| Redaktionskonto                     | `PublisherAccount`         | Persönlicher Zugang mit eigenem Kontostatus.                                                                                       |
+| Verlagsarbeitsbereich               | `PublisherWorkspace`       | Gemeinsamer Bestand einer Redaktion.                                                                                               |
+| Mitgliedschaft                      | `PublisherMembership`      | Rolle und Einzelrechte eines Kontos im Arbeitsbereich.                                                                             |
+| Verlagsvorlage                      | `PublisherQuiz`            | Entwurf mit Revision, Verweis auf die aktuelle Fassung und eigene Startrichtlinie.                                                 |
+| Veröffentlichung                    | `PublisherPublication`     | Unveränderliche Fassung mit Nummer, Quellrevision und Auftragskennung.                                                             |
+| Quizlink                            | `PublisherBookLink`        | Domain, Sprache und feste Kennung. Nach Löschung der Vorlage bleibt die Kennung reserviert.                                        |
+| Vorschauversuch                     | `PublisherLaunchAttempt`   | Prüfwert, Ablaufzeit und Verbrauch einer autorisierten Quizvorschau.                                                               |
 
 **Blitzlicht** hat **kein** Prisma-Modell — Live-Zustand in **Redis** (`qf:*`), API `quickFeedback.*`. Das **Tempo-Blitzlicht** bleibt nach ADR-0029 in diesem Pfad und wird nicht als eigener Session-Kanal modelliert.
 

@@ -17,11 +17,21 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import type { PublisherCreateQuiz } from '@arsnova/shared-types';
+import { generateUuid } from '../quiz/data/quiz-store.service';
+import {
+  PUBLISHER_RESTORE_ACTIONS,
+  PUBLISHER_RESTORE_PART_LENGTH,
+  PUBLISHER_RESTORE_MAX_PARTS,
+  type PublisherWorkspaceFile,
+  type PublisherRestoreEntry,
+  type PublisherRestoreResult,
+  type PublisherCreateQuiz,
+} from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
 import { focusVisible } from './publisher-workspace.component';
 import { preparePublisherImport } from './publisher-import';
+import { exceedsRestoreLimit, restoreSizeWarning } from './publisher-workspace-files';
 import { readQuizArchive } from './publisher-zip-reader';
 
 interface QuizRow {
@@ -29,6 +39,8 @@ interface QuizRow {
   name: string;
   count?: number;
   payload?: PublisherCreateQuiz;
+  restore?: PublisherRestoreEntry;
+  result?: PublisherRestoreResult['status'];
   notes: string[];
   selected: boolean;
   accepted: boolean;
@@ -43,7 +55,13 @@ function needsReview(row: QuizRow) {
   return row.notes.length > 0 && !row.accepted;
 }
 function ready(row: QuizRow) {
-  return row.selected && !!row.payload && !row.problem && !row.saved && !needsReview(row);
+  return (
+    row.selected &&
+    !!(row.payload || row.restore) &&
+    !row.problem &&
+    !row.saved &&
+    !needsReview(row)
+  );
 }
 
 @Component({
@@ -54,6 +72,11 @@ function ready(row: QuizRow) {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublisherZipComponent implements OnInit {
+  readonly workspaceFile = input<PublisherWorkspaceFile | null>(null);
+  readonly restoring = computed(() => {
+    const archive = this.workspaceFile();
+    return !!archive && 'restorations' in archive;
+  });
   readonly file = input.required<File>();
   readonly closed = output<boolean>();
   private readonly session = inject(PublisherQuizWorkspaceFacade);
@@ -118,6 +141,8 @@ export class PublisherZipComponent implements OnInit {
 
   readonly buttonText = computed(() => {
     const count = this.eligible().length;
+    if (this.restoring())
+      return $localize`:@@publisher.restoreButton:Auswahl wiederherstellen` + ' (' + count + ')';
     return count === 1
       ? $localize`:@@publisher.zipOne:1 Entwurf importieren`
       : $localize`:@@publisher.zipImport:${count}:count: Entwürfe importieren`;
@@ -147,7 +172,7 @@ export class PublisherZipComponent implements OnInit {
     try {
       this.session.check(this.scope, signal);
       const rows: QuizRow[] = [];
-      await readQuizArchive(this.file(), signal, (path, text) => {
+      const addCopy = (path: string, text: string | null | undefined) => {
         const result = preparePublisherImport(text ?? '', this.scope);
         const base = {
           path,
@@ -167,7 +192,37 @@ export class PublisherZipComponent implements OnInit {
           const quiz = payload.document.quiz;
           rows.push({ ...base, payload, notes, name: quiz.name, count: quiz.questions.length });
         }
-      });
+      };
+      const archive = this.workspaceFile();
+      if (!archive) await readQuizArchive(this.file(), signal, addCopy);
+      else if ('restorations' in archive) {
+        if (
+          !PUBLISHER_RESTORE_ACTIONS.every((action) =>
+            this.scope.workspace.actions.includes(action),
+          )
+        ) {
+          this.error.set(
+            $localize`:@@publisher.restoreRole:Nur die Verwaltung des ursprünglichen Arbeitsbereichs kann diesen Gesamtexport wiederherstellen.`,
+          );
+          return;
+        }
+        archive.documents.forEach((document, i) => {
+          const restore = { document, ...archive.restorations[i]! };
+          const { snapshot } = restore;
+          rows.push({
+            path: snapshot.bookLink?.address ?? snapshot.sourceQuizId,
+            restore,
+            problem: exceedsRestoreLimit(JSON.stringify(restore).length)
+              ? restoreSizeWarning
+              : undefined,
+            selected: true,
+            accepted: false,
+            name: document.quiz.name,
+            count: document.quiz.questions.length,
+            notes: [],
+          });
+        });
+      } else archive.documents.forEach((doc, i) => addCopy(String(i + 1), JSON.stringify(doc)));
       this.session.check(this.scope, signal);
       this.rows.set(rows);
     } catch (error) {
@@ -211,6 +266,35 @@ export class PublisherZipComponent implements OnInit {
     this.focusTitle();
   }
 
+  private async restoreQuiz(entry: PublisherRestoreEntry) {
+    const raw = JSON.stringify(entry);
+    const total = Math.ceil(raw.length / PUBLISHER_RESTORE_PART_LENGTH);
+    const transferId = generateUuid();
+    if (total > PUBLISHER_RESTORE_MAX_PARTS) throw new Error('Archive too large');
+    for (let index = 0; index < total; index++) {
+      const options = this.session.options(this.scope, this.controller.signal);
+      this.session.check(this.scope, options.signal);
+      const { status } = await trpc.publisher.restoreWorkspaceQuiz.mutate(
+        {
+          workspaceId: this.scope.workspace.workspaceId,
+          expectedProfileVersion: this.scope.identity.profileVersion,
+          transferId,
+          index,
+          total,
+          part: raw.slice(
+            index * PUBLISHER_RESTORE_PART_LENGTH,
+            (index + 1) * PUBLISHER_RESTORE_PART_LENGTH,
+          ),
+        },
+        options,
+      );
+      this.session.check(this.scope, options.signal);
+      if (status !== 'NEXT' && index === total - 1) return status;
+      if (status !== 'NEXT') throw new Error('Unexpected restore response');
+    }
+    throw new Error('Incomplete restore');
+  }
+
   async save() {
     const queue = this.eligible();
     if (
@@ -234,12 +318,17 @@ export class PublisherZipComponent implements OnInit {
           this.session.scope() !== this.scope
         )
           break;
-        const payload = row.payload!;
         // Each write has its own timeout. Never replay a write with an unknown outcome.
         const options = this.session.options(this.scope, this.controller.signal);
         this.progress.set(index + 1 + ' / ' + queue.length + ' · ' + row.name);
         this.touched = true;
         try {
+          if (row.restore) {
+            const result = await this.restoreQuiz(row.restore);
+            this.patch(row, { saved: true, result });
+            continue;
+          }
+          const payload = row.payload!;
           const saved = await trpc.publisher.createQuiz.mutate(payload, options);
           this.session.check(this.scope, options.signal);
           if (
@@ -253,9 +342,12 @@ export class PublisherZipComponent implements OnInit {
           if (this.destroy.destroyed || this.session.scope() !== this.scope) return;
           if (revoked(error)) throw error;
           const problem =
-            codeOf(error) === 'BAD_REQUEST'
-              ? $localize`:@@publisher.zipRejected:Der Server hat dieses Quiz abgelehnt. Prüfe die Datei und die Instanzvorgaben.`
-              : $localize`:@@publisher.zipUncertain:Speicherung unklar. Prüfe die Entwurfsliste, bevor du diese Datei erneut importierst.`;
+            row.restore &&
+            ['CONFLICT', 'BAD_REQUEST', 'PRECONDITION_FAILED'].includes(codeOf(error) ?? '')
+              ? $localize`:@@publisher.restoreConflict:Wiederherstellung abgelehnt. Prüfe Originaldatei, Arbeitsbereich, Profil und Quizlink.`
+              : codeOf(error) === 'BAD_REQUEST'
+                ? $localize`:@@publisher.zipRejected:Der Server hat dieses Quiz abgelehnt. Prüfe die Datei und die Instanzvorgaben.`
+                : $localize`:@@publisher.zipUncertain:Speicherung unklar. Prüfe die Quizübersicht, bevor du diese Datei erneut importierst.`;
           this.patch(row, { problem, payload: undefined });
           this.error.set(row.name + ' · ' + problem);
           this.stopping.set(true);
