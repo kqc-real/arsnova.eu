@@ -56,6 +56,48 @@ describe('Kennzeichnung des Arbeitsbereichs', () => {
     forgetPublisherSession();
     TestBed.resetTestingModule();
   });
+  it('zeigt bei einer Wortmarke in der Kopfzeile nur Arbeitsbereich und Konto im Arbeitsbereich', async () => {
+    changePublisherSession('session-a');
+    const paramMap = convertToParamMap({ workspaceId: a });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap } } },
+      ],
+    });
+    const profile = {
+      version: 2,
+      locales: ['de'],
+      editorialAccess: true,
+      creation: 'EDITORIAL' as const,
+      branding: {
+        name: 'Schulverlag',
+        logoKey: 'schoolbook',
+        primaryColor: '#002395',
+        logoPath: '/publisher-assets/buch.png',
+        design: {
+          homeBrand: { light: '/publisher-assets/grau.png', dark: '/publisher-assets/weiss.png' },
+        },
+      },
+    };
+    api.whoami.query.mockResolvedValue({
+      ...identity(),
+      displayName: 'Redaktion',
+      workspaces: [{ workspaceId: a, name: 'Chemie', actions: ['VIEW', 'EDIT'] }],
+    });
+    api.presentation.query.mockResolvedValue(profile);
+    const fixture = TestBed.createComponent(PublisherWorkspaceComponent);
+    fixture.componentInstance.appearance.apply({ ...profile, locales: ['de'] });
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.session.scope()).toBeTruthy());
+    fixture.detectChanges();
+    const brand = fixture.nativeElement.querySelector('.brand') as HTMLElement;
+    expect(brand.textContent).toContain('Chemie · Redaktion');
+    expect(brand.textContent).not.toContain('Schulverlag');
+    expect(brand.querySelector('img, .mark')).toBeNull();
+    fixture.componentInstance.appearance.apply(null);
+  });
+
   it.each([
     ['arsnova-eu', undefined, 'assets/icons/favicon.svg'],
     ['arsnova-eu', '/assets/instance-branding/custom.svg', '/assets/instance-branding/custom.svg'],

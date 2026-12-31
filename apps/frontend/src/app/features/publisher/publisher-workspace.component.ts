@@ -32,21 +32,25 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
       <a matButton="outlined" [routerLink]="login" i18n="@@publisher.back">Zur Redaktion</a>
       @if (session.scope(); as current) {
         <div class="brand" [style.--publisher-accent]="current.profile.branding.primaryColor">
-          @if (appearance.logo() ?? current.profile.branding.logoPath; as path) {
-            <img [src]="path" width="48" height="48" alt="" />
-          } @else if (current.profile.appearance === 'SCHOOLBOOK') {
-            <img src="assets/icons/schoolbook.svg" width="48" height="48" alt="" />
-          } @else if (current.profile.branding.logoKey === 'arsnova-eu') {
-            <img src="assets/icons/favicon.svg" width="48" height="48" alt="" />
+          @if (appearance.homeBrand()) {
+            <span>{{ current.workspace.name }} · {{ current.identity.displayName }}</span>
           } @else {
-            <span class="mark" aria-hidden="true">{{
-              current.profile.branding.logoKey.slice(0, 2).toUpperCase()
-            }}</span>
+            @if (appearance.logo() ?? current.profile.branding.logoPath; as path) {
+              <img [src]="path" width="48" height="48" alt="" />
+            } @else if (current.profile.appearance === 'SCHOOLBOOK') {
+              <img src="assets/icons/schoolbook.svg" width="48" height="48" alt="" />
+            } @else if (current.profile.branding.logoKey === 'arsnova-eu') {
+              <img src="assets/icons/favicon.svg" width="48" height="48" alt="" />
+            } @else {
+              <span class="mark" aria-hidden="true">{{
+                current.profile.branding.logoKey.slice(0, 2).toUpperCase()
+              }}</span>
+            }
+            <div>
+              <strong>{{ current.profile.branding.name }}</strong
+              ><br />{{ current.workspace.name }} · {{ current.identity.displayName }}
+            </div>
           }
-          <div>
-            <strong>{{ current.profile.branding.name }}</strong
-            ><br />{{ current.workspace.name }} · {{ current.identity.displayName }}
-          </div>
         </div>
       }
     </header>

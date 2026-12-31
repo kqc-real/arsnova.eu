@@ -29,9 +29,44 @@ async function checkHeader(page, branding, dark) {
   );
   const a = await image.boundingBox();
   assert.ok(a && a.width >= 90 && a.height > 0 && a.x >= 0);
-  const controls = await page.locator('.top-toolbar__controls:visible').first().boundingBox();
+  const controls = await page
+    .locator('.top-toolbar__controls:visible, .top-toolbar__menu-btn:visible')
+    .first()
+    .boundingBox();
   assert.ok(controls && a.x + a.width <= controls.x);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
+async function checkEditorialHeader(context, base, branding, lesson, screenshots) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  try {
+    await page.goto(base + 'publisher/login');
+    const login = page.locator('app-publisher');
+    const password = login.locator('[name=password]');
+    await password.waitFor();
+    await checkHeader(page, branding, false);
+    await login.locator('[name=username]').fill(lesson.login.username);
+    await password.fill(lesson.login.password);
+    await password.press('Enter');
+    await login.locator('a[href*="/publisher/quiz/"]').press('Enter');
+    await page.locator('app-publisher-library h1').waitFor();
+    const contextLabel = page.locator('app-publisher-workspace .brand');
+    assert.ok((await contextLabel.innerText()).includes('Person 1'));
+    assert.equal(await contextLabel.locator('img, .mark, strong').count(), 0);
+    await checkHeader(page, branding, false);
+    if (screenshots) await page.screenshot({ path: join(screenshots, 'redaktion-hell.png') });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.evaluate(() => localStorage.setItem('home-theme', 'dark'));
+    await page.reload();
+    await page.locator('html.dark app-publisher-library h1').waitFor();
+    await checkHeader(page, branding, true);
+    if (screenshots) await page.screenshot({ path: join(screenshots, 'redaktion-dunkel.png') });
+    await page.evaluate(() => localStorage.setItem('home-theme', 'light'));
+    console.log('OK · Wortmarke in Anmeldung und Redaktion, hell und dunkel, Desktop und 360 px');
+  } finally {
+    await page.close();
+  }
 }
 
 async function teacherScreen(page, screenshots, name) {
@@ -482,7 +517,11 @@ async function browserCheck(browser, instance, lesson, school) {
           }
           console.log('OK · Profilwechsel und Rücknahme mit unverändertem Frontend');
         }
-        if (school) await checkDelayedPresentation(context, base, instance.profile);
+        if (school) {
+          await checkDelayedPresentation(context, base, instance.profile);
+          if (design?.homeBrand)
+            await checkEditorialHeader(context, base, branding, lesson, screenshots);
+        }
         await seriousScreens(context, base, school, instance.profile.domain, screenshots, page);
         await page.goto(origin + new URL(lesson.address).pathname);
         await page.locator('app-publisher-book form button').waitFor();
