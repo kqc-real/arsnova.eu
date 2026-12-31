@@ -90,6 +90,12 @@
   max-width: min(32rem, calc(100vw - 1.5rem));
 }
 
+// Bei Quizende an der Projektionsfläche ausrichten. Darüber kann noch
+// ein Hinweis zur Verbindung stehen, der die Rückkehr verdecken würde.
+:is(.session-present--finish, .session-present--standby) > .session-present__host-return {
+  position: absolute;
+}
+
 .session-present__view-actions {
   display: flex;
   align-items: center;

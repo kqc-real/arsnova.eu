@@ -16,10 +16,12 @@ function activate(instance, profile, count) {
     expectedActiveVersion: preview.activeVersion,
   });
 }
-function profileFor(name) {
-  const file = new URL('../../deploy/production/profiles/' + name + '.json', import.meta.url);
+function profileFor(name, revision) {
+  const path = revision ? `rollback/${name}-${revision}` : name;
+  const file = new URL(`../../deploy/production/profiles/${path}.json`, import.meta.url);
   const desired = PublisherProfileV2Schema.parse(JSON.parse(readFileSync(file, 'utf8')));
   assert.equal(desired.domain, name);
+  if (revision) assert.equal(desired.version, revision);
   return desired;
 }
 
@@ -248,22 +250,15 @@ await withPublishers(
     const free = await publishClassroom(eu);
     assert.equal((await free.state()).requiredMode, 'NONE');
     free.room = await free.start(request(await free.preview()));
-    const previous = PublisherProfileV2Schema.parse(
-      JSON.parse(
-        readFileSync(
-          new URL(
-            '../../deploy/production/profiles/rollback/arsnova.click-9.json',
-            import.meta.url,
-          ),
-          'utf8',
-        ),
-      ),
-    );
-    for (const profile of [previous, click.profile]) {
+    const previous = profileFor('arsnova.click', 9);
+    const quizOnly = profileFor('arsnova.click', 10);
+    for (const profile of [quizOnly, previous, quizOnly, click.profile]) {
       const preview = click.operate({ operation: 'preview', profile });
       assert.deepEqual(
         preview.changes.map((change) => change.field),
-        ['branding', 'features'],
+        [preview.activeVersion, profile.version].includes(9)
+          ? ['branding', 'features']
+          : ['branding'],
       );
       assert.equal(preview.disableEnabledLinks, false);
       assert.equal(preview.affectedEnabledLinks, 0);
@@ -284,7 +279,7 @@ await withPublishers(
       assert.equal((await lesson.state()).linkEnabled, true);
       await lesson.preview();
     }
-    console.log('OK · Westermann 10 → 9 → 10 mit unverändertem Quizlink und Passwort');
+    console.log('OK · Westermann 11 → 10 → 9 → 10 → 11 mit unverändertem Quizlink und Passwort');
     await protection(click, lesson);
     await channelAccess(click);
     assert.equal((await free.state()).linkEnabled, true);

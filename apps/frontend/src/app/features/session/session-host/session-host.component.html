@@ -1092,14 +1092,12 @@
                       <ng-container i18n> Session beendet </ng-container>
                     }
                   </h1>
-                  @if (session()?.publisherResults; as results) {
+                  @let results = session()?.publisherResults;
+                  @if (!results) {
+                    <p class="session-host__finished-sub" i18n>Alle Ergebnisse sind gespeichert.</p>
+                  } @else if (results.policy.retention === '24H') {
                     <p class="session-host__finished-sub" role="status">
-                      @if (results.policy.retention === 'NONE') {
-                        <span i18n="@@publisher.onlyAtEnd"
-                          >Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist
-                          ausgeschlossen.</span
-                        >
-                      } @else if (publisherResultsExpired()) {
+                      @if (publisherResultsExpired()) {
                         <span i18n="@@publisher.resultsExpired"
                           >Die Ergebnisfrist ist abgelaufen.</span
                         >
@@ -1108,13 +1106,38 @@
                         {{ deadline }}
                       }
                     </p>
-                  } @else {
-                    <p class="session-host__finished-sub" i18n>Alle Ergebnisse sind gespeichert.</p>
                   }
-                  @if (
-                    !publisherResultsExpired() &&
-                    session()?.publisherResults?.policy?.laterExport !== false
-                  ) {
+                  @if (results?.policy?.laterExport === false || publisherResultsExpired()) {
+                    @if (reports.pending(session())) {
+                      <p
+                        role="status"
+                        class="session-host__finished-sub"
+                        i18n="@@publisher.preparingResults"
+                      >
+                        Die Ergebnisse werden vorbereitet …
+                      </p>
+                    } @else {
+                      @if (closingReport(); as report) {
+                        <app-closing-report-actions [report]="report" />
+                      } @else if (
+                        results?.policy?.retention === 'NONE' || !publisherResultsExpired()
+                      ) {
+                        <p
+                          role="status"
+                          class="session-host__finished-sub"
+                          i18n="@@publisher.noReport"
+                        >
+                          In diesem Tab sind keine Downloads verfügbar. Die Dateien kannst du nur
+                          dort speichern, wo du das Quiz beendet hast, solange die Abschlussseite
+                          geöffnet bleibt.
+                        </p>
+                      }
+                      <button matButton type="button" (click)="navigateHomeFromFinishedSession()">
+                        <mat-icon aria-hidden="true">home</mat-icon>
+                        <span i18n>Zur Startseite</span>
+                      </button>
+                    }
+                  } @else {
                     @if (session()?.quizRunId; as runId) {
                       <div class="session-host__export-options">
                         <mat-checkbox

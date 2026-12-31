@@ -114,9 +114,57 @@
         <source>Gesamtexport herunterladen</source>
         <target>Télécharger l’export complet</target>
       </trans-unit>
+      <trans-unit id="publisher.endOnOriginal" datatype="html">
+        <source>Beende die Session auf dem Gerät, auf dem du sie gestartet hast. Dort kannst du die Ergebnisse speichern.</source>
+        <target>Termine la session sur l’appareil où tu l’as démarrée. Tu pourras y enregistrer les résultats.</target>
+      </trans-unit>
       <trans-unit id="publisher.onlyAtEnd" datatype="html">
-        <source>Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.</source>
-        <target>Le fichier CSV est disponible uniquement à la fin du quiz. Vous ne pourrez pas le récupérer plus tard.</target>
+        <source>Nach dem Beenden kannst du die Ergebnisse nur auf der Abschlussseite in diesem Tab herunterladen.</source>
+        <target>Une fois le quiz terminé, tu ne pourras télécharger les résultats que sur la page de fin dans cet onglet.</target>
+      </trans-unit>
+      <trans-unit id="publisher.saveResults" datatype="html">
+        <source>Speichere die Ergebnisse, bevor du diese Seite verlässt oder neu lädst.</source>
+        <target>Enregistre les résultats avant de quitter ou de recharger cette page.</target>
+      </trans-unit>
+      <trans-unit id="publisher.planDisabled" datatype="html">
+        <source>Die Lernstandsauswertung war für dieses Quiz ausgeschaltet. Deshalb gibt es keinen Nachbesprechungsplan.</source>
+        <target>L’analyse des acquis était désactivée pour ce quiz. Il n’y a donc pas de plan de débriefing.</target>
+      </trans-unit>
+      <trans-unit id="publisher.planFailed" datatype="html">
+        <source>Der Nachbesprechungsplan konnte nicht erstellt werden. Du kannst die Ergebnisse als CSV speichern.</source>
+        <target>Le plan de débriefing n’a pas pu être créé. Tu peux enregistrer les résultats au format CSV.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloadCsv" datatype="html">
+        <source>Ergebnisse als CSV herunterladen</source>
+        <target>Télécharger les résultats au format CSV</target>
+      </trans-unit>
+      <trans-unit id="publisher.csvStarted" datatype="html">
+        <source>CSV-Download gestartet.</source>
+        <target>Téléchargement du fichier CSV lancé.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloadFailed" datatype="html">
+        <source>Der Download ist fehlgeschlagen. Bitte versuche es noch einmal.</source>
+        <target>Le téléchargement a échoué. Réessaie.</target>
+      </trans-unit>
+      <trans-unit id="publisher.closeResults" datatype="html">
+        <source>Ergebnisse schließen</source>
+        <target>Fermer les résultats</target>
+      </trans-unit>
+      <trans-unit id="publisher.leaveResults" datatype="html">
+        <source>Ergebnisse schließen?</source>
+        <target>Fermer les résultats ?</target>
+      </trans-unit>
+      <trans-unit id="publisher.loseResults" datatype="html">
+        <source>Danach kannst du keine Dateien mehr herunterladen. Bereits gespeicherte Dateien bleiben erhalten.</source>
+        <target>Tu ne pourras plus télécharger de fichiers. Tu conserveras ceux que tu as déjà enregistrés.</target>
+      </trans-unit>
+      <trans-unit id="publisher.preparingResults" datatype="html">
+        <source>Die Ergebnisse werden vorbereitet …</source>
+        <target>Préparation des résultats…</target>
+      </trans-unit>
+      <trans-unit id="publisher.noReport" datatype="html">
+        <source>In diesem Tab sind keine Downloads verfügbar. Die Dateien kannst du nur dort speichern, wo du das Quiz beendet hast, solange die Abschlussseite geöffnet bleibt.</source>
+        <target>Aucun téléchargement disponible dans cet onglet. Tu peux enregistrer les fichiers uniquement là où tu as terminé le quiz, tant que la page de fin reste ouverte.</target>
       </trans-unit>
       <trans-unit id="publisher.resultsExpired" datatype="html">
         <source>Die Ergebnisfrist ist abgelaufen.</source>
