@@ -48,6 +48,12 @@ async function checkHeader(page, branding, dark) {
     .first()
     .boundingBox();
   assert.ok(controls && a.x + a.width <= controls.x);
+  const notice = page.locator('a.top-toolbar__test');
+  if (await notice.count()) {
+    const hint = await notice.boundingBox();
+    assert.ok(hint && hint.height >= 44 && hint.width >= 44);
+    assert.ok(a.x + a.width <= hint.x && hint.x + hint.width <= controls.x);
+  }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
@@ -60,6 +66,7 @@ async function checkEditorialHeader(context, base, branding, lesson, screenshots
     const password = login.locator('[name=password]');
     await password.waitFor();
     await checkHeader(page, branding, false);
+    assert.equal(await page.locator('.top-toolbar__test').count(), 0);
     await login.locator('[name=username]').fill(lesson.login.username);
     await password.fill(lesson.login.password);
     await password.press('Enter');
@@ -77,17 +84,59 @@ async function checkEditorialHeader(context, base, branding, lesson, screenshots
     await checkHeader(page, branding, true);
     if (screenshots) await page.screenshot({ path: join(screenshots, 'redaktion-dunkel.png') });
     await page.evaluate(() => localStorage.setItem('home-theme', 'light'));
+    const card = page.locator('app-publisher-library .demo-card');
+    await card.locator('summary').press('Enter');
+    assert.equal(await card.locator('a').count(), 3);
+    await card.locator('button').click();
+    await page.locator('app-quiz-edit .quiz-edit__settings-toggle-btn--primary').click();
+    await page.locator('app-quiz-edit a[href*="section=report"]').waitFor();
+    console.log('OK · Eigener Demoentwurf mit Verweis auf den Nachbesprechungsplan');
     console.log('OK · Wortmarke in Anmeldung und Redaktion, hell und dunkel, Desktop und 360 px');
   } finally {
     await page.close();
   }
 }
 
+async function checkTeacherActions(page) {
+  const summary = page.locator('.school-teacher summary');
+  await summary.press('Enter');
+  const links = page.locator('.school-teacher a');
+  assert.equal(await links.count(), 2);
+  assert.match(await links.first().getAttribute('href'), /\/demo$/);
+  assert.match(await links.last().getAttribute('href'), /\/publisher\/login$/);
+  const [demo, login] = await links.evaluateAll((items) =>
+    items.map((a) => {
+      const { x, y, width, height } = a.getBoundingClientRect();
+      // Measure visible content, excluding the Material focus ring.
+      const fits = [...a.querySelectorAll('mat-icon, span')].every((label) => {
+        if (!label.textContent.trim()) return true;
+        const bounds = label.getBoundingClientRect();
+        return bounds.left >= x && bounds.right <= x + width;
+      });
+      return { x, y, width, height, fits };
+    }),
+  );
+  for (const action of [demo, login]) {
+    assert.ok(action.fits && action.height >= 48);
+    assert.ok(action.x >= 0 && action.x + action.width <= page.viewportSize().width);
+  }
+  assert.ok(Math.abs(demo.height - login.height) < 1);
+  if (page.viewportSize().width < 600) {
+    assert.equal(demo.x, login.x);
+    assert.equal(demo.width, login.width);
+    assert.ok(login.y >= demo.y + demo.height + 12);
+  } else {
+    assert.equal(demo.y, login.y);
+    assert.ok(login.x >= demo.x + demo.width + 12);
+  }
+  await summary.press('Enter');
+}
+
 async function teacherScreen(page, screenshots, name) {
   if (!screenshots) return;
   const summary = page.locator('.school-teacher summary');
   await summary.click();
-  const login = page.locator('.school-teacher > a[href*="publisher/login"]');
+  const login = page.locator('.school-teacher__actions > a[href*="publisher/login"]');
   await login.waitFor();
   await page
     .locator('#main-content')
@@ -238,6 +287,71 @@ async function checkDelayedPresentation(context, base, profile) {
   }
 }
 
+async function checkDemo(context, base, locale, screenshots) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(base + 'demo?section=cube');
+    const demo = page.locator('app-classroom-demo');
+    await demo.locator('#cube').waitFor();
+    assert.equal(await demo.locator('section').count(), 4);
+    assert.ok((await demo.locator('article').innerText()).includes('8 + 12 + 6 = 26'));
+    for (const suffix of ['', '-pdfua']) {
+      const file = '/instance-assets/demo/demo-session-results-30.' + locale + suffix + '.pdf';
+      assert.equal(await demo.locator('a[href="' + file + '"]').count(), 1);
+      const pdf = await page.evaluate(async (url) => {
+        const response = await fetch(url);
+        return response.ok && (await response.blob()).slice(0, 5).text();
+      }, file);
+      assert.equal(pdf, '%PDF-');
+    }
+    await demo.locator('summary').press('Enter');
+    await demo.locator('img').evaluate((image) => image.decode());
+    assert.equal(await demo.locator('.share a').first().getAttribute('href'), base + 'demo');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (screenshots && locale === 'de')
+      await page.screenshot({ path: join(screenshots, 'demo.png'), fullPage: true });
+    const axe = await new AxeBuilder({ page })
+      .include('app-classroom-demo')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    assert.deepEqual(
+      axe.violations.map((v) => v.id),
+      [],
+    );
+    await demo.locator('a[href$="/editor"]').press('Enter');
+    await page.locator('.demo-editor').waitFor();
+    assert.equal(await page.locator('.demo-editor details.quiz-edit-question').count(), 13);
+    const cube = page.locator('.demo-editor details.quiz-edit-question').nth(5);
+    await cube.locator('summary').first().press('Enter');
+    assert.match(await cube.innerText(), /26/);
+    // Das Codebeispiel hat auch in der Leseansicht die Aktion »Code kopieren«.
+    assert.equal(
+      await page
+        .locator(
+          '.demo-editor input, .demo-editor textarea, .demo-editor button:not([data-markdown-code-copy])',
+        )
+        .count(),
+      0,
+    );
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.locator('.demo-editor a[href$="/preview"]').press('Enter');
+    await page.locator('app-quiz-preview h1').waitFor();
+    assert.equal(
+      await page.locator('.quiz-preview__edit-action,.quiz-preview__valid-action').count(),
+      0,
+    );
+    if (locale === 'de') {
+      await page.locator('.quiz-preview__bottom-action').first().press('Enter');
+      await demo.locator('section button').first().press('Enter');
+      await page.locator('app-session-host .session-host__live-code').first().waitFor();
+      console.log('OK · Demo per Tastatur bis zum Warteraum');
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function browserCheck(browser, instance, lesson, school) {
   // Browser-Ursprung bleibt synthetisch, die App liefert ihr konfiguriertes Instanz-Metadatum.
   const origin = school ? 'https://a.example.test' : 'https://b.example.test';
@@ -322,6 +436,9 @@ async function browserCheck(browser, instance, lesson, school) {
           }
         }
       }
+      assert.equal(await page.locator('.app-test-server').count(), 0);
+      const homeLink = page.locator('a.top-toolbar__test');
+      assert.equal(await homeLink.count(), Number(school));
       const credit = page.locator('.home-powered-by');
       assert.equal(await credit.count(), design?.poweredByArsnova ? 1 : 0);
       if (design?.poweredByArsnova) {
@@ -336,20 +453,50 @@ async function browserCheck(browser, instance, lesson, school) {
       if (school) {
         const copy = design.texts[locale];
         await checkHeader(page, branding, dark);
+        const gaps = await page.evaluate(async () => {
+          const toolbar = document.querySelector('.top-toolbar');
+          const cover = document.querySelector('.school-cover');
+          const style = document.createElement('style');
+          document.head.append(style);
+          const results = [];
+          const layout = () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          try {
+            for (const size of [16, 20, 32]) {
+              style.textContent = `html { font-size: ${size}px !important; transition: none !important; }`;
+              await layout();
+              const actual = getComputedStyle(document.documentElement).fontSize;
+              if (actual !== size + 'px') throw new Error('Schriftgröße ' + actual);
+              results.push(
+                cover.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom,
+              );
+            }
+          } finally {
+            style.textContent = 'html { transition: none !important; }';
+            await layout();
+            style.remove();
+          }
+          return results;
+        });
+        assert.ok(
+          gaps.every((gap) => gap >= 0),
+          'Kopfzeile überdeckt Startseite ' + gaps,
+        );
         assert.equal(
-          await page
-            .locator('.top-toolbar__test, .top-toolbar__toggles--preset, .top-toolbar__menu-btn')
-            .count(),
+          await page.locator('.top-toolbar__toggles--preset, .top-toolbar__menu-btn').count(),
           0,
         );
         assert.ok(await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').isVisible());
         const presets = page.locator('.school-teacher .home-preset');
         assert.equal(await presets.count(), 0);
         assert.equal(await presets.isVisible(), false);
-        const homeLink = page.locator('.app-test-server a');
-        assert.equal(await homeLink.count(), 1);
         assert.equal(await homeLink.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
-        assert.equal(await homeLink.innerText(), 'arsnova.eu');
+        assert.equal(await homeLink.locator('.top-toolbar__test-badge').innerText(), 'TEST');
+        assert.equal(
+          await homeLink.locator('.top-toolbar__test-context').isVisible(),
+          width >= 600,
+        );
+        assert.equal(await homeLink.locator('.top-toolbar__test-domain').innerText(), 'arsnova.eu');
         await homeLink.focus();
         assert.ok(await homeLink.evaluate((link) => document.activeElement === link));
         await homeLink.evaluate((link) => link.blur());
@@ -405,6 +552,11 @@ async function browserCheck(browser, instance, lesson, school) {
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'home ' + locale,
       );
+      assert.equal(await page.locator('.school-teacher a[href$="/demo"]').count(), Number(school));
+      if (school) {
+        await checkTeacherActions(page);
+        await checkDemo(context, base, locale, screenshots);
+      }
       if (index === 0) await assertPlayfulBackground(page);
       if (screenshots && index === 0)
         await page.screenshot({
@@ -423,7 +575,9 @@ async function browserCheck(browser, instance, lesson, school) {
           }
           const summary = page.locator('.school-teacher summary');
           await summary.press('Enter');
-          assert.ok(await page.locator('.school-teacher > a[href*="publisher/login"]').isVisible());
+          assert.ok(
+            await page.locator('.school-teacher__actions > a[href*="publisher/login"]').isVisible(),
+          );
           assert.equal(await page.locator('#home-host-tab-quiz').count(), 0);
           assert.equal(
             await page.locator('.school-teacher .home-host-chooser, .home-preset').count(),
@@ -462,6 +616,7 @@ async function browserCheck(browser, instance, lesson, school) {
             assert.ok(await button.evaluate((element) => document.activeElement === element));
           }
           const axe = await new AxeBuilder({ page })
+            .include('.top-toolbar')
             .include('.school-cover')
             .include('#participant-entry')
             .include('.school-teacher, .home-powered-by')
@@ -553,6 +708,10 @@ async function browserCheck(browser, instance, lesson, school) {
         await page.goto(origin + new URL(lesson.address).pathname);
         assert.equal(await page.locator('app-publisher-book h1').innerText(), 'Quizvorschau');
         await page.locator('app-publisher-book form button').waitFor();
+        assert.equal(
+          await page.locator('app-publisher-book a[href$="/demo"]').count(),
+          Number(school),
+        );
         await checkHeader(page, branding, false);
         if (design?.homeBrand) {
           assert.equal(await page.locator('app-publisher-book .brand').count(), 0);

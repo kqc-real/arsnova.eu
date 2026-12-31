@@ -249,8 +249,8 @@ describe('AppComponent', () => {
       fixture.componentInstance.isHomeRoute.set(true);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
-      expect(root.querySelector('.top-toolbar__test')).toBeNull();
-      expect(root.querySelector('.app-test-server a')?.getAttribute('href')).toBe(
+      expect(root.querySelector('.app-test-server')).toBeNull();
+      expect(root.querySelector('.top-toolbar a.top-toolbar__test')?.getAttribute('href')).toBe(
         visible ? 'https://arsnova.eu/de/' : undefined,
       );
       if (visible) {
@@ -268,14 +268,17 @@ describe('AppComponent', () => {
           },
         });
         fixture.detectChanges();
-        const links = root.querySelectorAll<HTMLAnchorElement>('.app-test-server a');
+        expect(root.querySelector('.app-test-server')).toBeNull();
+        const links = root.querySelectorAll<HTMLAnchorElement>('.top-toolbar a.top-toolbar__test');
         expect(links).toHaveLength(1);
         expect(links[0]?.href).toBe('https://arsnova.eu/de/');
-        expect(links[0]?.textContent).toBe('arsnova.eu');
-        expect(links[0]?.parentElement?.textContent).toContain(
-          'Für den regulären Unterricht nutze',
+        expect(links[0]?.querySelector('.top-toolbar__test-badge')?.textContent).toBe('TEST');
+        expect(links[0]?.querySelector('.top-toolbar__test-context')?.textContent).toBe(
+          'Unterricht auf',
         );
-        expect(root.querySelector('#test-server-title')?.textContent).toContain('Testserver');
+        expect(links[0]?.querySelector('.top-toolbar__test-domain')?.textContent).toBe(
+          'arsnova.eu',
+        );
       }
       fixture.componentInstance.isHomeRoute.set(false);
       fixture.detectChanges();

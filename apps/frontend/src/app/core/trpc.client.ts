@@ -169,6 +169,7 @@ function createHttpRequestLink(): TRPCLink<AppRouter> {
             op.path !== 'publisher.getLaunchInfo' &&
             op.path !== 'publisher.previewLaunch' &&
             op.path !== 'publisher.startProtectedSession' &&
+            op.path !== 'publisher.startDemo' &&
             typeof token === 'string'
             ? { [PUBLISHER_TOKEN_HEADER]: token }
             : {};

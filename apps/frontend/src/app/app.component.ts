@@ -1,6 +1,6 @@
 import { PublisherAppearance } from './core/publisher-appearance';
 import { compactFooter } from './core/compact-footer';
-import { isClickTestServer, getInstanceName } from './core/instance-name';
+import { getInstanceName } from './core/instance-name';
 import {
   ChangeDetectorRef,
   Component,
@@ -112,14 +112,12 @@ class ConnectionBannerHostDirective {
 export class AppComponent implements OnInit, OnDestroy {
   readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
-  readonly clickTestServer = isClickTestServer(this.instanceName);
   readonly staging = this.instanceName === 'staging.arsnova.eu';
   readonly infoLandingAria = $localize`:@@app.footer.infoLandingAria:Was ${this.instanceName}:INTERPOLATION: kann (öffnet sich in einem neuen Tab)`;
   readonly infoLandingOfflineAria = $localize`:@@app.footer.infoLandingOfflineAria:Was ${this.instanceName}:INTERPOLATION: kann – derzeit offline nicht erreichbar`;
   readonly localizedPath = localizePath;
   readonly themePreset = inject(ThemePresetService);
   private readonly localeId = inject(LOCALE_ID);
-  readonly productionHome = `https://arsnova.eu/${getEffectiveLocale(localeIdToSupported(this.localeId))}/`;
   /** Footer-Deep-Link zur Informationsseite (Features); Theme reaktiv (Issue #207). */
   readonly infoLandingFeaturesUrl = computed(() =>
     infoLandingUrl(
@@ -433,7 +431,7 @@ export class AppComponent implements OnInit, OnDestroy {
         } catch {
           codeInput.focus();
         }
-        // Der Testserver-Hinweis kann die Codefelder unter den sichtbaren Bereich schieben.
+        // Auf niedrigen Bildschirmen können die Codefelder außerhalb des sichtbaren Bereichs liegen.
         if (codeInput.getBoundingClientRect().bottom > main.getBoundingClientRect().bottom) {
           codeInput.scrollIntoView({ block: 'center', behavior: 'instant' });
         }

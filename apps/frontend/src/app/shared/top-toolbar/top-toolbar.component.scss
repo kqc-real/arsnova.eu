@@ -629,6 +629,88 @@ $toolbar-circle-size: 40px;
   }
 
   @media (min-width: 840px) {
-    grid-template-columns: minmax(0, max-content) auto max-content;
+    &:not(:has(.top-toolbar__test)) {
+      grid-template-columns: minmax(0, max-content) auto max-content;
+    }
+  }
+}
+
+.top-toolbar:has(.top-toolbar__test) {
+  container: test-home / inline-size;
+
+  .top-toolbar__row {
+    column-gap: 8px;
+  }
+
+  .top-toolbar__controls .top-toolbar__icon-btn {
+    @include mat.icon-button-overrides(
+      (
+        state-layer-size: 48px,
+      )
+    );
+  }
+}
+
+.top-toolbar__test {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  min-height: 44px;
+  color: inherit;
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.top-toolbar__test-badge {
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--app-test-bg);
+  color: var(--app-test-fg);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  @container test-home (width >= 32rem) {
+    margin-inline-end: 0.25rem;
+  }
+}
+
+.top-toolbar__test-domain {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+@container test-home (width < 32rem) {
+  .top-toolbar__test {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.125rem;
+    font: var(--mat-sys-label-medium);
+  }
+
+  .top-toolbar__test-context {
+    display: none;
+  }
+}
+
+/* Bei stark vergrößerter Schrift bekommen Marke und Bedienelemente die erste Zeile. */
+@container test-home (width < 13rem) {
+  .top-toolbar__row--home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .top-toolbar__test {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-flow: row wrap;
   }
 }

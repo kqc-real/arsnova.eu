@@ -337,17 +337,23 @@
             }
           </div>
         }
-        @if (appearance.profile()?.editorialAccess) {
-          <a
-            matButton="outlined"
-            [routerLink]="localizedPath('/publisher/login')"
-            i18n="@@publisher.back"
-            >Zur Redaktion</a
-          >
-        }
-        @for (link of appearance.texts()?.links ?? []; track $index) {
-          <a matButton="text" [href]="link.url" rel="noreferrer">{{ link.label }}</a>
-        }
+        <div class="school-teacher__actions">
+          @if (appearance.profile()?.demoMode) {
+            <a matButton="tonal" [routerLink]="localizedPath('/demo')">
+              <mat-icon aria-hidden="true">quiz</mat-icon>
+              <span i18n="@@demo.open">Demo-Quiz und Nachbesprechungsplan</span>
+            </a>
+          }
+          @if (appearance.profile()?.editorialAccess) {
+            <a matButton="outlined" [routerLink]="localizedPath('/publisher/login')">
+              <mat-icon aria-hidden="true">edit_note</mat-icon>
+              <span i18n="@@publisher.back">Zur Redaktion</span>
+            </a>
+          }
+          @for (link of appearance.texts()?.links ?? []; track $index) {
+            <a matButton="text" [href]="link.url" rel="noreferrer">{{ link.label }}</a>
+          }
+        </div>
       </details>
     } @else {
       <div class="home-host-chooser">

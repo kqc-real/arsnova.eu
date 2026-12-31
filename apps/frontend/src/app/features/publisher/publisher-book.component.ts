@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
+import { resolveLocalizedAppUrl } from '../../core/locale-router';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -55,6 +56,7 @@ function errorCode(error: unknown) {
   templateUrl: './publisher-book.component.html',
 })
 export class PublisherBookComponent {
+  readonly demoUrl = resolveLocalizedAppUrl('/demo');
   readonly appearance = inject(PublisherAppearance);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);

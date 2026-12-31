@@ -164,7 +164,7 @@ function readPublisherQuiz(
   });
 }
 
-function copyForImport(source: QuizExport): QuizExportV2 {
+export function copyForImport(source: QuizExport): QuizExportV2 {
   const sourceQuizId = randomUUID();
   const questionIds = new Map<string, string>();
   const questions = source.quiz.questions.map((q) => {

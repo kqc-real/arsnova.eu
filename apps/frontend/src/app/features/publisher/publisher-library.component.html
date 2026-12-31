@@ -136,6 +136,48 @@
         }
       </ul>
     }
+    @if (demoUrl && !review()) {
+      <details class="demo-card">
+        <summary i18n="@@demo.open">Demo-Quiz und Nachbesprechungsplan</summary>
+        <div class="actions">
+          <a
+            matButton="text"
+            [href]="demoUrl + '/editor/preview'"
+            target="_blank"
+            rel="noopener noreferrer"
+            i18n="@@quiz.previewSaveAndOpen"
+            >Vorschau</a
+          >
+          <a
+            matButton="text"
+            [href]="demoUrl + '/editor'"
+            target="_blank"
+            rel="noopener noreferrer"
+            i18n="@@demo.inspect"
+            >Im Editor ansehen</a
+          >
+          <a
+            matButton="text"
+            [href]="demoUrl + '?section=report'"
+            target="_blank"
+            rel="noopener noreferrer"
+            i18n="@@quizList.demoSessionResultsPdf"
+            >Beispiel-Nachbesprechungsplan</a
+          >
+          @if (canEdit) {
+            <button
+              type="button"
+              matButton="outlined"
+              [disabled]="busy() || !ready()"
+              (click)="importDemo()"
+              i18n="@@demo.copy"
+            >
+              Als eigenen Entwurf übernehmen
+            </button>
+          }
+        </div>
+      </details>
+    }
     <div class="collection">
       <div class="controls">
         <form

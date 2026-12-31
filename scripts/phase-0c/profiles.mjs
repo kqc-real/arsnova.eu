@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { checkProfileUI } from '../../apps/frontend/scripts/publisher-profiles-smoke.mjs';
-import { PublisherProfileV2Schema } from '@arsnova/shared-types';
+import { KINDERGARTEN_ANIMALS, PublisherProfileV2Schema } from '@arsnova/shared-types';
+import { enter, member, next, reject } from '../phase-0a/run-helpers.mjs';
 import { withPublishers } from '../phase-0b/publishers.mjs';
 import { classroom, publishClassroom, request, all } from '../phase-0b/classroom.mjs';
 
@@ -23,6 +24,59 @@ function profileFor(name, revision) {
   assert.equal(desired.domain, name);
   if (revision) assert.equal(desired.version, revision);
   return desired;
+}
+
+async function testClassroomDemo(click, eu, lesson) {
+  const [first, second] = click.apps;
+  const input = {
+    locale: 'de',
+    profileVersion: click.profile.version,
+    operationId: randomUUID(),
+    retryProof: randomUUID(),
+    timeZone: 'Europe/Berlin',
+  };
+  await reject(eu.apps[0].api().startDemo.mutate(input), 'UNAUTHORIZED');
+  const before = lesson.count();
+  const [one, two] = await Promise.all(
+    [first, second].map((app) => app.api().startDemo.mutate(input)),
+  );
+  assert.equal(lesson.count(), before + 1);
+  assert.equal(one.quizRunId, two.quizRunId);
+  assert.equal(lesson.binding(one).workspaceId, null);
+  assert.equal(lesson.binding(one).options.selection.length, 13);
+  assert.equal(one.resumeAfterClose, false);
+  await reject(
+    second.api().startDemo.mutate({ ...input, retryProof: randomUUID() }),
+    'UNAUTHORIZED',
+  );
+  const animal = KINDERGARTEN_ANIMALS.de[0];
+  const p = await classroom(second).session.join.mutate({
+    code: one.code,
+    nickname: animal.name,
+    kindergartenAnimalId: animal.animalId,
+    anonymousClientId: randomUUID(),
+    joinIdempotencyKey: randomUUID(),
+  });
+  const student = classroom(second, null, p.rejoinToken);
+  await enter(student, one, p);
+  await next(classroom(first, one.hostToken), one);
+  const question = await student.session.getCurrentQuestionForStudent.query(member(one, p));
+  assert.equal(question.type, 'SURVEY');
+  assert.doesNotMatch(
+    JSON.stringify(question),
+    /isCorrect|sourceQuizId|publisherBinding|historyScopeId/,
+  );
+  await student.vote.submit.mutate({
+    sessionId: one.sessionId,
+    quizRunId: one.quizRunId,
+    participantId: p.participantId,
+    questionId: question.id,
+    round: 1,
+    answerIds: [question.answers[0].id],
+  });
+  console.log(
+    'OK · Öffentliche Demo, parallele Wiederholung, zweite App, Teilnahme und Abstimmung',
+  );
 }
 
 async function protection(instance, lesson) {
@@ -252,13 +306,27 @@ await withPublishers(
     free.room = await free.start(request(await free.preview()));
     const previous = profileFor('arsnova.click', 9);
     const quizOnly = profileFor('arsnova.click', 10);
-    for (const profile of [quizOnly, previous, quizOnly, click.profile]) {
+    const reportLogo = profileFor('arsnova.click', 11);
+    const demo = profileFor('arsnova.click', 12);
+    for (const profile of [
+      demo,
+      reportLogo,
+      quizOnly,
+      previous,
+      quizOnly,
+      reportLogo,
+      demo,
+      click.profile,
+    ]) {
       const preview = click.operate({ operation: 'preview', profile });
+      const pair = [preview.activeVersion, profile.version];
       assert.deepEqual(
         preview.changes.map((change) => change.field),
-        [preview.activeVersion, profile.version].includes(9)
-          ? ['branding', 'features']
-          : ['branding'],
+        pair.includes(12) && pair.includes(11)
+          ? ['classroomDemo']
+          : pair.includes(9)
+            ? ['branding', 'features']
+            : ['branding'],
       );
       assert.equal(preview.disableEnabledLinks, false);
       assert.equal(preview.affectedEnabledLinks, 0);
@@ -270,6 +338,7 @@ await withPublishers(
       for (const app of click.apps) {
         const presentation = await app.api().presentation.query();
         assert.equal(presentation.version, profile.version);
+        assert.equal(presentation.demoMode, profile.classroomDemo ? 'LIVE' : undefined);
         assert.deepEqual(presentation.branding, profile.branding);
         assert.deepEqual(presentation.liveChannels, {
           qa: profile.version === 9,
@@ -279,7 +348,9 @@ await withPublishers(
       assert.equal((await lesson.state()).linkEnabled, true);
       await lesson.preview();
     }
-    console.log('OK · Westermann 11 → 10 → 9 → 10 → 11 mit unverändertem Quizlink und Passwort');
+    console.log(
+      'OK · Westermann 13 → 12 → 11 → 10 → 9 → 10 → 11 → 12 → 13 mit unverändertem Quizlink und Passwort',
+    );
     await protection(click, lesson);
     await channelAccess(click);
     assert.equal((await free.state()).linkEnabled, true);
@@ -294,6 +365,7 @@ await withPublishers(
     const custom = await lesson.start(request(scoped, { gameOptions: options }));
     assert.deepEqual(lesson.binding(custom).options.gameOptions, options);
     assert.deepEqual((await lesson.preview()).gameOptions, scoped.gameOptions);
+    await testClassroomDemo(click, eu, lesson);
     await checkProfileUI(click, eu, lesson, free);
   },
   { runs: true, profiles: { a: profileFor('arsnova.click'), b: profileFor('arsnova.eu') } },

@@ -27,6 +27,8 @@ import {
   type PublisherCreateQuiz,
   type PublisherQuizPage,
 } from '@arsnova/shared-types';
+import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
+import { resolveLocalizedAppUrl } from '../../core/locale-router';
 import { formatLocaleCount } from '../../core/locale-number.util';
 import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
@@ -101,6 +103,7 @@ export class PublisherLibraryComponent {
   private readonly quizTitles = viewChildren<ElementRef<HTMLElement>>('quizTitle');
   private readonly moreButton = viewChild('moreButton', { read: ElementRef<HTMLButtonElement> });
   private creating = false;
+  readonly demoUrl = this.scope.profile.demoMode ? resolveLocalizedAppUrl('/demo') : null;
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
   readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
   readonly canExport = this.scope.workspace.actions.includes('EXPORT_QUIZ');
@@ -292,6 +295,21 @@ export class PublisherLibraryComponent {
   }
 
   private readonly importFailure = $localize`:@@publisher.uncertain:Die Anlage konnte nicht bestätigt werden. Prüfe zuerst die Quizliste, um eine doppelte Kopie zu vermeiden.`;
+
+  importDemo() {
+    if (!this.demoUrl || !this.canEdit || this.busy() || !this.ready()) return;
+    return this.run(async (options) => {
+      const { demoDocument } = await import('./demo/demo-document');
+      this.session.check(this.scope, options.signal);
+      const source = demoDocument(getEffectiveLocale(localeIdToSupported(this.localeId)));
+      const result = preparePublisherImport(JSON.stringify(source), this.scope);
+      if ('problem' in result) {
+        this.error.set(result.problem);
+        return;
+      }
+      await this.saveImport(result.payload, options);
+    }, this.importFailure);
+  }
 
   importFile(input: HTMLInputElement) {
     const file = input.files?.[0];

@@ -172,6 +172,7 @@ describe('trpc.client host transport', () => {
       'publisher.getLaunchInfo',
       'publisher.previewLaunch',
       'publisher.startProtectedSession',
+      'publisher.startDemo',
     ]) {
       expect(shouldUseUnbatchedHttpTransport(path)).toBe(true);
       expect(headers({ op: { path, context } })).toEqual({});

@@ -2,6 +2,7 @@ import type {
   CreateSessionOutput,
   FreeQuizStart,
   PublisherStartInput,
+  PublisherDemoStart,
 } from '@arsnova/shared-types';
 import type { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
@@ -13,7 +14,7 @@ import {
 } from './capabilityCrypto';
 import { isSessionEffectivelyFinished } from './sessionLifecycle';
 
-type StartRequest = FreeQuizStart | PublisherStartInput;
+type StartRequest = FreeQuizStart | PublisherStartInput | PublisherDemoStart;
 type StartReceipt = Omit<CreateSessionOutput, 'hostToken'> & { resumeAfterClose?: boolean };
 const validityMs = 5 * 60_000;
 
@@ -44,7 +45,11 @@ export async function assertFreeQuizScopeAvailable(
 function requestHash(input: StartRequest) {
   return hashCapabilityIndex(
     JSON.stringify(input),
-    'slug' in input ? 'publisher-start-v1' : 'free-quiz-start-v1',
+    'slug' in input
+      ? 'publisher-start-v1'
+      : 'locale' in input
+        ? 'publisher-demo-v1'
+        : 'free-quiz-start-v1',
   );
 }
 
@@ -79,7 +84,7 @@ export async function resumeFreeQuizStart(
       expiresAt: true,
       accessRevokedAt: true,
       hostEnded: true,
-      ...('slug' in input && {
+      ...(!('upload' in input) && {
         quizRunId: true,
         currentRun: { select: { origin: true, endedAt: true } },
       }),
@@ -104,7 +109,7 @@ export async function resumeFreeQuizStart(
   );
   if (receipt.quizId !== session.quizId || receipt.code !== session.code) throw deny();
   if (
-    'slug' in input &&
+    !('upload' in input) &&
     (!receipt.quizRunId ||
       receipt.quizRunId !== session.quizRunId ||
       session.currentRun?.origin !== 'PUBLISHER' ||

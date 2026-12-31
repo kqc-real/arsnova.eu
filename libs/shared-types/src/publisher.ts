@@ -98,6 +98,8 @@ export const PublisherProfileV2Schema = PublisherProfileV1Schema.extend({
   }),
   features: PublisherProfileV1Schema.shape.features.extend(liveChannels.partial().shape),
   startProtection: PublisherProtectionRuleSchema,
+  // Explicit opt-in for the bundled, public teaching example. No book link is implied.
+  classroomDemo: z.literal(true).optional(),
   quizRules: PublisherQuizRulesSchema.optional(),
   operatorTexts: operatorTexts.optional(),
   appearance: z.enum(['STANDARD', 'SCHOOLBOOK']).optional(),
@@ -196,6 +198,7 @@ export const PublisherPresentationSchema = PublisherProfileV1Schema.pick({
     branding: PublisherProfileV2Schema.shape.branding,
     editorialAccess: z.boolean(),
     liveChannels: liveChannels.optional(),
+    demoMode: z.enum(['PREVIEW', 'LIVE']).optional(),
     operatorTexts: operatorTexts.optional(),
     appearance: PublisherProfileV2Schema.shape.appearance,
     importFields: importFields.optional(),

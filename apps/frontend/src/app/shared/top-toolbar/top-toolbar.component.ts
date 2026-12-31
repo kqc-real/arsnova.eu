@@ -32,6 +32,7 @@ import {
   localeIdToSupported,
   SUPPORTED_LOCALES,
 } from '../../core/locale-from-path';
+import { getInstanceName, isClickTestServer } from '../../core/instance-name';
 import { formatLocaleCount } from '../../core/locale-number.util';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import { MotdArchiveDialogComponent } from '../motd-archive-dialog/motd-archive-dialog.component';
@@ -125,6 +126,9 @@ export class TopToolbarComponent {
   @Input() scrolled = false;
 
   readonly home = input(false);
+  protected readonly productionHome = isClickTestServer(getInstanceName())
+    ? `https://arsnova.eu/${getEffectiveLocale(localeIdToSupported(this.localeId))}/`
+    : null;
   readonly compactControls = computed(
     () =>
       this.home() ||

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APP_LOCALES } from './app-locale';
 import {
   PublisherLaunchVersionSchema,
   PublisherLaunchInputSchema,
@@ -77,12 +78,23 @@ export const PublisherStartInputSchema = attempt
     timeZone: SessionTimeZoneSchema,
   })
   .refine((value) => value.operationId !== value.retryProof);
+export const PublisherDemoStartSchema = z
+  .strictObject({
+    operationId: z.uuidv4(),
+    retryProof: z.uuidv4(),
+    profileVersion: z.int().positive(),
+    locale: z.enum(APP_LOCALES),
+    timeZone: SessionTimeZoneSchema,
+  })
+  .refine((value) => value.operationId !== value.retryProof);
+export type PublisherDemoStart = z.infer<typeof PublisherDemoStartSchema>;
+
 export const PublisherStartOutputSchema = CreateSessionOutputSchema.extend({
   quizRunId: z.uuid(),
   resumeAfterClose: z.boolean(),
   hostRecoveryCard: CreateSessionOutputSchema.shape.hostRecoveryCard.optional(),
 });
-export const PublisherBindingSchema = z.strictObject({
+const publicationBinding = z.strictObject({
   ...version.shape,
   workspaceId: z.uuid(),
   quizId: z.uuid(),
@@ -96,6 +108,16 @@ export const PublisherBindingSchema = z.strictObject({
   adjustments,
   options: PublisherOptionsSchema,
 });
+// The immutable run records its demo origin without inventing a publication or workspace.
+export const PublisherBindingSchema = z.union([
+  publicationBinding,
+  publicationBinding.extend({
+    demoLocale: z.enum(APP_LOCALES),
+    workspaceId: z.null(),
+    publishedVersionId: z.null(),
+    mode: z.literal('NONE'),
+  }),
+]);
 export type PublisherPreviewInput = z.infer<typeof PublisherPreviewInputSchema>;
 export type PublisherPreview = z.infer<typeof PublisherPreviewSchema>;
 export type PublisherStartInput = z.infer<typeof PublisherStartInputSchema>;

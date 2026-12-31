@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { QuizExportV2Schema, type PublisherPreview } from '@arsnova/shared-types';
+import {
+  APP_LOCALES,
+  PublisherProfileV2Schema,
+  QuizExportV2Schema,
+  type PublisherPreview,
+} from '@arsnova/shared-types';
 import { trpcDodIt } from './test-utils/trpc-dod-evidence';
 
 const db = vi.hoisted(() => ({
@@ -27,6 +32,7 @@ const controls = vi.hoisted(() => ({
   attempt: vi.fn(),
   storage: vi.fn(),
   runReplica: true,
+  demoProfile: vi.fn(),
 }));
 vi.mock('../db', () => ({ prisma: db }));
 vi.mock('../lib/quizRuns', () => controls);
@@ -44,16 +50,17 @@ vi.mock('../routers/session', () => ({
 }));
 vi.mock('../lib/publisherProfile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/publisherProfile')>()),
-  activePublisherProfile: async () => ({
-    schemaVersion: 1,
-    version: 1,
-    startProtection: 'OPEN',
-    creation: 'EDITORIAL',
-    features: { editorialAccess: true, peerInstruction: false },
-    reveal: 'HOST',
-    results: { retention: 'NONE', laterExport: false },
-    resumeAfterClose: { teacher: false, participant: false },
-  }),
+  activePublisherProfile: async () =>
+    controls.demoProfile() ?? {
+      schemaVersion: 1,
+      version: 1,
+      startProtection: 'OPEN',
+      creation: 'EDITORIAL',
+      features: { editorialAccess: true, peerInstruction: false },
+      reveal: 'HOST',
+      results: { retention: 'NONE', laterExport: false },
+      resumeAfterClose: { teacher: false, participant: false },
+    },
   publisherContent: (fn: (tx: typeof db) => unknown) => fn(db),
 }));
 import { publisherRouter } from '../routers/publisher';
@@ -291,3 +298,96 @@ it('prüft beide Uploadbudgets und die Gültigkeit vor jeder neuen Kopie', async
   await expect(api.startProtectedSession(input)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   expect(db.quiz.create).not.toHaveBeenCalled();
 });
+
+const schoolbook = PublisherProfileV2Schema.parse(
+  JSON.parse(readFileSync('../../deploy/production/profiles/arsnova.click.json', 'utf8')),
+);
+const demoRequest = () => ({
+  operationId: randomUUID(),
+  retryProof: randomUUID(),
+  profileVersion: schoolbook.version,
+  timeZone: 'Europe/Berlin',
+  locale: 'de' as const,
+});
+
+trpcDodIt(
+  {
+    procedure: 'publisher.startDemo',
+    case: 'happy',
+    mode: 'direct',
+    title: 'bindet nur die mitgelieferte Demo aller Sprachen an getrennte Probeläufe',
+  },
+  async () => {
+    controls.demoProfile.mockReturnValue(schoolbook);
+    for (const locale of APP_LOCALES) {
+      const room = await api.startDemo({ ...demoRequest(), locale });
+      expect(room.hostToken).toBe('host');
+      expect(room.hostRecoveryCard).toBeUndefined();
+      const snapshot = db.quiz.create.mock.lastCall![0].data;
+      expect(snapshot.publisherBinding).toMatchObject({
+        workspaceId: null,
+        publishedVersionId: null,
+        demoLocale: locale,
+        rules: { results: schoolbook.results },
+      });
+      expect(snapshot.questions.create).toHaveLength(13);
+      expect(snapshot.enableLearningDebrief).toBe(true);
+      const report = JSON.parse(
+        readFileSync('assets/instance-branding/reports/' + locale + '.json', 'utf8'),
+      );
+      expect(report.questions[5]).toMatchObject({
+        questionOrder: 5,
+        participantCount: 30,
+        correctCount: 3,
+        optionDistribution: expect.arrayContaining([
+          expect.objectContaining({ text: '26', isCorrect: true, count: 3 }),
+          expect.objectContaining({ text: '22', isCorrect: false, count: 24 }),
+        ]),
+        confidenceResult: {
+          highConfidenceWrongOptions: [expect.objectContaining({ text: '22', count: 24 })],
+        },
+      });
+      expect(snapshot.motifImageUrl).toContain('https://arsnova.click/assets/demo/');
+    }
+    expect(new Set(db.quiz.create.mock.calls.map(([q]) => q.data.historyScopeId)).size).toBe(5);
+    expect(controls.charge).toHaveBeenCalledTimes(5);
+    expect(controls.storage).toHaveBeenCalledTimes(5);
+    expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+    expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+    expect(db.freeQuizStartReplay.create).toHaveBeenCalledTimes(5);
+  },
+);
+trpcDodIt(
+  {
+    procedure: 'publisher.startDemo',
+    case: 'error',
+    mode: 'direct',
+    contract: 'UNAUTHORIZED',
+    title: 'sperrt den Probelauf bei fehlender Freigabe und geänderten Profilen',
+  },
+  async () => {
+    const request = demoRequest();
+    await expect(api.startDemo(request)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    for (const override of [
+      { classroomDemo: undefined },
+      { locales: ['en'] },
+      { startProtection: { allowed: ['PASSWORD'] } },
+    ]) {
+      controls.demoProfile.mockReturnValue({ ...schoolbook, ...override });
+      await expect(api.startDemo(request)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    }
+    controls.demoProfile.mockReturnValue(schoolbook);
+    await expect(api.startDemo({ ...request, profileVersion: 1 })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(
+      api.startDemo(Object.assign({}, request, { upload: document })),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    controls.demoProfile.mockReturnValue({
+      ...schoolbook,
+      quizRules: { questionTypes: ['SURVEY'] },
+    });
+    await expect(api.startDemo(request)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    expect(db.quiz.create).not.toHaveBeenCalled();
+  },
+);

@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { Prisma } from '@prisma/client';
@@ -8,6 +11,8 @@ import {
   PublisherGameOptionsSchema,
   QuizUploadInputSchema,
   liveObjectiveReferences,
+  publisherDemoDocument,
+  type PublisherDemoStart,
   type PublisherPreviewInput,
   type PublisherStartInput,
   type PublisherPreview,
@@ -16,8 +21,8 @@ import {
 import type { Context } from '../trpc';
 import { checkSharedSecretLoginAttempt } from './adminLoginProtection';
 import { matchesPassword } from './publisherAuth';
-import { publisherContent } from './publisherProfile';
-import { checkPublisherRules } from './publisherQuiz';
+import { activePublisherProfile, publisherContent, publisherDemoMode } from './publisherProfile';
+import { checkPublisherRules, copyForImport } from './publisherQuiz';
 import { resolveLaunchTarget } from './publisherPublication';
 import { capabilityHashesEqual, hashCapabilityIndex } from './capabilityCrypto';
 import { chargeFreeQuizStorage, writeQuizSnapshot } from './freeQuiz';
@@ -270,15 +275,81 @@ export function startProtectedSession(
       adjustments: source.adjustments,
       options: input.options,
     });
-    await chargeFreeQuizStorage(ctx, upload);
-    await chargeRoom(ctx);
-    const quiz = await writeQuizSnapshot(tx, upload, undefined, binding);
-    const receipt = {
-      ...(await create(tx, quiz.id, upload.preset ?? 'PLAYFUL')),
-      resumeAfterClose: resumeAfterClose.teacher,
-    };
-    await tx.publisherLaunchAttempt.update({ where, data: { consumed: true } });
-    await rememberFreeQuizStart(tx, input, receipt);
-    return grant(tx, receipt);
+    return createPublisherRoom(tx, ctx, input, upload, binding, chargeRoom, create);
+  });
+}
+
+async function createPublisherRoom(
+  tx: Tx,
+  ctx: Context,
+  input: PublisherStartInput | PublisherDemoStart,
+  upload: ReturnType<typeof preparePublisherUpload>,
+  binding: ReturnType<typeof PublisherBindingSchema.parse>,
+  chargeRoom: Parameters<typeof startProtectedSession>[2],
+  create: Parameters<typeof startProtectedSession>[3],
+) {
+  await chargeFreeQuizStorage(ctx, upload);
+  await chargeRoom(ctx);
+  const quiz = await writeQuizSnapshot(tx, upload, undefined, binding);
+  const receipt = {
+    ...(await create(tx, quiz.id, upload.preset ?? 'PLAYFUL')),
+    resumeAfterClose: binding.rules.resumeAfterClose.teacher,
+  };
+  if ('slug' in input) {
+    await tx.publisherLaunchAttempt.update({
+      where: { operationId: input.operationId },
+      data: { consumed: true },
+    });
+  }
+  await rememberFreeQuizStart(tx, input, receipt);
+  return grant(tx, receipt);
+}
+
+// Only trusted, bundled teaching material. Neither the browser nor a book link supplies content.
+export async function startPublisherDemo(
+  ctx: Context,
+  input: PublisherDemoStart,
+  chargeRoom: Parameters<typeof startProtectedSession>[2],
+  create: Parameters<typeof startProtectedSession>[3],
+) {
+  if (!runReplica) deny();
+  return publisherContent(async (tx) => {
+    const replay = await resumeFreeQuizStart(tx, input);
+    if (replay) return grant(tx, replay);
+    await requireLaunchRuntime(tx);
+    const profile = await activePublisherProfile(tx);
+    if (publisherDemoMode(profile) !== 'LIVE' || !profile.locales.includes(input.locale)) deny();
+    if (profile.version !== input.profileVersion) changed();
+    const root = join(__dirname, '../../../frontend');
+    const assets = existsSync(join(root, 'src/assets/demo'))
+      ? join(root, 'src')
+      : join(root, 'dist', input.locale);
+    const file = join(assets, 'assets/demo', 'quiz-demo-showcase.' + input.locale + '.json');
+    const source = publisherDemoDocument(JSON.parse(await readFile(file, 'utf8')), profile.domain);
+    const document = copyForImport(source);
+    checkPublisherRules(profile, document);
+    const { quiz } = document;
+    const adjustments = { selection: false, order: false, timer: false, presentation: false };
+    const options = { selection: quiz.questions.map((q) => q.sourceQuestionId) };
+    const { resumeAfterClose, results, features, reveal, creation } = profile;
+    const upload = preparePublisherUpload(
+      { quiz, questions: quiz.questions, adjustments },
+      options,
+      features.peerInstruction,
+    );
+    const binding = PublisherBindingSchema.parse({
+      demoLocale: input.locale,
+      profileVersion: profile.version,
+      mode: 'NONE',
+      quizId: quiz.sourceQuizId,
+      workspaceId: null,
+      publishedVersionId: null,
+      revision: 1,
+      policyRevision: 1,
+      rules: { resumeAfterClose, results, features, reveal, creation },
+      adjustments,
+      options,
+    });
+    return createPublisherRoom(tx, ctx, input, upload, binding, chargeRoom, create);
   });
 }

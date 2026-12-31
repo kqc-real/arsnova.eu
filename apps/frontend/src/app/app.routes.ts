@@ -262,6 +262,10 @@ const mainRoutes: Routes = [
     loadComponent: () => import('./features/join/join.component').then((m) => m.JoinComponent),
   },
   {
+    path: 'demo',
+    loadChildren: () => import('./features/publisher/demo/demo.routes').then((m) => m.DEMO_ROUTES),
+  },
+  {
     path: 'publisher',
     loadChildren: () =>
       import('./features/publisher/publisher.routes').then((m) => m.PUBLISHER_ROUTES),

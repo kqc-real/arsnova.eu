@@ -3035,10 +3035,15 @@ html.schoolbook:root {
   }
   app-home .home-hero-band:has(.school-cover) {
     padding: 0;
-    margin-block-start: 1rem;
     background: transparent;
     border: 0;
     box-shadow: none;
+
+    // Ab 1200 px hält das Desktop-Layout der Startseite die feste Toolbar frei.
+    @media (width < 1200px) {
+      // Unter 20 rem Breite braucht der Testhinweis bei großer Schrift eine zweite Zeile.
+      margin-block-start: clamp(1rem, 5rem - 20vw, 2rem);
+    }
   }
   &:not(.preset-playful) app-home .home-card.home-card--stage-main,
   app-publisher .l-page,

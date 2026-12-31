@@ -15,6 +15,7 @@ import {
   type PublisherProtectionStatus,
   type PublisherProtection,
 } from '@arsnova/shared-types';
+import { runReplica } from './quizRuns';
 import { prisma } from '../db';
 import { resolveDatabasePoolConnectionTimeoutMs } from './databasePoolConfig';
 
@@ -69,6 +70,18 @@ export function publisherHomePresentation(): Promise<PublisherPresentation | nul
   );
 }
 
+export function publisherDemoMode(profile: PublisherProfile): PublisherPresentation['demoMode'] {
+  if (
+    profile.schemaVersion !== 2 ||
+    !profile.classroomDemo ||
+    !profile.features.editorialAccess ||
+    profile.appearance !== 'SCHOOLBOOK' ||
+    profile.creation !== 'EDITORIAL'
+  )
+    return;
+  return runReplica && profile.startProtection.allowed.includes('OPEN') ? 'LIVE' : 'PREVIEW';
+}
+
 export async function publisherPresentation(
   db: Prisma.TransactionClient = prisma,
 ): Promise<PublisherPresentation | null> {
@@ -81,6 +94,7 @@ export async function publisherPresentation(
     locales,
     creation,
     editorialAccess: features.editorialAccess,
+    ...(publisherDemoMode(profile) && { demoMode: publisherDemoMode(profile) }),
     ...(profile.schemaVersion === 2 && {
       liveChannels: publisherLiveChannels(profile),
       ...(profile.operatorTexts && { operatorTexts: profile.operatorTexts }),

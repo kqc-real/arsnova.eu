@@ -1691,3 +1691,39 @@ mat-form-field:has(.quiz-edit-form__rating-boundary-inner) .mdc-floating-label {
   flex-wrap: nowrap !important;
   max-width: calc(100% - 1.5rem);
 }
+
+.demo-editor {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  h1,
+  p {
+    margin: 0;
+  }
+  h1 {
+    font: var(--mat-sys-headline-small);
+  }
+  details {
+    display: block;
+    padding-inline: 1rem;
+    border-radius: var(--mat-sys-corner-large);
+    border: 1px solid var(--mat-sys-outline-variant);
+    background: var(--mat-sys-surface-container-low);
+  }
+  summary {
+    cursor: pointer;
+    padding-block: 0.875rem;
+    font: var(--mat-sys-title-medium);
+    color: var(--mat-sys-primary);
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 0.25rem;
+    }
+  }
+  .quiz-edit-question__body {
+    padding-block-end: 1rem;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

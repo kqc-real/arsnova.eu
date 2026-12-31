@@ -105,6 +105,7 @@ COPY --from=builder /app/apps/frontend/dist/browser apps/frontend/dist
 
 # Entrypoint: versionierte Migrationen vor dem App-Start anwenden
 COPY scripts/docker-entrypoint.sh /app/scripts/
+COPY deploy/production/profiles/arsnova.click.json deploy/production/profiles/arsnova.click.json
 COPY scripts/container-runtime-smoke.mjs scripts/build-instance-demo-pdfs.mjs /app/scripts/
 COPY scripts/pdf-worker-healthcheck.mjs /app/scripts/
 COPY scripts/pdf-worker-runtime-smoke.mjs /app/scripts/

@@ -34,93 +34,6 @@
   }
 }
 
-.app-test-server {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.75rem 2rem;
-  padding: 1rem;
-  margin-top: 1.5rem;
-  @media (min-width: 600px) {
-    margin-top: 2.5rem;
-  }
-  background: var(--app-test-bg);
-  color: var(--app-test-fg);
-  font: var(--mat-sys-body-medium);
-  line-height: 1.5;
-
-  @media (forced-colors: active) {
-    border-block: 2px solid CanvasText;
-
-    a {
-      border: 2px solid LinkText;
-    }
-  }
-
-  div {
-    max-width: 62ch;
-  }
-
-  strong,
-  > a {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  strong {
-    font: var(--mat-sys-title-medium);
-    font-weight: 700;
-  }
-
-  mat-icon {
-    flex-shrink: 0;
-  }
-
-  p {
-    margin: 0.25rem 0 0;
-  }
-
-  p.app-test-server__hint {
-    margin: 0;
-    text-align: center;
-
-    a {
-      display: inline-block;
-      min-height: 1.5rem;
-      color: inherit;
-      font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: 0.18em;
-
-      &:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: 2px;
-      }
-    }
-  }
-
-  > a {
-    background: var(--app-test-fg);
-    color: var(--app-test-bg);
-    padding: 0.625rem 1rem;
-    border-radius: var(--mat-sys-corner-full);
-    font: var(--mat-sys-label-large);
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--app-test-fg);
-      outline-offset: 3px;
-    }
-  }
-}
-
 .app-staging {
   flex: 0 0 auto;
   text-align: center;
@@ -1059,20 +972,5 @@
     min-height: 2.75rem;
     height: auto;
     padding-block: 0.4rem;
-  }
-}
-
-:host-context(html.schoolbook) {
-  .app-test-server {
-    padding-block: 0.625rem;
-    div {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      column-gap: 0.65rem;
-    }
-    background: var(--mat-sys-tertiary-container);
-    color: var(--mat-sys-on-tertiary-container);
   }
 }

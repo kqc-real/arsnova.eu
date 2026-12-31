@@ -283,6 +283,8 @@ Das ist funktional relevant: Die App kann nicht nur Quizze erstellen, sondern di
 
 Der [synchrone Verlagskern aus 0b](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss) ist integriert. Die produktive Freischaltung steht aus. Ohne Verlagsprofil bleibt der bisherige Einstieg in die eigene Sammlung erhalten.
 
+**Unterrichtsquiz kennenlernen.** Das Schulbuchprofil von arsnova.click bietet ab Revision 12 eine [öffentliche Demo](implementation/phase-0c/arsnova.click.md#vier-einstiege-ins-demo-quiz) mit Vorschau, Beispiel-Nachbesprechungsplan zum Zauberwürfel, schreibgeschütztem Editor und eigenem Probelauf. In der Quizübersicht kann die Redaktion mit Bearbeitungsrecht einen Entwurf daraus machen.
+
 1. **Redaktion anmelden.** Das persönliche Konto erhält je Arbeitsbereich eine Rolle und Einzelrechte. »Zur Redaktion« im Adminbereich führt zur Anmeldung. Die technische Verwaltung hat eigene Rechte.
 2. **Im Team bearbeiten.** Der gemeinsame Editor speichert den Verlagsentwurf auf dem Server. Bei konkurrierenden Änderungen bleibt die eigene Arbeitskopie zum Abgleich stehen. Import, Einzelexport und Gesamtexport nutzen den freigegebenen Bereich. Die lokale Sammlung und ihr Geräteabgleich bleiben getrennt.
 3. **Veröffentlichen und drucken.** Die Redaktion veröffentlicht eine gespeicherte Fassung und gibt deren Quizlink gesondert frei. Erst dann zeigt die Oberfläche Adresse, QR-Code und Druckaktion. Spätere Änderungen am Entwurf erreichen den Link erst nach erneuter Veröffentlichung.

@@ -212,10 +212,18 @@ class PlanTest(unittest.TestCase):
 
     def test_quiz_only_preview_and_return(self):
         self.assertIn("version IN (2, " + ", ".join(map(str, sorted(r.PROFILES))) + ")", r.IDLE_SQL)
-        for current, target in [(9, 10), (10, 9), (9, 11), (11, 9), (10, 11), (11, 10)]:
+        for current, target in [
+            (9, 10), (10, 9), (9, 11), (11, 9), (10, 11), (11, 10),
+            (11, 12), (12, 11), (10, 12), (12, 9), (12, 13), (13, 12),
+            (11, 13), (13, 11), (9, 13), (13, 10),
+        ]:
             profile, preview = profile_change()
             profile["version"] = preview["proposedVersion"] = target
             preview["activeVersion"] = current
+            if min(current, target) < 12 <= max(current, target):
+                if {current, target} == {11, 12}:
+                    preview["changes"].clear()
+                preview["changes"].append({"field": "classroomDemo"})
             if 9 in (current, target):
                 preview["changes"].append({"field": "features"})
             with patch.object(r, "profile_request", return_value=preview):
