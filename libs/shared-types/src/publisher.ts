@@ -354,7 +354,7 @@ export const PublisherOperationSchema = z.discriminatedUnion('operation', [
     expectedActiveVersion: PublisherProfileV1Schema.shape.version.nullable().optional(),
   }),
   z.strictObject({
-    operation: z.literal('activateIfLinksUnchanged'),
+    operation: z.enum(['activateIfLinksUnchanged', 'activateIfEnabledLinksUnchanged']),
     profile: PublisherProfileV2Schema,
     expectedActiveVersion: PublisherProfileV1Schema.shape.version,
   }),

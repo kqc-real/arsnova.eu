@@ -811,7 +811,7 @@ def check_brand_assets(profile):
 
 def profile_request(container, operation, profile, expected=None):
     request = {"operation": operation, "profile": profile}
-    if operation in ("activate", "activateIfLinksUnchanged"):
+    if operation in ("activateIfEnabledLinksUnchanged", "activateIfLinksUnchanged"):
         require(expected in PROFILES and expected != profile["version"], "Falsche Ausgangsrevision")
         request["expectedActiveVersion"] = expected
     return json.loads(command(
@@ -832,6 +832,8 @@ def switch_profile(action, release, ids, profile, edge, raw):
     fields = [c["field"] for c in preview["changes"]]
     print("Vorschau", current, "→", target, "betroffene freigegebene Quizlinks",
           preview["affectedEnabledLinks"], "insgesamt", preview.get("affectedQuizLinks"),
+          "Veröffentlichungen kompatibel", preview.get("publishedQuizzesCompatible"),
+          "Quizstarts durch Redaktionszugang gesperrt", preview.get("quizStartsBlockedByEditorialAccess"),
           "Änderungen", fields, flush=True)
     if automatic and current != target and preview["previouslyActivated"] is True:
         print("Bereits verwendete Revision bleibt zurückgenommen:", target)
@@ -842,8 +844,10 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if automatic:
         require(type(preview["affectedQuizLinks"]) is int and preview["affectedQuizLinks"] == 0,
                 "Bestehende Quizlinks betroffen, keine automatische Aktivierung")
-        require(preview.get("publishedQuizzesCompatible") is True,
-                "Quizregeln für veröffentlichte Quizze nicht bestätigt, keine automatische Aktivierung")
+    require(preview.get("quizStartsBlockedByEditorialAccess") is False,
+            "Redaktionszugang für Quizstarts nicht bestätigt, keine Aktivierung")
+    require(preview.get("publishedQuizzesCompatible") is True,
+            "Quizregeln für veröffentlichte Quizze nicht bestätigt, keine Aktivierung")
     if current == target:
         require(not fields and public(release) == target, "Aktive Revision weicht ab")
         return
@@ -859,7 +863,7 @@ def switch_profile(action, release, ids, profile, edge, raw):
     idle(ids)
     try:
         close_idle_gateway(edge, ids, raw)
-        operation = "activateIfLinksUnchanged" if automatic else "activate"
+        operation = "activateIfLinksUnchanged" if automatic else "activateIfEnabledLinksUnchanged"
         result = profile_request(ids["app-a"], operation, profile, current)
     finally:
         # Der Profilauftrag ersetzt keine Dienste. Auch bei einer inzwischen

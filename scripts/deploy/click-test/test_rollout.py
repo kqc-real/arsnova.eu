@@ -27,7 +27,7 @@ def profile_change():
         "domain": profile["domain"], "proposedVersion": 9, "activeVersion": 8,
         "affectedEnabledLinks": 0, "disableEnabledLinks": False,
         "affectedQuizLinks": 0, "previouslyActivated": False,
-        "publishedQuizzesCompatible": True,
+        "publishedQuizzesCompatible": True, "quizStartsBlockedByEditorialAccess": False,
         "changes": [{"field": "branding"}],
     }
     return profile, preview
@@ -611,9 +611,27 @@ class SwitchTest(unittest.TestCase):
         self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
         self.inspect.assert_called_once_with("gateway-id", "State.Running")
         self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
-                         {"operation": "activate", "profile": profile, "expectedActiveVersion": 8})
+                         {"operation": "activateIfEnabledLinksUnchanged", "profile": profile, "expectedActiveVersion": 8})
         self.command.assert_called_with("docker", "start", "gateway-id")
         self.public.assert_called_once_with(TARGET)
+
+    def test_manual_preview_and_activation_report_incompatible_publications_before_outage(self):
+        profile, preview = profile_change()
+        revision = max(r.PROFILES) + 1
+        profile["version"] = preview["proposedVersion"] = revision
+        preview.update(activeVersion=revision - 1, publishedQuizzesCompatible=False,
+                       changes=[{"field": "quizRules"}])
+        for action in ("profile-preview", "profile-activate"):
+            output = io.StringIO()
+            with (self.subTest(action=action), redirect_stdout(output),
+                  patch.dict(r.PROFILES, {revision: "digest"}),
+                  patch.object(r, "profile_request", return_value=preview) as op,
+                  self.assertRaisesRegex(RuntimeError, "Quizregeln")):
+                r.switch_profile(action, TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+            self.assertIn("Veröffentlichungen kompatibel False", output.getvalue())
+        self.idle.assert_not_called()
+        self.command.assert_not_called()
 
     def test_sync_uses_deployed_release_and_activates_new_revision_only_after_preview(self):
         self.deployed.return_value = TARGET
@@ -663,6 +681,7 @@ class SwitchTest(unittest.TestCase):
             {"affectedEnabledLinks": 1}, {"disableEnabledLinks": True},
             {"affectedQuizLinks": 1}, {"affectedQuizLinks": False},
             {"publishedQuizzesCompatible": False}, {"publishedQuizzesCompatible": None},
+            {"quizStartsBlockedByEditorialAccess": True}, {"quizStartsBlockedByEditorialAccess": None},
             {"affectedEnabledLinks": False}, {"previouslyActivated": None},
             {"activeVersion": 10}, {"domain": "arsnova.eu"}, {"proposedVersion": 10},
         ):
@@ -708,7 +727,8 @@ class SwitchTest(unittest.TestCase):
         self.public.return_value = 8
         self.command.side_effect = [json.dumps(preview), "", '{"version":8}', ""]
         r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
-        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"])["expectedActiveVersion"], 9)
+        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
+                         {"operation": "activateIfEnabledLinksUnchanged", "profile": profile, "expectedActiveVersion": 9})
         self.public.assert_called_once_with(TARGET)
 
     def test_class_started_between_profile_checks(self):

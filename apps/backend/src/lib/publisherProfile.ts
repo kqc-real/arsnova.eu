@@ -237,6 +237,7 @@ export function previewPublisherProfile(profile: PublisherProfile) {
       ...(impact && {
         affectedEnabledLinks: impact.enabled,
         affectedQuizLinks: impact.total,
+        quizStartsBlockedByEditorialAccess: !profile.features.editorialAccess,
         publishedQuizzesCompatible: await publishedQuizzesCompatible(tx, current, profile),
         previouslyActivated: known,
       }),
@@ -276,7 +277,8 @@ export function deactivatePublisherProfile(expected: number) {
 export async function activatePublisherProfile(
   input: unknown,
   expectedActiveVersion?: number | null,
-  operation: 'activate' | 'activateIfLinksUnchanged' = 'activate',
+  operation:
+    'activate' | 'activateIfLinksUnchanged' | 'activateIfEnabledLinksUnchanged' = 'activate',
 ) {
   const profile = PublisherProfileSchema.parse(input);
   return publisherWrite(async (tx) => {
@@ -292,16 +294,21 @@ export async function activatePublisherProfile(
     )
       throw new Error('Active profile changed');
     const affected = affectedPolicies(previous, profile);
-    if (operation === 'activateIfLinksUnchanged') {
-      // Eine manuelle Rücknahme bleibt bestehen. Zwischen Vorschau und Schreibsperre
-      // können weitere Quizlinks hinzugekommen sein, auch noch gesperrte.
-      if (!previous || known || profile.version <= previous.version)
+    const automatic = operation === 'activateIfLinksUnchanged';
+    if (operation !== 'activate') {
+      // Auch der direkte Konsolenauftrag muss den Zugang für Quizstarts erhalten.
+      requireEditorialAccess(profile);
+      if (automatic && (!previous || known || profile.version <= previous.version))
         throw new Error('Expected a new profile revision');
-      if ((await linkImpact(tx, affected)).total !== 0)
-        throw new Error('Profile would change quiz links');
       if (!(await publishedQuizzesCompatible(tx, previous, profile)))
         throw new Error('Profile would block published quizzes');
-    } else if (affected) {
+      // Seit der Vorschau kann die Redaktion weitere Links freigegeben haben.
+      // Bei manueller Rücknahme dürfen nur bereits gesperrte Links betroffen sein.
+      const impact = await linkImpact(tx, affected);
+      if ((automatic ? impact.total : impact.enabled) !== 0)
+        throw new Error('Profile would change quiz links');
+    }
+    if (affected && !automatic) {
       // Auch bei einem gesperrten Link darf die Rücknahme kein altes Geheimnis wiederherstellen.
       const mode = effectiveMode(profile);
       await tx.$executeRaw`

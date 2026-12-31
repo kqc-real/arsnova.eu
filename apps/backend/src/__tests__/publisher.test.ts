@@ -625,7 +625,7 @@ describe('Publisher', () => {
     });
     expect(db.$executeRaw).toHaveBeenCalledTimes(1);
   });
-  describe('automatischer Profilwechsel', () => {
+  describe('geprüfter Profilwechsel', () => {
     const next = {
       ...profile,
       version: 2,
@@ -684,6 +684,45 @@ describe('Publisher', () => {
       expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
     });
 
+    it('schützt manuell einen erst nach der Vorschau freigegebenen Passwortlink', async () => {
+      db.publisherProfile.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ version: 1, configuration: profile })
+        .mockResolvedValueOnce(null);
+      db.$queryRaw
+        .mockResolvedValueOnce([{ enabled: 0, total: 1 }])
+        .mockResolvedValueOnce([{ enabled: 1, total: 1 }]);
+      await expect(
+        runPublisherOperation({ operation: 'preview', profile: next }),
+      ).resolves.toMatchObject({ affectedEnabledLinks: 0, affectedQuizLinks: 1 });
+      await expect(
+        runPublisherOperation({ ...request, operation: 'activateIfEnabledLinksUnchanged' }),
+      ).rejects.toThrow('Profile would change quiz links');
+      expect(db.$executeRaw).toHaveBeenCalledTimes(2);
+      expect(db.$executeRaw.mock.calls[1][0].join('')).toContain('pg_advisory_xact_lock(');
+      expect(db.$executeRaw.mock.invocationCallOrder[1]).toBeLessThan(
+        db.$queryRaw.mock.invocationCallOrder[1],
+      );
+      expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+      expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+      await expect(runPublisherOperation({ operation: 'status' })).resolves.toEqual({ version: 1 });
+    });
+
+    it('erlaubt die manuelle Rücknahme auf eine bekannte niedrigere Revision', async () => {
+      const current = { ...next, version: 3 };
+      db.publisherProfile.findUnique
+        .mockResolvedValueOnce({ version: 2, configuration: next })
+        .mockResolvedValueOnce({ version: 3, configuration: current });
+      await expect(
+        runPublisherOperation({
+          ...request,
+          operation: 'activateIfEnabledLinksUnchanged',
+          expectedActiveVersion: 3,
+        }),
+      ).resolves.toEqual({ version: 2 });
+      expect(db.publisherProfile.upsert).toHaveBeenCalledOnce();
+    });
+
     it('aktiviert eine neue Revision ohne Änderungen an Quizlinks', async () => {
       db.publisherProfile.findUnique.mockResolvedValueOnce(null);
       db.$queryRaw.mockResolvedValueOnce([{ enabled: 0, total: 0 }]);
@@ -712,13 +751,15 @@ describe('Publisher', () => {
       await expect(
         runPublisherOperation({ operation: 'preview', profile: proposed }),
       ).resolves.toMatchObject({ affectedQuizLinks: 0, publishedQuizzesCompatible: false });
-      await expect(runPublisherOperation({ ...request, profile: proposed })).rejects.toThrow(
-        'Profile would block published quizzes',
-      );
-      expect(db.publisherQuiz.findMany).toHaveBeenCalledTimes(2);
+      for (const operation of ['activateIfLinksUnchanged', 'activateIfEnabledLinksUnchanged']) {
+        await expect(
+          runPublisherOperation({ ...request, operation, profile: proposed }),
+        ).rejects.toThrow('Profile would block published quizzes');
+        db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+      }
+      expect(db.publisherQuiz.findMany).toHaveBeenCalledTimes(3);
       expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
       expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
-      db.publisherProfile.findUnique.mockResolvedValueOnce(null);
       const compatible = {
         ...proposed,
         quizRules: { questionTypes: [...new Set(document.quiz.questions.map((q) => q.type))] },
@@ -1304,6 +1345,40 @@ describe('Publisher', () => {
         await expect(caller.deleteQuiz(remove)).rejects.toMatchObject({ code: 'FORBIDDEN' });
         expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
         expect(db.publisherPublication.findUnique).not.toHaveBeenCalled();
+      },
+    );
+    it.each(['activateIfLinksUnchanged', 'activateIfEnabledLinksUnchanged'])(
+      '%s lehnt den Entzug des Redaktionszugangs ab und erhält den Quizstart',
+      async (operation) => {
+        const current = {
+          ...profile,
+          schemaVersion: 2,
+          startProtection: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+        };
+        const proposed = {
+          ...current,
+          version: 2,
+          features: { ...current.features, editorialAccess: false },
+        };
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...row, linkEnabled: true });
+        db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: current });
+        const before = await caller.getLaunchInfo({ slug });
+        expect(before).toMatchObject({ profileVersion: 1, mode: 'PASSWORD' });
+        db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+        await expect(
+          runPublisherOperation({ operation: 'preview', profile: proposed }),
+        ).resolves.toMatchObject({
+          affectedEnabledLinks: 0,
+          affectedQuizLinks: 0,
+          quizStartsBlockedByEditorialAccess: true,
+        });
+        db.publisherProfile.findUnique.mockResolvedValueOnce(null);
+        await expect(
+          runPublisherOperation({ operation, profile: proposed, expectedActiveVersion: 1 }),
+        ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherProfile.updateMany).not.toHaveBeenCalled();
+        expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+        expect(await caller.getLaunchInfo({ slug })).toEqual(before);
       },
     );
     trpcDodIt(

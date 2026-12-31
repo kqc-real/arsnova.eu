@@ -17,7 +17,7 @@ export async function runPublisherOperation(raw: unknown) {
   if (input.operation === 'deactivate')
     return deactivatePublisherProfile(input.expectedActiveVersion);
   if (input.operation === 'preview') return previewPublisherProfile(input.profile);
-  if (input.operation === 'activate' || input.operation === 'activateIfLinksUnchanged')
+  if ('profile' in input)
     return activatePublisherProfile(input.profile, input.expectedActiveVersion, input.operation);
   const passwordHash =
     input.operation === 'provision' ? await hashPublisherPassword(input.password) : null;
