@@ -45,7 +45,7 @@ class VideoTest(unittest.TestCase):
         self.name = "teaching/selbsteinschaetzung-de-v1.mp4"
         self.source = home / "arsnova-videos" / self.name
         self.source.parent.mkdir(parents=True)
-        self.source.write_bytes(b"0123456789abcdef")
+        self.source.write_bytes(bytes(range(256)) * 2)
         self.manifest = {self.name: hashlib.sha256(self.source.read_bytes()).hexdigest()}
 
     def test_only_approved_files_are_copied_and_rechecked(self):
@@ -90,7 +90,7 @@ class VideoTest(unittest.TestCase):
             ids = {"app-a": "a", "app-b": "b"}
             r.check_videos(ids, self.manifest)
             self.assertEqual([c.args[2] for c in run.call_args_list[1:]], ["a", "b"])
-            self.assertEqual(json.loads(run.call_args.args[-1]), [self.name])
+            self.assertEqual(json.loads(run.call_args.args[-1]), {self.name: 512})
         mount = {"Type":"bind","Source":str(directory),"Destination":"/app/videos","RW":False}
         with patch.object(r, "inspect", return_value=[mount]):
             self.assertEqual(r.video_mount(ids), directory)
@@ -487,6 +487,7 @@ class SwitchTest(unittest.TestCase):
         ctx.enter_context(patch.dict(os.environ, {"CLICK_ROLLBACK_FROM": ""}))
         self.requested = ctx.enter_context(patch.object(r, "requested", return_value=(TARGET, False)))
         self.deployed = ctx.enter_context(patch.object(r, "deployed", return_value=BEFORE))
+        self.prepare_copy = r.prepare_videos
         for name in (
             "local_image",
             "services",
@@ -654,6 +655,53 @@ class SwitchTest(unittest.TestCase):
         self.run_approved()
         self.persist.assert_called_once_with(line(BEFORE), line(TARGET))
         self.public.assert_called_with(TARGET)
+
+    def test_verify_and_retry_recheck_mounted_files_without_repair(self):
+        self.deployed.return_value = TARGET
+        self.requested.return_value = (TARGET, True)
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = None
+        self.inspect.return_value = True
+        name = "teaching/clip-v1.mp4"
+        data = bytes(range(256)) * 2
+        manifest = {name: hashlib.sha256(data).hexdigest()}
+        self.video_manifest.return_value = manifest
+        with tempfile.TemporaryDirectory() as tmp, patch.object(r, "quiz_ready", return_value=True):
+            home = Path(tmp).resolve()
+            original = home / "arsnova-videos" / name
+            original.parent.mkdir(parents=True)
+            original.write_bytes(data)
+            with patch.object(r, "PRIVATE", home), patch.object(r, "ORIGINAL", home / "app"):
+                directory = self.prepare_copy(manifest)
+                original.unlink()
+                clip = directory / name
+                self.video_mount.return_value = directory
+                for action in ("verify", "activate"):
+                    r.operate(action)
+                self.assertEqual(self.check_videos.call_count, 2)
+                self.check_videos.reset_mock()
+                # Selbst eine erfolgreiche HTTP-Teilantwort darf beschädigte Dateien nicht verdecken.
+                for damage in (data[:16], data[::-1]):
+                    clip.write_bytes(damage)
+                    for action in ("verify", "activate"):
+                        with self.subTest(action=action, size=len(damage)), self.assertRaises(RuntimeError):
+                            r.operate(action)
+                        self.assertEqual(clip.read_bytes(), damage)
+                clip.write_bytes(data)
+                other = directory.rename(home / ("videos-" + "0" * 64))
+                self.video_mount.return_value = other
+                with self.assertRaises(RuntimeError):
+                    r.operate("verify")
+                self.assertFalse(directory.exists())
+                self.video_mount.return_value = None
+                with self.assertRaises(RuntimeError):
+                    r.operate("activate")
+                self.assertFalse(directory.exists())
+                self.check_videos.assert_not_called()
+        self.prepare_videos.assert_not_called()
+        self.replace_services.assert_not_called()
+        self.persist.assert_not_called()
+        self.command.assert_not_called()
 
     def test_video_archive_error_precedes_outage(self):
         self.requested.return_value = (TARGET, True)

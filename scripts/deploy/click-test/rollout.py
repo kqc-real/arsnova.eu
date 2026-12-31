@@ -145,12 +145,30 @@ def video_manifest(release):
     return manifest
 
 
-def prepare_videos(manifest):
-    # Nur die freigegebenen MP4s kopieren. Der Test erhält keinen Mount des Originalarchivs.
-    archive = ORIGINAL.parent / "arsnova-videos"
+def video_directory(manifest):
     key = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
     directory = PRIVATE / ("videos-" + key)
     require(directory.resolve() == directory, "Unerwarteter Videopfad")
+    return directory
+
+
+def check_video_copy(directory, manifest):
+    # Auch bei unverändertem Image nur den freigegebenen Bestand akzeptieren.
+    require(directory == video_directory(manifest), "Falsche Videokopie")
+    expected = {directory / name for name in manifest}
+    expected.update({file.parent for file in expected})
+    require(set(directory.rglob("*")) == expected, "Unvollständiger oder fremder Videobestand")
+    for name, digest in manifest.items():
+        dest = directory / name
+        require(dest.resolve() == dest and dest.is_file()
+                and hashlib.sha256(dest.read_bytes()).hexdigest() == digest,
+                f"Testkopie beschädigt: {name}")
+
+
+def prepare_videos(manifest):
+    # Nur die freigegebenen MP4s kopieren. Der Test erhält keinen Mount des Originalarchivs.
+    archive = ORIGINAL.parent / "arsnova-videos"
+    directory = video_directory(manifest)
     if not directory.exists():
         with tempfile.TemporaryDirectory(dir=PRIVATE) as tmp:
             stage = Path(tmp) / "videos"
@@ -167,14 +185,7 @@ def prepare_videos(manifest):
             stage.chmod(0o755)
             stage.rename(directory)
     else:
-        expected = {directory / name for name in manifest}
-        expected.update({file.parent for file in expected})
-        require(set(directory.rglob("*")) == expected, "Fremde Datei im Videobestand")
-        for name, digest in manifest.items():
-            dest = directory / name
-            require(dest.resolve() == dest and dest.is_file()
-                    and hashlib.sha256(dest.read_bytes()).hexdigest() == digest,
-                    f"Testkopie beschädigt: {name}")
+        check_video_copy(directory, manifest)
     return directory
 
 
@@ -196,19 +207,21 @@ def video_mount(ids):
 
 
 def check_videos(ids, manifest):
-    # Noch hinter dem geschlossenen Zugang jeden Stream pro Replikat prüfen.
+    # Auch die von jedem Replikat gemeldete Gesamtlänge muss zur geprüften MP4 passen.
+    directory = video_directory(manifest)
+    sizes = {name: (directory / name).stat().st_size for name in manifest}
     probe = r"""
-      for (const name of JSON.parse(process.argv[1])) {
+      for (const [name, size] of Object.entries(JSON.parse(process.argv[1]))) {
         const response = await fetch('http://127.0.0.1:3000/de/assets/videos/' + name,
           {headers:{Range:'bytes=0-15'},signal:AbortSignal.timeout(3000),redirect:'error'});
-        if (response.status !== 206 || response.headers.get('content-type') !== 'video/mp4'
-            || !/^bytes 0-15\/[0-9]+$/.test(response.headers.get('content-range'))
+        if (size <= 16 || response.status !== 206 || response.headers.get('content-type') !== 'video/mp4'
+            || response.headers.get('content-range') !== 'bytes 0-15/' + size
             || (await response.arrayBuffer()).byteLength !== 16) process.exit(1);
       }
     """
     for app in APPS:
         command("docker", "exec", ids[app], "node", "--input-type=module", "-e", probe,
-                json.dumps(sorted(manifest)))
+                json.dumps(sizes, sort_keys=True))
 
 
 def compose(*args, videos=None, **kwargs):
@@ -867,8 +880,9 @@ def operate(action):
         check_config(target.image, videos)
         transition(source, target, edge, ids, raw, extended, videos, manifest)
     elif extended:
-        require(video_mount(ids) is not None, "Videokopie fehlt")
-        check_videos(ids, video_manifest(target))
+        manifest = video_manifest(target)
+        check_video_copy(video_mount(ids), manifest)
+        check_videos(ids, manifest)
     print("OK", action, target.sha, target.image)
 
 
