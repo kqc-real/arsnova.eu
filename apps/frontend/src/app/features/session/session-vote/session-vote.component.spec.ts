@@ -8,7 +8,7 @@ import { By } from '@angular/platform-browser';
 import { FeedbackVoteComponent } from '../../feedback/feedback-vote.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
-import type { QaQuestionDTO } from '@arsnova/shared-types';
+import { SubmitVoteInputSchema, type QaQuestionDTO } from '@arsnova/shared-types';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -3885,51 +3885,90 @@ describe('SessionVoteComponent', { timeout: 30_000 }, () => {
     fixture.destroy();
   });
 
+  async function shortTextVote(mode: 'exact' | 'exact_ignore_end_punctuation', maxLength: number) {
+    getInfoQueryMock.mockResolvedValue({
+      id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+      serverTime: MOCK_SERVER_TIME,
+      code: 'ABC123',
+      type: 'QUIZ',
+      status: 'ACTIVE',
+      quizName: 'Q',
+      title: null,
+      participantCount: 2,
+      teamMode: false,
+      enableRewardEffects: false,
+      preset: 'SERIOUS',
+      enableEmojiReactions: false,
+      channels: {
+        quiz: { enabled: true },
+        qa: { enabled: false, open: false, title: null, moderationMode: false },
+        quickFeedback: { enabled: false, open: false },
+      },
+    });
+    currentQuestionQueryMock.mockResolvedValue({
+      id: '81c3cae4-1b78-43c5-896d-fc8145797f21',
+      text: 'Nenne den Fachbegriff.',
+      type: 'SHORT_TEXT',
+      difficulty: 'MEDIUM' as const,
+      order: 0,
+      totalQuestions: 1,
+      answers: [],
+      currentRound: 1,
+      shortTextMaxLength: maxLength,
+      shortTextEvaluationMode: mode,
+      shortTextCaseSensitive: false,
+      shortTextTrimWhitespace: false,
+      shortTextNormalizeWhitespace: false,
+      totalVotes: 0,
+      participantCount: 2,
+    });
+
+    const fixture = TestBed.createComponent(SessionVoteComponent);
+    fixture.detectChanges();
+    await flushComponentAfterStable(fixture, 50);
+    fixture.detectChanges();
+
+    return fixture;
+  }
+
+  it.each([
+    { name: '500 Buchstaben', raw: 'A'.repeat(500) + '.', expected: 'A'.repeat(500) },
+    { name: 'Großschreibung und Leerzeichen', raw: ' Äb  Cd.! ', expected: ' Äb  Cd ' },
+  ])(
+    'sendet die angezeigte Kurzantwort durch das Abgabeschema ($name)',
+    async ({ raw, expected }) => {
+      const fixture = await shortTextVote('exact_ignore_end_punctuation', 500);
+      const component = fixture.componentInstance;
+      component.onTextVoteInput(raw);
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('.vote-freetext__counter')?.textContent).toContain(
+        expected.length + '/500',
+      );
+      expect(component.voteSubmitDisabled()).toBe(false);
+      await component.submitVote();
+      expect(voteSubmitMutateMock).toHaveBeenCalledOnce();
+      const [submission] = voteSubmitMutateMock.mock.calls[0]!;
+      expect(SubmitVoteInputSchema.parse(submission).freeText).toBe(expected);
+      fixture.destroy();
+    },
+  );
+
+  it('sperrt die Abgabe bei 501 inhaltlichen Zeichen auch ohne Endzeichen', async () => {
+    const fixture = await shortTextVote('exact_ignore_end_punctuation', 500);
+    const component = fixture.componentInstance;
+    component.onTextVoteInput('A'.repeat(501));
+    fixture.detectChanges();
+    expect(component.voteSubmitDisabled()).toBe(true);
+    await component.submitVote();
+    expect(voteSubmitMutateMock).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
   it.each(['exact', 'exact_ignore_end_punctuation'] as const)(
     'achtet beim Längenlimit auf die Kurzantwort-Regel %s',
     async (mode) => {
-      getInfoQueryMock.mockResolvedValue({
-        id: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
-        serverTime: MOCK_SERVER_TIME,
-        code: 'ABC123',
-        type: 'QUIZ',
-        status: 'ACTIVE',
-        quizName: 'Q',
-        title: null,
-        participantCount: 2,
-        teamMode: false,
-        enableRewardEffects: false,
-        preset: 'SERIOUS',
-        enableEmojiReactions: false,
-        channels: {
-          quiz: { enabled: true },
-          qa: { enabled: false, open: false, title: null, moderationMode: false },
-          quickFeedback: { enabled: false, open: false },
-        },
-      });
-      currentQuestionQueryMock.mockResolvedValue({
-        id: 'short-text-question-native-maxlength',
-        text: 'Nenne den Fachbegriff.',
-        type: 'SHORT_TEXT',
-        difficulty: 'MEDIUM' as const,
-        order: 0,
-        totalQuestions: 1,
-        answers: [],
-        currentRound: 1,
-        shortTextMaxLength: 3,
-        shortTextEvaluationMode: mode,
-        shortTextCaseSensitive: false,
-        shortTextTrimWhitespace: false,
-        shortTextNormalizeWhitespace: false,
-        totalVotes: 0,
-        participantCount: 2,
-      });
-
-      const fixture = TestBed.createComponent(SessionVoteComponent);
-      fixture.detectChanges();
-      await flushComponentAfterStable(fixture, 50);
-      fixture.detectChanges();
-
+      const fixture = await shortTextVote(mode, 3);
       const input = (fixture.nativeElement as HTMLElement).querySelector(
         '.vote-freetext__input--short',
       );

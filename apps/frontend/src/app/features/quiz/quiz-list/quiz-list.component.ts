@@ -63,6 +63,7 @@ import {
   type QuizSettings,
   type QuizSummary,
 } from '../data/quiz-store.service';
+import { decodeQuizJson } from '../data/quiz-import-utf8';
 import {
   clearPendingHostSessionCode,
   setHostToken,
@@ -307,7 +308,7 @@ export class QuizListComponent implements OnInit {
     this.actionInfoWarnings().filter((warning) => warning.kind === 'skipped_question'),
   );
   readonly importMappedWarnings = computed(() =>
-    this.actionInfoWarnings().filter((warning) => warning.kind === 'survey_multiple_selection'),
+    this.actionInfoWarnings().filter((warning) => warning.kind !== 'skipped_question'),
   );
   readonly actionError = signal<string | null>(null);
   readonly activeLiveQuizParticipants = signal<Map<string, number>>(new Map());
@@ -935,6 +936,8 @@ export class QuizListComponent implements OnInit {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     if (!file) return;
+    this.setActionInfo(null);
+    this.actionInfoWarnings.set([]);
 
     try {
       if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES) {
@@ -942,10 +945,16 @@ export class QuizListComponent implements OnInit {
           $localize`:@@quizList.import.fileTooLarge:Die Datei ist zu groß (maximal ${QUIZ_UPLOAD_MAX_PAYLOAD_BYTES}:maxBytes: Bytes).`,
         );
       }
-      const raw = await file.text();
-      if (new TextEncoder().encode(raw).byteLength > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES) {
+      const bytes = await file.arrayBuffer();
+      if (bytes.byteLength > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES) {
         throw new Error(
           $localize`:@@quizList.import.fileTooLarge:Die Datei ist zu groß (maximal ${QUIZ_UPLOAD_MAX_PAYLOAD_BYTES}:maxBytes: Bytes).`,
+        );
+      }
+      const raw = decodeQuizJson(bytes);
+      if (raw === null) {
+        throw new Error(
+          $localize`:@@quizList.import.invalidUtf8:Speichere die Quizdatei als UTF-8 und importiere sie erneut.`,
         );
       }
       const parsed = JSON.parse(raw) as unknown;
@@ -1403,14 +1412,18 @@ export class QuizListComponent implements OnInit {
   private buildImportInfoMessage(result: QuizImportResult): string {
     this.actionInfoWarnings.set(
       result.warnings.filter(
-        (warning) =>
-          warning.kind === 'skipped_question' || warning.kind === 'survey_multiple_selection',
+        (warning) => warning.kind !== 'simplified_question' || warning.punctuationChanged,
       ),
     );
     return `»${result.quiz.name}« wurde importiert.`;
   }
 
   formatImportWarning(warning: QuizImportResult['warnings'][number]): string {
+    if (warning.kind === 'extra_teams') return warning.message;
+    if (warning.punctuationChanged && warning.questionNumber) {
+      const number = warning.questionNumber;
+      return $localize`:@@quizList.import.punctuation:Prüfe die Musterlösungen in Frage ${number}:number:. Satzzeichen können die Bewertung ändern.`;
+    }
     const label = warning.questionNumber ? `Frage ${warning.questionNumber}` : 'Quiz';
     return `${label}: ${warning.message}`;
   }

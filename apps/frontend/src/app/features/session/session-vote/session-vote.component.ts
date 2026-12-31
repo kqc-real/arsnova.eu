@@ -7234,18 +7234,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     const shortTextEvaluationKind =
       q.type === 'SHORT_TEXT' ? resolveShortTextEvaluationKind(q.shortTextEvaluationKind) : null;
     const answerIds = overrideIds ?? [...this.selectedAnswerIds()];
-    const preserveShortTextWhitespace =
-      q.type === 'SHORT_TEXT' &&
-      shortTextEvaluationKind === 'text' &&
-      ((q.shortTextTrimWhitespace ?? true) === false ||
-        (q.shortTextNormalizeWhitespace ?? true) === false);
     const freeText =
-      q.type === 'FREETEXT'
-        ? this.freeTextValue().trim()
-        : q.type === 'SHORT_TEXT'
-          ? preserveShortTextWhitespace
-            ? this.freeTextValue()
-            : this.freeTextValue().trim()
+      shortTextEvaluationKind === 'text'
+        ? this.shortTextNormalizedValue()
+        : q.type === 'FREETEXT' || q.type === 'SHORT_TEXT'
+          ? this.freeTextValue().trim()
           : undefined;
     const rating = q.type === 'RATING' ? (this.ratingValue() ?? undefined) : undefined;
     const numericValue =

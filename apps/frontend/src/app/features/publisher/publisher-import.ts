@@ -2,6 +2,7 @@ import {
   PublisherCreateQuizSchema,
   publisherQuizConflicts,
   QUIZ_UPLOAD_MAX_OPTIONS_PER_QUESTION,
+  SHORT_TEXT_MAX_SOLUTIONS,
   type PublisherCreateQuiz,
   type PublisherPresentation,
 } from '@arsnova/shared-types';
@@ -107,13 +108,16 @@ export function preparePublisherImport(text: string, scope: EditorialScope): Imp
           do {
             number++;
           } while (skipped.has(number));
-          if (question.answers.length > QUIZ_UPLOAD_MAX_OPTIONS_PER_QUESTION) {
-            const count = question.answers.length;
-            const max = QUIZ_UPLOAD_MAX_OPTIONS_PER_QUESTION;
+          const shortText = question.type === 'SHORT_TEXT';
+          const max = shortText ? SHORT_TEXT_MAX_SOLUTIONS : QUIZ_UPLOAD_MAX_OPTIONS_PER_QUESTION;
+          const count = question.answers.length;
+          if (count > max) {
             return {
               name: quiz.name,
               count: quiz.questions.length,
-              problem: $localize`:@@publisher.zipOptions:Frage ${number}:number: hat ${count}:count: Antwortoptionen. Erlaubt sind höchstens ${max}:max:.`,
+              problem: shortText
+                ? $localize`:@@publisher.zipSolutions:Frage ${number}:number: hat ${count}:count: Musterlösungen. Erlaubt sind höchstens ${max}:max:.`
+                : $localize`:@@publisher.zipOptions:Frage ${number}:number: hat ${count}:count: Antwortoptionen. Erlaubt sind höchstens ${max}:max:.`,
             };
           }
         }

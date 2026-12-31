@@ -5,6 +5,10 @@ wie `arsnova.eu` es derzeit importiert.
 
 Mehrere Dateien können in der Redaktion als [ZIP mit Auswahlliste](../../implementation/phase-0b/0b.3-editor-und-import.md#mehrere-entwürfe-aus-einer-zip-datei) geprüft werden.
 
+Die lokale Quiz-Sammlung und die Redaktion erwarten JSON in UTF-8. Ungültig kodierte Dateien werden abgewiesen, damit Musterlösungen wie »Köln« unverändert bleiben. In einem ZIP bleiben die übrigen Quizze auswählbar.
+
+Die Redaktion erlaubt bis zu zehn Musterlösungen je Kurzantwort und bis zu acht Antwortoptionen je Auswahlfrage. Bei Überschreitung nennt die Vorschau die Nummer der Frage in der Originaldatei, auch wenn davor Fragen übersprungen wurden.
+
 ## Referenzen
 
 - Formales Snapshot-Schema: `docs/examples/quiz-import/arsnova-click-export.schema.json`
@@ -46,7 +50,9 @@ Beim Import nach `arsnova.eu` gilt:
 
 Die Vorschau nennt die ursprüngliche Fragenummer, wenn eine Frage übersprungen wird oder sich ihre Beantwortung oder Auswertung ändern kann. Bei Umfragen erlaubt das neue System mehrere Antworten. Nur ein ausdrückliches `multipleSelectionEnabled=false` löst hierzu eine Rückfrage aus. Eine Umfrage im Quiz funktioniert auch bei abgeschaltetem Blitzlicht. Die Übernahme von Ja/Nein, Wahr/Falsch, ABCD-Antworten und gültigen Schätzintervallen erfordert keine Bearbeitung. Alte Sitzungsstände, Anzeigeoptionen und technische Metadaten lösen keinen Hinweis aus.
 
-Bei Kurzantworten mit durchgängigem `configUsePunctuation=false` entfernt der Import abschließende Punkte, Kommas, Semikolons, Doppelpunkte, Frage- und Ausrufezeichen einschließlich Auslassungspunkten. Er fasst gleichwertige Lösungen zusammen. Die Frage speichert `shortTextEvaluationMode=exact_ignore_end_punctuation`. Längenprüfung, Vergleich und Punktevergabe verwenden dieselbe Regel. So ist »Arktis.« richtig für »Arktis«. »St. Gallen«, »3,14« und »C++« behalten ihre Bedeutung. Die übrigen Einstellungen für Schreibweise und Leerzeichen bleiben wirksam.
+Die lokale Quiz-Sammlung nennt unter »Beim Import angepasst« auch überzählige Teams und Kurzantworten, bei denen die Regeln für Satzzeichen nicht einheitlich übernommen werden können. Für eine unveränderte Übernahme erscheint kein Hinweis.
+
+Bei Kurzantworten mit durchgängigem `configUsePunctuation=false` entfernt der Import abschließende Punkte, Kommas, Semikolons, Doppelpunkte, Frage- und Ausrufezeichen einschließlich Auslassungspunkten. Er fasst gleichwertige Lösungen zusammen. Die Frage speichert `shortTextEvaluationMode=exact_ignore_end_punctuation`. Längenprüfung, Abgabe, Vergleich und Punktevergabe verwenden dieselbe Regel. So ist »Arktis.« richtig für »Arktis«. »St. Gallen«, »3,14« und »C++« behalten ihre Bedeutung. Die übrigen Einstellungen für Schreibweise und Leerzeichen bleiben wirksam.
 
 Bei fehlender oder aktivierter Option bleibt der exakte Vergleich erhalten. Uneinheitliche Regeln und Lösungen, die sonst vollständig verschwinden würden, bleiben zur Prüfung erhalten. Diese Sonderregel verändert weder numerische Eingaben noch vorhandene Quizze mit exaktem Vergleich.
 

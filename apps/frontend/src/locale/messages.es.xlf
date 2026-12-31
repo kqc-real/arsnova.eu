@@ -594,6 +594,10 @@
         <source>ZIP importieren</source>
         <target>Importar ZIP</target>
       </trans-unit>
+      <trans-unit id="publisher.zipSolutions" datatype="html">
+        <source>Frage <x id="number" equiv-text="number"/> hat <x id="count" equiv-text="count"/> Musterlösungen. Erlaubt sind höchstens <x id="max" equiv-text="max"/>.</source>
+        <target>La pregunta <x id="number" equiv-text="number"/> tiene <x id="count" equiv-text="count"/> respuestas aceptadas. El máximo es <x id="max" equiv-text="max"/>.</target>
+      </trans-unit>
       <trans-unit id="publisher.zipOptions" datatype="html">
         <source>Frage <x id="number" equiv-text="number"/> hat <x id="count" equiv-text="count"/> Antwortoptionen. Erlaubt sind höchstens <x id="max" equiv-text="max"/>.</source>
         <target>La pregunta <x id="number" equiv-text="number"/> tiene <x id="count" equiv-text="count"/> opciones. El máximo es <x id="max" equiv-text="max"/>.</target>
@@ -17668,6 +17672,14 @@
           <context context-type="sourcefile">src/app/features/quiz/quiz-list/quiz-list.component.ts</context>
           <context context-type="linenumber">705</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="quizList.import.invalidUtf8" datatype="html">
+        <source>Speichere die Quizdatei als UTF-8 und importiere sie erneut.</source>
+        <target>Guarda el archivo del cuestionario en UTF-8 y vuelve a importarlo.</target>
+      </trans-unit>
+      <trans-unit id="quizList.import.punctuation" datatype="html">
+        <source>Prüfe die Musterlösungen in Frage <x id="number" equiv-text="number"/>. Satzzeichen können die Bewertung ändern.</source>
+        <target>Revisa las respuestas aceptadas de la pregunta <x id="number" equiv-text="number"/>. La puntuación ortográfica puede afectar a la calificación.</target>
       </trans-unit>
       <trans-unit id="quizList.import.fileTooLarge" datatype="html">
         <source>Die Datei ist zu groß (maximal <x id="maxBytes" equiv-text="QUIZ_UPLOAD_MAX_PAYLOAD_BYTES"/> Bytes).</source>

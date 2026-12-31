@@ -532,7 +532,10 @@ describe('0b.3 · Verlagsadapter', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const load = async (data: unknown, size = 100) => {
-      const file = { text: async () => JSON.stringify(data), size };
+      const bytes = ArrayBuffer.isView(data)
+        ? data
+        : new TextEncoder().encode(JSON.stringify(data));
+      const file = { arrayBuffer: async () => bytes.buffer, size };
       const input = { files: [file], value: 'demo.json' } as unknown as HTMLInputElement;
       await view.importFile(input);
       fixture.detectChanges();
@@ -542,7 +545,7 @@ describe('0b.3 · Verlagsadapter', () => {
     return { fixture, view, load, router };
   }
 
-  async function zipView() {
+  async function zipView(contents?: Uint8Array[]) {
     const { fixture, view, router } = await importView();
     const data = [
       { ...clickFile, name: 'Kapitel 10', questionList: clickFile.questionList.slice(1) },
@@ -563,11 +566,9 @@ describe('0b.3 · Verlagsadapter', () => {
       document,
     ];
     const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false, level: 0 });
-    for (const [i, raw] of data.entries()) {
-      await writer.add(
-        'Test/' + i + '.json',
-        new Uint8ArrayReader(new TextEncoder().encode(JSON.stringify(raw))),
-      );
+    const files = contents ?? data.map((quiz) => new TextEncoder().encode(JSON.stringify(quiz)));
+    for (const [i, raw] of files.entries()) {
+      await writer.add('Test/' + i + '.json', new Uint8ArrayReader(raw));
     }
     const bytes = await writer.close();
     const file = { size: bytes.length, name: 'quiz.zip', arrayBuffer: async () => bytes.buffer };
@@ -580,6 +581,71 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(zip.error()).toBe('');
     return { fixture, zip, view, router };
   }
+
+  const cityQuiz = JSON.stringify({
+    ...clickFile,
+    questionList: [{ ...clickFile.questionList[1], answerOptionList: [{ answerText: 'Köln' }] }],
+  });
+  const latin1 = Uint8Array.from(cityQuiz, (c) => c.charCodeAt(0));
+  const utf8 = new TextEncoder().encode(cityQuiz);
+
+  it('sperrt ungültiges UTF-8 im Einzelimport und übernimmt die korrekte Musterlösung', async () => {
+    const { view, load } = await importView();
+    await load(latin1);
+    expect(view.error()).toContain('Ungültige Quizdatei');
+    expect(view.review()).toBeNull();
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    await load(utf8);
+    expect(view.review()?.payload.document.quiz.questions[0]?.answers[0]?.text).toBe('Köln');
+    api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, createdByAccountId: person });
+    await view.confirmImport();
+    expect(api.createQuiz.mutate).toHaveBeenCalledOnce();
+    expect(api.createQuiz.mutate.mock.calls[0][0].document.quiz.questions[0].answers[0].text).toBe(
+      'Köln',
+    );
+  });
+
+  it('speichert aus dem ZIP nur die korrekt UTF-8-kodierte Fassung derselben Musterlösung', async () => {
+    const { zip } = await zipView([latin1, utf8]);
+    expect(zip.blocked()).toBe(1);
+    expect(zip.eligible().map((r) => r.path)).toEqual(['Test/1.json']);
+    api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, createdByAccountId: person });
+    await zip.save();
+    expect(api.createQuiz.mutate).toHaveBeenCalledOnce();
+    expect(api.createQuiz.mutate.mock.calls[0][0].document.quiz.questions[0].answers[0].text).toBe(
+      'Köln',
+    );
+  });
+
+  it('meldet nach übersprungenen Fragen das Limit der tatsächlich betroffenen Frage', async () => {
+    const { view, load } = await importView();
+    const solutions = (length: number) => ({
+      ...clickFile.questionList[1],
+      answerOptionList: Array.from({ length }, (_, i) => ({ answerText: 'Stadt ' + i })),
+    });
+    const selection = {
+      TYPE: 'SingleChoiceQuestion',
+      questionText: 'Auswahl',
+      answerOptionList: Array.from({ length: 9 }, (_, i) => ({
+        answerText: 'Option ' + i,
+        isCorrect: i === 0,
+      })),
+    };
+    for (const count of [9, 10]) {
+      await load({
+        ...clickFile,
+        questionList: [clickFile.questionList[0], solutions(count), selection],
+      });
+      expect(view.error()).toBe('Frage 3 hat 9 Antwortoptionen. Erlaubt sind höchstens 8.');
+    }
+    await load({
+      ...clickFile,
+      questionList: [clickFile.questionList[0], solutions(11), selection],
+    });
+    expect(view.error()).toBe('Frage 2 hat 11 Musterlösungen. Erlaubt sind höchstens 10.');
+    expect(view.review()).toBeNull();
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
 
   it('ZIP zeigt zuerst echte Probleme, sortiert natürlich und speichert nur die bestätigte Auswahl', async () => {
     const { zip, fixture, router } = await zipView();

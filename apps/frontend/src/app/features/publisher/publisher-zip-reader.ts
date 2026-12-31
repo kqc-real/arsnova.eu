@@ -1,4 +1,5 @@
 import { QUIZ_UPLOAD_MAX_PAYLOAD_BYTES } from '@arsnova/shared-types';
+import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 
 const MAX_ARCHIVE_BYTES = 25_000_000;
 const MAX_JSON_BYTES = 50_000_000;
@@ -22,7 +23,6 @@ export async function readQuizArchive(
     strictness: 'strict',
   });
   const paths = new Set<string>();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
   let entries = 0,
     bytes = 0;
   try {
@@ -71,14 +71,8 @@ export async function readQuizArchive(
         { signal },
       );
       if (offset !== size) throw new Error('ZIP incomplete');
-      let text: string | null;
-      try {
-        text = decoder.decode(buffer);
-      } catch {
-        text = null;
-      }
       signal.throwIfAborted();
-      visit(name, text);
+      visit(name, decodeQuizJson(buffer.buffer));
       if (paths.size % 10 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
     if (!paths.size) throw new Error('No JSON');

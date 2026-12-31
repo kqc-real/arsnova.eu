@@ -24,6 +24,7 @@ import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
 import { invalidQuiz, preparePublisherImport } from './publisher-import';
 import { PublisherZipComponent } from './publisher-zip.component';
+import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
 
@@ -174,7 +175,10 @@ export class PublisherLibraryComponent {
         this.error.set(invalidQuiz);
         return;
       }
-      const text = await file.text().catch(() => null);
+      const text = await file
+        .arrayBuffer()
+        .then(decodeQuizJson)
+        .catch(() => null);
       this.session.check(this.scope, options.signal);
       const result =
         text === null ? { problem: invalidQuiz } : preparePublisherImport(text, this.scope);
