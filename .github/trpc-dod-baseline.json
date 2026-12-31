@@ -819,7 +819,7 @@
     },
     "session.end": {
       "kind": "mutation",
-      "fingerprint": "sha256:3cc04b7eb9596384fbf758a5ec76cc9e4115f0ebde2a27605fd88a3e00fe2c12",
+      "fingerprint": "sha256:94ea1df72ac7cd4e4cac261d7bf85a656f86df193536263e82f70da8f0128a75",
       "missing": []
     },
     "session.enterQuizRun": {
@@ -1044,7 +1044,7 @@
     },
     "session.nextQuestion": {
       "kind": "mutation",
-      "fingerprint": "sha256:0ce8f74748d96a0a248d5e6cca852cfcfdd9e4ffa62ab426a28b2c0104480eee",
+      "fingerprint": "sha256:b52f4618b2d204a94e341d9a634454903fd29cae246b3da1e00ab4de98364c2e",
       "missing": []
     },
     "session.onCurrentQuestionForHostChanged": {
@@ -1199,7 +1199,7 @@
     },
     "session.skipQuestion": {
       "kind": "mutation",
-      "fingerprint": "sha256:83c55cb2aa1128ccb4812562ae632ef92fd886d572a3a13bd35576429d9655e4",
+      "fingerprint": "sha256:3648228491cfb2f6cd02e1e14ad4fece4628fc215485b531291e2ba0f62e028f",
       "missing": []
     },
     "session.startDiscussion": {
