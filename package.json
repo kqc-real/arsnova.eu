@@ -183,7 +183,7 @@
     "globals": "^17.3.0",
     "husky": "^9.1.7",
     "ip-address": "10.7.6",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "jsqr": "^1.4.0",
     "lint-staged": "^17.0.8",
     "playwright": "1.66.1",
