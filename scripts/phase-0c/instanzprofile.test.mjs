@@ -116,12 +116,38 @@ test('Vier Ebenen, drei Regelzustände und neun Arbeitsbereiche haben eigene Pr�
   for (const [id, , , stage] of rows) assert.match(stage, /0c\.[0-6]/, id);
 });
 
+test('arsnova.click · Vorlage für die automatische Aktivierung ist gültig', () => {
+  const profile = JSON.parse(
+    readFileSync(
+      new URL('../../deploy/production/profiles/arsnova.click.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const request = PublisherOperationSchema.parse({
+    operation: 'activateIfLinksUnchanged',
+    expectedActiveVersion: profile.version - 1,
+    profile,
+  });
+  assert.equal(profile.domain, 'arsnova.click');
+  assert.ok(profile.version >= 10);
+  assert.equal(profile.creation, 'EDITORIAL');
+  assert.equal(profile.features.editorialAccess, true);
+  assert.equal(profile.appearance, 'SCHOOLBOOK');
+  assert.deepEqual(request.profile, profile);
+  assert.ok(Buffer.byteLength(JSON.stringify(request)) < 16384);
+});
+
 test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Marke und Fristen', () => {
   for (const domain of ['arsnova.eu', 'arsnova.click']) {
     const source = new URL('../../deploy/production/profiles/' + domain + '.json', import.meta.url);
-    const raw = JSON.parse(readFileSync(source, 'utf8'));
-    const { profile } = PublisherOperationSchema.parse({ operation: 'preview', profile: raw });
     const click = domain === 'arsnova.click';
+    const current = JSON.parse(readFileSync(source, 'utf8'));
+    // Die Abnahme von 9 → 10 bleibt auch nach einer neuen Freigabe reproduzierbar.
+    const raw =
+      click && current.version > 10
+        ? JSON.parse(readFileSync(new URL('./rollback/arsnova.click-10.json', source), 'utf8'))
+        : current;
+    const { profile } = PublisherOperationSchema.parse({ operation: 'preview', profile: raw });
     assert.equal(profile.domain, domain);
     assert.equal(typeof profile.features.qa, 'boolean');
     assert.equal(typeof profile.features.quickFeedback, 'boolean');

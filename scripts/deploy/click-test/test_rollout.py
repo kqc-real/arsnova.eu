@@ -26,6 +26,8 @@ def profile_change():
     preview = {
         "domain": profile["domain"], "proposedVersion": 9, "activeVersion": 8,
         "affectedEnabledLinks": 0, "disableEnabledLinks": False,
+        "affectedQuizLinks": 0, "previouslyActivated": False,
+        "publishedQuizzesCompatible": True, "quizStartsBlockedByEditorialAccess": False,
         "changes": [{"field": "branding"}],
     }
     return profile, preview
@@ -136,12 +138,18 @@ class PlanTest(unittest.TestCase):
 
     def test_migration_contract_and_profile_match_repository(self):
         root = Path(__file__).resolve().parents[3]
-        for version, (path, digest) in r.PROFILES.items():
+        for version, digest in r.PROFILES.items():
+            path = r.profile_path(version)
             raw = (root / path).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
             with patch.object(r, "command", return_value=raw.decode().strip()) as command:
                 self.assertEqual(r.verified_profile(TARGET, version), json.loads(raw))
-                command.assert_called_once_with("git", "show", f"{TARGET.sha}:{path}", cwd=r.ORIGINAL)
+                command.assert_called_with("git", "show", f"{TARGET.sha}:{path}", cwd=r.ORIGINAL)
+            if path != r.PROFILE_PATH:
+                # Der laufende Vorgänger hat seine Vorlage noch nicht ins Archiv verschoben.
+                with patch.object(r, "command", side_effect=["", raw.decode().strip()]) as command:
+                    self.assertEqual(r.verified_profile(TARGET, version), json.loads(raw))
+                    command.assert_called_with("git", "show", f"{TARGET.sha}:{r.PROFILE_PATH}", cwd=r.ORIGINAL)
             with patch.object(r, "command", return_value="{}"), self.assertRaises(RuntimeError):
                 r.verified_profile(TARGET, version)
         with self.assertRaises(RuntimeError):
@@ -180,7 +188,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(compose.call_count, 1)
 
     def test_brand_images_on_both_replicas(self):
-        profile = json.loads((Path(__file__).resolve().parents[3] / r.PROFILES[9][0]).read_bytes())
+        profile = json.loads((Path(__file__).resolve().parents[3] / r.profile_path(9)).read_bytes())
         with patch.object(r, "command", return_value="200 image/png") as command:
             r.check_brand_assets(profile)
             urls = {c.args[-1] for c in command.call_args_list}
@@ -192,7 +200,7 @@ class PlanTest(unittest.TestCase):
             r.check_brand_assets(profile)
 
     def test_quiz_only_preview_and_return(self):
-        self.assertIn("version IN (2, 8, 9, 10)", r.IDLE_SQL)
+        self.assertIn("version IN (2, " + ", ".join(map(str, sorted(r.PROFILES))) + ")", r.IDLE_SQL)
         for current, target in [(9, 10), (10, 9)]:
             profile, preview = profile_change()
             profile["version"] = preview["proposedVersion"] = target
@@ -399,7 +407,8 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
                     with self.assertRaises(RuntimeError):
                         r.isolated("postgres", "cid")
 
-    def test_public_checks_both_replicas_and_https(self):
+    @patch.object(r, "verified_profile")
+    def test_public_checks_both_replicas_and_https(self, template):
         def data(payload):
             return json.dumps({"result": {"data": payload}}) + "\n200"
 
@@ -417,9 +426,13 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
             '<meta name="arsnova-pwa-build" content="' + "a" * 64 + '">\n200'
         )
         responses = {}
-        for version, (path, _) in r.PROFILES.items():
+        templates = {}
+        template.side_effect = lambda release, version: templates[version]
+        for version in r.PROFILES:
+            path = r.profile_path(version)
             info = json.loads((Path(__file__).resolve().parents[3] / path).read_bytes())
-            info.update(editorialAccess=True, liveChannels={key: info["features"][key] for key in ("qa", "quickFeedback")})
+            templates[version] = info
+            info.update(editorialAccess=True, liveChannels={key: info["features"].get(key, True) for key in ("qa", "quickFeedback")})
             responses[version] = [health, data(info), html]
             with patch.object(r, "command", side_effect=responses[version] * 3), patch.object(r, "transport_probe"):
                 self.assertEqual(r.public(TARGET), version)
@@ -598,7 +611,110 @@ class SwitchTest(unittest.TestCase):
         self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
         self.inspect.assert_called_once_with("gateway-id", "State.Running")
         self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
-                         {"operation": "activate", "profile": profile, "expectedActiveVersion": 8})
+                         {"operation": "activateIfEnabledLinksUnchanged", "profile": profile, "expectedActiveVersion": 8})
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_once_with(TARGET)
+
+    def test_manual_preview_and_activation_report_incompatible_publications_before_outage(self):
+        profile, preview = profile_change()
+        revision = max(r.PROFILES) + 1
+        profile["version"] = preview["proposedVersion"] = revision
+        preview.update(activeVersion=revision - 1, publishedQuizzesCompatible=False,
+                       changes=[{"field": "quizRules"}])
+        for action in ("profile-preview", "profile-activate"):
+            output = io.StringIO()
+            with (self.subTest(action=action), redirect_stdout(output),
+                  patch.dict(r.PROFILES, {revision: "digest"}),
+                  patch.object(r, "profile_request", return_value=preview) as op,
+                  self.assertRaisesRegex(RuntimeError, "Quizregeln")):
+                r.switch_profile(action, TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+            self.assertIn("Veröffentlichungen kompatibel False", output.getvalue())
+        self.idle.assert_not_called()
+        self.command.assert_not_called()
+
+    def test_sync_uses_deployed_release_and_activates_new_revision_only_after_preview(self):
+        self.deployed.return_value = TARGET
+        self.read_env.return_value = line(TARGET)
+        self.requested.return_value = (TARGET, r.RESTORE)
+        revision = max(r.PROFILES) + 1
+        profile, preview = profile_change()
+        profile["version"] = preview["proposedVersion"] = revision
+        preview["activeVersion"] = revision - 1
+        preview["changes"] = [{"field": "quizRules"}]
+        self.public.side_effect = [revision - 1, revision]
+        self.command.side_effect = [json.dumps(preview), "", json.dumps({"version": revision}), ""]
+        with (
+            patch.dict(r.PROFILES, {revision: "digest"}),
+            patch.object(r, "quiz_stage", return_value=r.RESTORE),
+            patch.object(r, "verified_profile", return_value=profile) as template,
+            patch.object(r, "check_brand_assets") as assets,
+        ):
+            r.operate_profile("profile-sync")
+        template.assert_called_once_with(TARGET, revision)
+        assets.assert_called_once_with(profile)
+        self.assertEqual(self.public.call_args_list, [call(TARGET), call(TARGET)])
+        self.assertEqual(self.idle.call_count, 2)
+        calls = self.command.call_args_list
+        self.assertEqual(json.loads(calls[0].kwargs["stdin"]), {"operation": "preview", "profile": profile})
+        self.assertEqual(calls[1], call("docker", "stop", "-t", "15", "gateway-id"))
+        self.assertEqual(json.loads(calls[2].kwargs["stdin"]), {
+            "operation": "activateIfLinksUnchanged", "profile": profile,
+            "expectedActiveVersion": revision - 1,
+        })
+        self.assertEqual(calls[3], call("docker", "start", "gateway-id"))
+
+    def test_sync_rejects_wrong_image_or_schema_before_profile_access(self):
+        self.deployed.return_value = TARGET
+        for requested in [(BEFORE, r.RESTORE), (TARGET, r.PROTECTION),
+                          (r.Release(TARGET.sha, BEFORE.image), r.RESTORE)]:
+            self.inspect.side_effect = [True]
+            self.requested.return_value = requested
+            with self.assertRaisesRegex(RuntimeError, "ausgelieferten Stand"):
+                r.operate_profile("profile-sync")
+        self.command.assert_not_called()
+        self.idle.assert_not_called()
+
+    def test_sync_does_not_close_gateway_for_link_impact_missing_evidence_or_stale_revision(self):
+        profile, preview = profile_change()
+        for change in (
+            {"affectedEnabledLinks": 1}, {"disableEnabledLinks": True},
+            {"affectedQuizLinks": 1}, {"affectedQuizLinks": False},
+            {"publishedQuizzesCompatible": False}, {"publishedQuizzesCompatible": None},
+            {"quizStartsBlockedByEditorialAccess": True}, {"quizStartsBlockedByEditorialAccess": None},
+            {"affectedEnabledLinks": False}, {"previouslyActivated": None},
+            {"activeVersion": 10}, {"domain": "arsnova.eu"}, {"proposedVersion": 10},
+        ):
+            with (self.subTest(change=change),
+                  patch.object(r, "profile_request", return_value={**preview, **change}) as op,
+                  self.assertRaises(RuntimeError)):
+                r.switch_profile("profile-sync", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+        self.idle.assert_not_called()
+        self.command.assert_not_called()
+
+    def test_sync_leaves_current_or_deliberately_rolled_back_profile_untouched(self):
+        profile, preview = profile_change()
+        for current in (9, 8):
+            self.public.return_value = current
+            preview.update(activeVersion=current, previouslyActivated=True,
+                           changes=[] if current == 9 else [{"field": "branding"}])
+            with patch.object(r, "profile_request", return_value=preview) as op:
+                r.switch_profile("profile-sync", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+        self.idle.assert_not_called()
+        self.command.assert_not_called()
+
+    def test_sync_link_conflict_reopens_gateway_without_retry(self):
+        profile, preview = profile_change()
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.public.return_value = 8
+        with (patch.object(r, "profile_request", side_effect=[preview, RuntimeError("link changed")]) as op,
+              self.assertRaisesRegex(RuntimeError, "link changed")):
+            r.switch_profile("profile-sync", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        self.assertEqual(op.call_args_list, [call("a", "preview", profile),
+                                            call("a", "activateIfLinksUnchanged", profile, 8)])
         self.command.assert_called_with("docker", "start", "gateway-id")
         self.public.assert_called_once_with(TARGET)
 
@@ -611,7 +727,8 @@ class SwitchTest(unittest.TestCase):
         self.public.return_value = 8
         self.command.side_effect = [json.dumps(preview), "", '{"version":8}', ""]
         r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
-        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"])["expectedActiveVersion"], 9)
+        self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
+                         {"operation": "activateIfEnabledLinksUnchanged", "profile": profile, "expectedActiveVersion": 9})
         self.public.assert_called_once_with(TARGET)
 
     def test_class_started_between_profile_checks(self):
