@@ -40,6 +40,7 @@ async function exercise(instance) {
     ...target,
     expectedRevision: 1,
     expectedPublishedVersionId: second.id,
+    expectedPolicyRevision: (await book.state()).policyRevision,
     sourceVersionId: book.version.id,
     requestId: randomUUID(),
   });

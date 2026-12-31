@@ -107,6 +107,33 @@
         }
       </div>
     }
+    @if (downloads().length) {
+      <ul class="results">
+        @for (part of downloads(); track part; let index = $index) {
+          <li class="entry">
+            @if (part.archiveOnly; as name) {
+              <div [id]="'archive-warning-' + index" role="alert">
+                <strong>{{ name }}</strong> · {{ restoreSizeWarning }}
+              </div>
+            }
+            <button
+              type="button"
+              matButton="outlined"
+              [disabled]="busy()"
+              [attr.aria-describedby]="part.archiveOnly ? 'archive-warning-' + index : null"
+              (click)="downloadPart(index)"
+            >
+              @if (part.archiveOnly) {
+                <span i18n="@@publisher.archiveDownload">Nur zur Archivierung</span>
+              } @else {
+                <span i18n="@@publisher.partDownload">Teil herunterladen</span>
+              }
+              &nbsp;{{ index + 1 }} / {{ downloads().length }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
     <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@publisher.search">Quizze durchsuchen</mat-label>

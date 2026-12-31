@@ -36,6 +36,7 @@ async function protection(instance, lesson) {
   await other.publishQuiz.mutate({
     ...quiz,
     expectedRevision: sibling.revision,
+    expectedPolicyRevision: (await other.listPublications.query(quiz)).policyRevision,
     expectedPublishedVersionId: null,
     requestId: randomUUID(),
   });

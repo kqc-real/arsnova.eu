@@ -14,6 +14,7 @@ import {
   PublisherDraftSchema,
   PublisherActionSchema,
   PublisherCreateQuizSchema,
+  PublisherWorkspaceExportSchema,
   QuizExportV2Schema,
 } from '@arsnova/shared-types';
 import { changePublisherSession, forgetPublisherSession } from '../../core/publisher-session';
@@ -21,6 +22,11 @@ import { QUIZ_WORKSPACE, QuizWorkspaceFacade } from '../quiz/data/quiz-workspace
 import { MemoryQuizDraft, QuizStoreService } from '../quiz/data/quiz-store.service';
 import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
 import { mapPublisherFile } from './publisher-import';
+import {
+  WORKSPACE_FILE_BYTES,
+  exceedsRestoreLimit,
+  workspaceDownloads,
+} from './publisher-workspace-files';
 import { PublisherLibraryComponent } from './publisher-library.component';
 
 const api = vi.hoisted(() => ({
@@ -610,6 +616,93 @@ describe('0b.3 · Verlagsadapter', () => {
       },
     ],
   };
+  function pair() {
+    const second = structuredClone(backup);
+    second.documents[0]!.quiz.sourceQuizId = a;
+    second.documents[0]!.quiz.learningObjectives!.quizId = a;
+    second.documents[0]!.quiz.name = 'Klein 🎲';
+    second.restorations[0]!.snapshot.sourceQuizId = a;
+    return PublisherWorkspaceExportSchema.parse({
+      ...backup,
+      documents: [...backup.documents, ...second.documents],
+      restorations: [...backup.restorations, ...second.restorations],
+    });
+  }
+
+  it('teilt nur zwischen vollständigen Quizzen und zählt UTF-8-Bytes einschließlich beider Kommas', async () => {
+    const file = pair();
+    const json = JSON.stringify(file);
+    const bytes = new TextEncoder().encode(json).length;
+    expect(bytes).toBeGreaterThan(json.length);
+    expect(workspaceDownloads(file, bytes + 1)).toHaveLength(1);
+    expect(workspaceDownloads(file, bytes)[0]!.blob.size).toBe(bytes);
+    const parts = workspaceDownloads(file, bytes - 1);
+    expect(parts).toHaveLength(2);
+    for (const [i, part] of parts.entries()) {
+      expect(part.archiveOnly).toBeUndefined();
+      const text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsText(part.blob);
+      });
+      expect(PublisherWorkspaceExportSchema.parse(JSON.parse(text))).toEqual({
+        ...file,
+        documents: [file.documents[i]],
+        restorations: [file.restorations[i]],
+      });
+    }
+  });
+
+  it.each([-1, 0, 1])(
+    'prüft die Dateiauswahl bei 100 MiB mit Abweichung %i Byte',
+    async (delta) => {
+      const { load, view } = await importView();
+      expect(WORKSPACE_FILE_BYTES).toBe(104857600);
+      await load(backup, WORKSPACE_FILE_BYTES + delta);
+      if (delta > 0) expect(view.error()).toContain('100 MiB');
+      else expect(view.workspaceFile()?.documents).toHaveLength(1);
+      expect(api.restoreWorkspaceQuiz.mutate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('warnt beim Export und vor dem ersten Schreibzugriff, lässt das kleine Quiz aber zu', async () => {
+    expect(exceedsRestoreLimit(29999999)).toBe(false);
+    expect(exceedsRestoreLimit(30000000)).toBe(false);
+    expect(exceedsRestoreLimit(30000001)).toBe(true);
+    api.whoami.query.mockResolvedValue(identity(person, [...PublisherActionSchema.options]));
+    await session.connect(b);
+    const { fixture, load, view } = await importView();
+    const file = pair();
+    const first = file.restorations[0]!;
+    const size = JSON.stringify({ document: file.documents[0], ...first }).length;
+    first.proof += 'a'.repeat(30000001 - size);
+    api.exportWorkspace.query.mockResolvedValueOnce(file);
+    await view.downloadWorkspace();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(file.documents[0]!.quiz.name);
+    expect(root.textContent).toContain('30 Millionen');
+    expect(root.textContent).toContain('Nur zur Archivierung');
+    expect(root.textContent).toContain('Teil herunterladen');
+    await load(file);
+    const zip = fixture.debugElement.query(By.directive(PublisherZipComponent))
+      .componentInstance as PublisherZipComponent;
+    expect(zip.blocked()).toBe(1);
+    expect(zip.eligible().map((r) => r.name)).toEqual(['Klein 🎲']);
+    expect(root.querySelector('.problem')?.textContent).toContain('30 Millionen');
+    expect(api.restoreWorkspaceQuiz.mutate).not.toHaveBeenCalled();
+    api.restoreWorkspaceQuiz.mutate.mockResolvedValue({ status: 'RESTORED' });
+    await zip.save();
+    expect(api.restoreWorkspaceQuiz.mutate).toHaveBeenCalledOnce();
+    expect(
+      JSON.parse(api.restoreWorkspaceQuiz.mutate.mock.calls[0]![0].part).snapshot.sourceQuizId,
+    ).toBe(a);
+    expect(zip.saved()).toBe(1);
+    expect(zip.error()).toBe('');
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
+
   it('öffnet eine Gesamtsicherung erst zur Auswahl und schreibt keine Kopie', async () => {
     api.whoami.query.mockResolvedValue(identity(person, [...PublisherActionSchema.options]));
     await session.connect(b);
@@ -1007,7 +1100,7 @@ describe('0b.3 · Verlagsadapter', () => {
       expect(view.error()).toContain('Ungültige Quizdatei');
     }
     await load(clickFile, Number.MAX_SAFE_INTEGER);
-    expect(view.error()).toContain('Ungültige Quizdatei');
+    expect(view.error()).toContain('100 MiB');
     expect(api.createQuiz.mutate).not.toHaveBeenCalled();
     api.createQuiz.mutate.mockResolvedValue({ ...row, createdByAccountId: person, revision: 1 });
     await load(document);

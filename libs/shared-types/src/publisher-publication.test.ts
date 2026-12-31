@@ -22,6 +22,7 @@ const order = {
   requestId: randomUUID(),
   expectedRevision: 1,
   expectedPublishedVersionId: null,
+  expectedPolicyRevision: 1,
 };
 const policy = { ...target, expectedPolicyRevision: 1, expectedProfileVersion: 1 };
 const adjustments = { selection: true, order: false, timer: false, presentation: false };
@@ -75,6 +76,8 @@ describe('0b.4 · Buchlinks', () => {
       { requestId: undefined },
       { expectedRevision: 0 },
       { expectedPublishedVersionId: undefined },
+      { expectedPolicyRevision: undefined },
+      { expectedPolicyRevision: 0 },
       { sourceVersionId: randomUUID() },
       { document: {} },
     ]) {

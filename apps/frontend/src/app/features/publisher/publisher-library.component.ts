@@ -26,6 +26,12 @@ import {
 import { trpc } from '../../core/trpc.client';
 import { buildQuizExportJsonFilename } from '../../core/export-filename.util';
 import { invalidQuiz, preparePublisherImport } from './publisher-import';
+import {
+  WORKSPACE_FILE_BYTES,
+  workspaceDownloads,
+  restoreSizeWarning,
+  type WorkspaceDownload,
+} from './publisher-workspace-files';
 import { PublisherZipComponent } from './publisher-zip.component';
 import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 import { generateUuid } from '../quiz/data/quiz-store.service';
@@ -82,6 +88,9 @@ export class PublisherLibraryComponent {
   readonly ready = signal(false);
   readonly error = signal('');
   readonly info = signal('');
+  protected readonly downloads = signal<WorkspaceDownload[]>([]);
+  protected readonly restoreSizeWarning = restoreSizeWarning;
+  private downloadName = '';
 
   constructor() {
     this.destroy.onDestroy(() => this.operation?.abort());
@@ -106,6 +115,7 @@ export class PublisherLibraryComponent {
     if (this.busy()) return;
     const controller = new AbortController();
     this.operation = controller;
+    this.downloads.set([]);
     this.running.set(true);
     this.error.set('');
     this.info.set('');
@@ -187,8 +197,10 @@ export class PublisherLibraryComponent {
     input.value = '';
     if (!file || !this.canEdit || this.busy() || !this.ready()) return;
     return this.run(async (options) => {
-      if (file.size > 100 * 1024 * 1024) {
-        this.error.set(invalidQuiz);
+      if (file.size > WORKSPACE_FILE_BYTES) {
+        this.error.set(
+          $localize`:@@publisher.fileTooLarge:Die Datei ist größer als 100 MiB. Wähle eine kleinere Datei oder erstelle den Gesamtexport erneut.`,
+        );
         return;
       }
       const text = await file
@@ -294,12 +306,10 @@ export class PublisherLibraryComponent {
     await this.router.navigate([row.quizId], { relativeTo: this.route });
   }
 
-  private saveDownload(payload: unknown, filename: string) {
+  private saveDownload(blob: Blob, filename: string) {
     const link = this.document.createElement('a');
     link.download = filename;
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(payload)], { type: 'application/json' }),
-    );
+    const url = URL.createObjectURL(blob);
     try {
       link.href = url;
       link.click();
@@ -308,6 +318,21 @@ export class PublisherLibraryComponent {
     }
     this.info.set(
       $localize`:@@publisher.downloaded:Die Quizdatei wurde für den Download bereitgestellt.`,
+    );
+  }
+
+  protected downloadPart(index: number) {
+    const files = this.downloads();
+    const file = files[index];
+    if (!file || this.busy() || !this.canExportWorkspace || this.scope !== this.session.scope())
+      return;
+    const suffix = file.archiveOnly ? '-archive' : '';
+    this.saveDownload(
+      file.blob,
+      this.downloadName.replace(
+        /\.json$/,
+        '-' + (index + 1) + '-' + files.length + suffix + '.json',
+      ),
     );
   }
 
@@ -320,7 +345,20 @@ export class PublisherLibraryComponent {
           options,
         );
         this.session.check(this.scope, options.signal);
-        this.saveDownload(payload, buildQuizExportJsonFilename(payload.publisher.domain));
+        const files = workspaceDownloads(payload);
+        if (!files.length) {
+          this.info.set($localize`:@@publisher.empty:Keine Quizze gefunden.`);
+          return;
+        }
+        this.downloadName = buildQuizExportJsonFilename(payload.publisher.domain);
+        if (files.length === 1 && !files[0]!.archiveOnly) {
+          this.saveDownload(files[0]!.blob, this.downloadName);
+          return;
+        }
+        this.downloads.set(files);
+        this.info.set(
+          $localize`:@@publisher.partsReady:Lade alle Teile einzeln herunter. Du kannst jeden Teil ohne Warnhinweis separat wiederherstellen.`,
+        );
       },
       $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
     );
@@ -335,7 +373,10 @@ export class PublisherLibraryComponent {
           options,
         );
         this.session.check(this.scope, options.signal);
-        this.saveDownload(payload, buildQuizExportJsonFilename(payload.quiz.name));
+        this.saveDownload(
+          new Blob([JSON.stringify(payload)], { type: 'application/json' }),
+          buildQuizExportJsonFilename(payload.quiz.name),
+        );
       },
       $localize`:@@quizWorkspace.error:Der Quizspeicher ist nicht verfügbar. Versuche es erneut.`,
     );

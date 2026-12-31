@@ -28,6 +28,7 @@ export async function publishClassroom(instance, settings = {}) {
     return app.api(token).publishQuiz.mutate({
       ...target,
       expectedRevision: before.revision,
+      expectedPolicyRevision: before.policyRevision,
       expectedPublishedVersionId: before.publishedVersionId,
       requestId: randomUUID(),
     });

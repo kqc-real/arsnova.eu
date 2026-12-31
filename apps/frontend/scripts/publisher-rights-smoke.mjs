@@ -226,9 +226,9 @@ async function direct(person, book, allowed) {
     expectedRevision,
     expectedPublishedVersionId: before.publishedVersionId,
   };
-  const order = { ...current, requestId: randomUUID() };
   const expectedPolicyRevision = before.policyRevision;
   const lock = { ...current, expectedPolicyRevision };
+  const order = { ...lock, requestId: randomUUID() };
   const rules = {
     ...target,
     expectedPolicyRevision,

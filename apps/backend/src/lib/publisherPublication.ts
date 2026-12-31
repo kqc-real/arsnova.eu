@@ -136,6 +136,7 @@ export function publishQuiz(
         archivedAt: true,
         revision: true,
         document: true,
+        policyRevision: true,
         publishedVersionId: true,
         updatedAt: true,
         currentPublication: { select: { number: true } },
@@ -160,6 +161,7 @@ export function publishQuiz(
     }
     if (
       quiz.archivedAt ||
+      quiz.policyRevision !== input.expectedPolicyRevision ||
       quiz.revision !== input.expectedRevision ||
       quiz.publishedVersionId !== input.expectedPublishedVersionId
     )

@@ -438,6 +438,7 @@ describe('0b.4 · Veröffentlichung', () => {
       requestId: expect.any(String),
       expectedRevision: 2,
       expectedPublishedVersionId: null,
+      expectedPolicyRevision: draft.policyRevision,
     });
     expectHidden(root, component);
     expect(root.querySelector('.link-state')?.textContent?.trim()).toBe('Link gesperrt');
@@ -524,6 +525,34 @@ describe('0b.4 · Veröffentlichung', () => {
     fixture.detectChanges();
     expect(root.querySelector('#publication-effect')?.textContent).toContain('bleibt gesperrt');
     expect(api.publishQuiz.mutate).not.toHaveBeenCalled();
+  });
+
+  it('verlangt nach paralleler Freigabe eine neue Bestätigung für den jetzt aktiven Link', async () => {
+    api.listPublications.query.mockResolvedValue(ready);
+    const { component, fixture, root } = await setup('PUBLISH');
+    const pending = component.publish(component.data()!);
+    fixture.detectChanges();
+    expect(document.querySelector('#publication-details')?.textContent).toContain(
+      'bleibt gesperrt',
+    );
+    api.listPublications.query.mockResolvedValue({ ...enabled, policyRevision: 2 });
+    api.publishQuiz.mutate.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    answerPublication();
+    await pending;
+    fixture.detectChanges();
+    expect(component.retry()).toBeNull();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Stand hat sich geändert');
+    expect(root.querySelector('.publish')).toBeNull();
+    await component.refresh();
+    const next = component.publish(component.data()!);
+    fixture.detectChanges();
+    expect(document.querySelector('#publication-details')?.textContent).toContain('sofort');
+    expect(api.publishQuiz.mutate).toHaveBeenCalledOnce();
+    answerPublication();
+    await next;
+    const calls = api.publishQuiz.mutate.mock.calls;
+    expect(calls.map(([order]) => order.expectedPolicyRevision)).toEqual([1, 2]);
+    expect(calls[0]![0].requestId).not.toEqual(calls[1]![0].requestId);
   });
 
   it('bestätigt eine gespeicherte Fassung auch bei anschließendem Lesefehler ohne neuen Auftrag', async () => {
@@ -789,6 +818,7 @@ describe('0b.4 · Veröffentlichung', () => {
       requestId: expect.any(String),
       expectedRevision: 2,
       expectedPublishedVersionId: second.id,
+      expectedPolicyRevision: row.policyRevision,
       sourceVersionId: id,
     });
     expect(component.retry()).toBeNull();

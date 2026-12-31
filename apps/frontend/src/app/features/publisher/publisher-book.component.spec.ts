@@ -218,6 +218,54 @@ $$\sqrt{2}$$
   expect(question.querySelector('.katex-display svg path')).toBeTruthy();
   expect(question.querySelector('a, img, button, script, [onerror]')).toBeNull();
 });
+it.each([false, true])(
+  'T83/T84 meldet allein entzogene Spieloptionen und startet ohne sie (Reload %s)',
+  async (reload) => {
+    const gameOptions = PublisherGameOptionsSchema.parse({});
+    api.previewLaunch.mutate.mockResolvedValueOnce({
+      ...view,
+      adjustments: { ...adjustments, gameOptions: true },
+      gameOptions,
+    });
+    let screen = await open();
+    await screen.component.authorize();
+    const changed = { ...gameOptions, showLeaderboard: !gameOptions.showLeaderboard };
+    screen.component.gameOptions.set(changed);
+    screen.component.timer.set(45);
+    if (reload) {
+      api.startProtectedSession.mutate.mockRejectedValueOnce(new Error('Netz'));
+      await screen.component.start();
+      screen.fixture.destroy();
+      screen = await open();
+    }
+    const { component, fixture, root } = screen;
+    api.startProtectedSession.mutate.mockRejectedValueOnce({ data: { code: 'CONFLICT' } });
+    await component.start();
+    expect(api.startProtectedSession.mutate.mock.calls.at(-1)![0].options.gameOptions).toEqual(
+      changed,
+    );
+    api.previewLaunch.mutate.mockResolvedValueOnce({
+      ...view,
+      attempt: {
+        ...view.attempt,
+        operationId: crypto.randomUUID(),
+        version: { ...info, policyRevision: 2 },
+      },
+    });
+    await component.authorize();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=status]')?.textContent).toContain('zurückgesetzt');
+    expect(root.querySelector('app-playful-options')).toBeNull();
+    expect(component.gameOptions()).toBeUndefined();
+    expect(go).not.toHaveBeenCalled();
+    await component.start();
+    const options = api.startProtectedSession.mutate.mock.calls.at(-1)![0].options;
+    expect(options).not.toHaveProperty('gameOptions');
+    expect(options.timer).toBe(45);
+    expect(go).toHaveBeenCalledOnce();
+    fixture.destroy();
+  },
+);
 it('T83/T84 erhält die erlaubte Auswahl und meldet Wegfall von Frage, Ziel und Timerrecht', async () => {
   const { fixture, component, root } = await open();
   await component.authorize();

@@ -31,6 +31,7 @@ import { trpc } from '../../core/trpc.client';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
 import { focusVisible } from './publisher-workspace.component';
 import { preparePublisherImport } from './publisher-import';
+import { exceedsRestoreLimit, restoreSizeWarning } from './publisher-workspace-files';
 import { readQuizArchive } from './publisher-zip-reader';
 
 interface QuizRow {
@@ -211,6 +212,9 @@ export class PublisherZipComponent implements OnInit {
           rows.push({
             path: snapshot.bookLink?.address ?? snapshot.sourceQuizId,
             restore,
+            problem: exceedsRestoreLimit(JSON.stringify(restore).length)
+              ? restoreSizeWarning
+              : undefined,
             selected: true,
             accepted: false,
             name: document.quiz.name,

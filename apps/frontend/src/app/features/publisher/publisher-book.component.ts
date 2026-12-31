@@ -250,9 +250,7 @@ export class PublisherBookComponent {
         selection: retained.length !== ids.length,
         order: retained.some((id, i) => i > 0 && ids.indexOf(id) < ids.indexOf(retained[i - 1]!)),
       };
-      if (
-        (Object.keys(rights) as (keyof typeof rights)[]).some((key) => prior[key] && !rights[key])
-      )
+      if ((Object.keys(prior) as (keyof typeof rights)[]).some((key) => prior[key] && !rights[key]))
         messages.push(
           $localize`:@@lesson.rights:Nicht mehr erlaubte Änderungen wurden zurückgesetzt.`,
         );

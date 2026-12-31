@@ -2,6 +2,26 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="es" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="publisher.restoreTooLarge" datatype="html">
+        <source>Dieses Quiz lässt sich nicht wiederherstellen. Mit Verlauf überschreitet es die Grenze von 30 Millionen UTF-16-Codeeinheiten.</source>
+        <target>No se puede restaurar este cuestionario. Con su historial supera el límite de 30 millones de unidades de código UTF-16.</target>
+      </trans-unit>
+      <trans-unit id="publisher.fileTooLarge" datatype="html">
+        <source>Die Datei ist größer als 100 MiB. Wähle eine kleinere Datei oder erstelle den Gesamtexport erneut.</source>
+        <target>El archivo supera los 100 MiB. Elige un archivo más pequeño o repite la exportación completa.</target>
+      </trans-unit>
+      <trans-unit id="publisher.partsReady" datatype="html">
+        <source>Lade alle Teile einzeln herunter. Du kannst jeden Teil ohne Warnhinweis separat wiederherstellen.</source>
+        <target>Descarga cada parte por separado. Puedes restaurar cada parte que no tenga aviso de forma independiente.</target>
+      </trans-unit>
+      <trans-unit id="publisher.archiveDownload" datatype="html">
+        <source>Nur zur Archivierung</source>
+        <target>Solo para archivar</target>
+      </trans-unit>
+      <trans-unit id="publisher.partDownload" datatype="html">
+        <source>Teil herunterladen</source>
+        <target>Descargar parte</target>
+      </trans-unit>
       <trans-unit id="book.usage" datatype="html">
         <source>Der Quizlink bleibt bei neuen Fassungen gleich. Du kannst ihn online teilen oder als QR-Code drucken.</source>
         <target>El enlace del cuestionario se mantiene en cada nueva versión. Puedes compartirlo en línea o imprimirlo como código QR.</target>

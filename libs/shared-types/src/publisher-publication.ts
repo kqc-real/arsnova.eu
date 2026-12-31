@@ -20,10 +20,11 @@ const adjustments = z.strictObject({
   gameOptions: z.boolean().optional(),
 });
 
-// Der Auftrag bezeichnet den geprüften Entwurf und den bisherigen Zeiger.
+// Der Auftrag bezeichnet den geprüften Entwurf, den Zeiger und die Linkfreigabe.
 // Aktivieren und Regeln setzen sind immer eigene, separat autorisierte Aktionen.
 const expected = PublisherGetQuizSchema.extend({
   expectedRevision: revision,
+  expectedPolicyRevision: revision,
   expectedPublishedVersionId: version,
 });
 export const PublisherPublishQuizSchema = expected.extend({ requestId: z.uuid() });
@@ -40,10 +41,9 @@ export const PublisherLinkEnabledSchema = policy.extend({
   expectedPublishedVersionId: z.uuid(),
 });
 export const PublisherArchiveQuizSchema = expected.extend({
-  expectedPolicyRevision: revision,
   archived: z.boolean(),
 });
-export const PublisherDeleteQuizSchema = expected.extend({ expectedPolicyRevision: revision });
+export const PublisherDeleteQuizSchema = expected;
 
 // Ein ausgelassener Schutz lässt das aktuelle Geheimnis unverändert.
 // Widerruf löscht es und sperrt den Link in derselben Transaktion.

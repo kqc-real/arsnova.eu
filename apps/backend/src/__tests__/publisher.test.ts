@@ -642,14 +642,19 @@ describe('Publisher', () => {
       slug = randomUUID(),
       requestId = randomUUID();
     const target = { workspaceId, quizId };
-    const current = { ...target, expectedRevision: 2, expectedPublishedVersionId: id };
+    const current = {
+      ...target,
+      expectedRevision: 2,
+      expectedPublishedVersionId: id,
+      expectedPolicyRevision: 3,
+    };
     const first = { ...current, expectedPublishedVersionId: null, requestId };
     const again = { ...current, sourceVersionId: id, requestId };
     const policy = { ...target, expectedProfileVersion: 1, expectedPolicyRevision: 3 };
     const adjustments = { selection: true, order: false, timer: false, presentation: false };
     const protect = { ...policy, adjustments };
     const enable = { ...policy, expectedPublishedVersionId: id, enabled: true };
-    const remove = { ...current, expectedPolicyRevision: 3 };
+    const remove = current;
     const archive = { ...remove, archived: true };
     const version = {
       id,
@@ -742,6 +747,21 @@ describe('Publisher', () => {
       expect(db.publisherQuiz.update).not.toHaveBeenCalled();
       expect(db.publisherBookLink.create).not.toHaveBeenCalled();
     });
+    it('verwirft beide neuen Aufträge nach einer zwischenzeitlichen Linkfreigabe', async () => {
+      db.publisherQuiz.findFirst.mockResolvedValue({
+        ...row,
+        policyRevision: 4,
+        linkEnabled: true,
+      });
+      await expect(caller.publishQuiz({ ...current, requestId })).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+      await expect(
+        caller.republishVersion({ ...again, sourceVersionId: randomUUID() }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+      expect(db.publisherPublication.create).not.toHaveBeenCalled();
+      expect(db.publisherQuiz.update).not.toHaveBeenCalled();
+    });
     trpcDodIt(
       {
         procedure: 'publisher.publishQuiz',
@@ -765,6 +785,11 @@ describe('Publisher', () => {
           quizId,
           expectedRevision: 2,
           previousVersionId: null,
+        });
+        db.publisherQuiz.findFirst.mockResolvedValueOnce({
+          ...row,
+          policyRevision: 4,
+          linkEnabled: true,
         });
         expect(await caller.publishQuiz(first)).toEqual(result);
         await expect(caller.publishQuiz({ ...first, expectedRevision: 3 })).rejects.toMatchObject({

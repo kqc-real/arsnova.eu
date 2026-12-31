@@ -250,6 +250,7 @@ export class PublisherPublicationComponent {
       workspaceId: row.workspaceId,
       quizId: row.quizId,
       expectedRevision: row.revision,
+      expectedPolicyRevision: row.policyRevision,
       expectedPublishedVersionId: row.publishedVersionId,
     };
   }
@@ -416,7 +417,6 @@ export class PublisherPublicationComponent {
     if (!this.valid(row, 'ARCHIVE')) return;
     const input = {
       ...this.current(row),
-      expectedPolicyRevision: row.policyRevision,
       archived: !row.archived,
     };
     return this.run((opt) => trpc.publisher.archiveQuiz.mutate(input, opt));
@@ -429,7 +429,7 @@ export class PublisherPublicationComponent {
       )
     )
       return;
-    const input = { ...this.current(row), expectedPolicyRevision: row.policyRevision };
+    const input = this.current(row);
     return this.run((opt) => trpc.publisher.deleteQuiz.mutate(input, opt), true);
   }
   saveRules(row: State, secret: HTMLInputElement, revoke = false) {

@@ -9,13 +9,13 @@ const fixture = JSON.parse(
 const denied = (promise, code = 'FORBIDDEN') =>
   assert.rejects(promise, (e) => e.data?.code === code);
 const target = ({ workspaceId, quizId }) => ({ workspaceId, quizId });
-const current = (row) => ({
+const lock = (row) => ({
   ...target(row),
   expectedRevision: row.revision,
+  expectedPolicyRevision: row.policyRevision,
   expectedPublishedVersionId: row.publishedVersionId,
 });
-const order = (row) => ({ ...current(row), requestId: randomUUID() });
-const lock = (row) => ({ ...current(row), expectedPolicyRevision: row.policyRevision });
+const order = (row) => ({ ...lock(row), requestId: randomUUID() });
 const rules = (row) => ({
   ...target(row),
   expectedProfileVersion: row.profileVersion,
@@ -97,18 +97,24 @@ await withPublishers(async (a, b) => {
   await denied(other.republishVersion.mutate({ ...order(firstState), sourceVersionId: v1.id }));
   await denied(admin.setLinkEnabled.mutate(toggle(firstState, true)), 'CONFLICT');
   await admin.updateLaunchPolicy.mutate(password(firstState));
-  const secured = await state(peer, draft);
+  const document = structuredClone(draft.document);
+  document.quiz.name = 'Zweite Fassung';
+  await peer.saveQuiz.mutate({ ...input, expectedRevision: 1, document });
+  const secured = await state(person, draft);
+  assert.equal(secured.linkEnabled, false);
+  const stale = order(secured);
   assert.ok(secured.protectionReady);
   await peer.setLinkEnabled.mutate(toggle(secured, true));
   await denied(admin.setLinkEnabled.mutate(toggle(secured, false)), 'CONFLICT');
+  await denied(person.publishQuiz.mutate(stale), 'CONFLICT');
+  assert.deepEqual(await other.publishQuiz.mutate(first), v1);
   const enabled = await state(person, draft);
+  assert.equal(enabled.publishedVersionId, v1.id);
+  assert.equal(enabled.history.length, 1);
   await active(one, slug, v1.id, enabled.policyRevision, 'PASSWORD');
   console.log(
     'OK · T76/T82/T93 Einzelrechte, fremder Bereich, Erstauftrag, Quittung und Startschutz',
   );
-  const document = structuredClone(draft.document);
-  document.quiz.name = 'Zweite Fassung';
-  await peer.saveQuiz.mutate({ ...input, expectedRevision: 1, document });
   const pending = await state(admin, draft);
   assert.equal(pending.revision, 2);
   assert.equal(pending.publishedVersionId, v1.id);
@@ -144,6 +150,11 @@ await withPublishers(async (a, b) => {
   const rotated = await state(admin, draft);
   await grant('REPUBLISH');
   await denied(other.publishQuiz.mutate(first));
+  await denied(
+    person.republishVersion.mutate({ ...order(blocked), sourceVersionId: v1.id }),
+    'CONFLICT',
+  );
+  assert.equal((await state(person, draft)).publishedVersionId, v2.id);
   const again = { ...order(rotated), sourceVersionId: v1.id };
   await person.republishVersion.mutate(again);
   const v3 = await other.republishVersion.mutate(again);
