@@ -69,7 +69,7 @@ it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen 
           pwa: {
             name: 'Schulquiz',
             shortName: 'Quiz',
-            icon192: '/publisher-assets/buch-192.png',
+            icon192: '/publisher-assets/zeichen-192.png',
             icon512: '/publisher-assets/buch-512.png',
             themeColor: '#006a65',
             backgroundColor: '#ffffff',
@@ -86,6 +86,8 @@ it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen 
     });
     expect(appearance.logo()).toBe('/publisher-assets/buch-192.png');
     expect(appearance.homeBrand()).toBe('/publisher-assets/grau.png');
+    expect(appearance.classroomBrand()).toBe('/publisher-assets/grau.png');
+    expect(appearance.classroomIcon()).toBe('/publisher-assets/zeichen-192.png');
     expect(appearance.texts()?.title).toBe('Mitmachen');
     expect(appearance.channelVisible('QUICK')).toBe(false);
     expect(document.documentElement.style.getPropertyValue('--mat-sys-title-large-font')).toContain(
@@ -97,13 +99,54 @@ it('tauscht Sprachtexte, Logo, Schrift und PWA ohne Änderung des persönlichen 
     theme.setTheme('dark');
     expect(appearance.logo()).toBe('/publisher-assets/buch-nacht.png');
     expect(appearance.homeBrand()).toBe('/publisher-assets/weiss.png');
+    expect(appearance.classroomBrand()).toBe('/publisher-assets/weiss.png');
+    expect(appearance.classroomIcon()).toBe('/publisher-assets/zeichen-192.png');
     expect(theme.preset()).toBe(preset);
   } finally {
     appearance.apply(null);
     theme.setTheme(previous);
   }
   expect(appearance.homeBrand()).toBeUndefined();
+  expect(appearance.classroomBrand()).toBeUndefined();
+  expect(appearance.classroomIcon()).toBeUndefined();
   expect(appearance.channelVisible('QUICK')).toBe(true);
   expect(document.documentElement.style.getPropertyValue('--mat-sys-title-large-font')).toBe('');
   expect(document.querySelector('link[rel=manifest]')?.getAttribute('href')).toBe(before);
+});
+
+it('beachtet die Freigabe von Name und Bildmarke unabhängig voneinander', () => {
+  const appearance = TestBed.inject(PublisherAppearance);
+  const icon = '/publisher-assets/marke.png';
+  for (const showLogo of [true, false]) {
+    for (const showName of [true, false]) {
+      appearance.apply({
+        version: 1,
+        locales: ['de'],
+        creation: 'EDITORIAL',
+        editorialAccess: true,
+        branding: {
+          name: 'Verlag',
+          logoKey: 'demo',
+          primaryColor: '#006a65',
+          design: {
+            classroom: { showLogo, showName },
+            homeBrand: {
+              light: '/publisher-assets/hell.png',
+              dark: '/publisher-assets/dunkel.png',
+            },
+            favicon: icon,
+          },
+        },
+      });
+      expect(appearance.classroomBrand()).toBe(
+        showName && showLogo ? appearance.homeBrand() : undefined,
+      );
+      expect(appearance.classroomName()).toBe(showName ? 'Verlag' : undefined);
+      expect(appearance.joinQrLabel('ABC123', 'https://example.test/')).toBe(
+        showName ? 'Verlag · Session-Code ABC123' : 'Session-Code ABC123',
+      );
+      expect(appearance.classroomIcon()).toBe(showLogo ? icon : undefined);
+    }
+  }
+  appearance.apply(null);
 });

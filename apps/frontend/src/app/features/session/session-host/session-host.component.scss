@@ -1688,6 +1688,12 @@
   text-wrap: balance;
 }
 
+.session-host__join-menu-brand {
+  width: min(12rem, 70%);
+  height: clamp(2rem, 6dvh, 2.75rem);
+  object-fit: contain;
+}
+
 .session-host__join-menu-origin-text {
   display: block;
   font-weight: 900;

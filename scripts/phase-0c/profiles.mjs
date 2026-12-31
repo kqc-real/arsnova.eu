@@ -203,6 +203,8 @@ async function channelAccess(instance) {
     }
   };
 
+  await denied(create(one, { qaEnabled: true }));
+  await denied(create(two, { quickFeedbackEnabled: true }));
   await set(4, true, false);
   await denied(create(two, { quickFeedbackEnabled: true }));
   await denied(create(one, { qaEnabled: true, quickFeedbackEnabled: true }));
@@ -249,7 +251,7 @@ await withPublishers(
       JSON.parse(
         readFileSync(
           new URL(
-            '../../deploy/production/profiles/rollback/arsnova.click-8.json',
+            '../../deploy/production/profiles/rollback/arsnova.click-9.json',
             import.meta.url,
           ),
           'utf8',
@@ -260,7 +262,7 @@ await withPublishers(
       const preview = click.operate({ operation: 'preview', profile });
       assert.deepEqual(
         preview.changes.map((change) => change.field),
-        ['branding'],
+        ['branding', 'features'],
       );
       assert.equal(preview.disableEnabledLinks, false);
       assert.equal(preview.affectedEnabledLinks, 0);
@@ -273,14 +275,29 @@ await withPublishers(
         const presentation = await app.api().presentation.query();
         assert.equal(presentation.version, profile.version);
         assert.deepEqual(presentation.branding, profile.branding);
+        assert.deepEqual(presentation.liveChannels, {
+          qa: profile.version === 9,
+          quickFeedback: profile.version === 9,
+        });
       }
       assert.equal((await lesson.state()).linkEnabled, true);
       await lesson.preview();
     }
-    console.log('OK · Westermann 9 → 8 → 9 mit unverändertem Buchlink und Passwort');
+    console.log('OK · Westermann 10 → 9 → 10 mit unverändertem Quizlink und Passwort');
     await protection(click, lesson);
     await channelAccess(click);
     assert.equal((await free.state()).linkEnabled, true);
+    await lesson.configure(
+      { mode: 'PASSWORD', secret: lesson.secret },
+      { ...all, gameOptions: true, presentation: false, timer: false },
+    );
+    await lesson.enable();
+    const scoped = await lesson.preview();
+    assert.equal(scoped.adjustments.gameOptions, true);
+    const options = { ...scoped.gameOptions, showLeaderboard: !scoped.gameOptions.showLeaderboard };
+    const custom = await lesson.start(request(scoped, { gameOptions: options }));
+    assert.deepEqual(lesson.binding(custom).options.gameOptions, options);
+    assert.deepEqual((await lesson.preview()).gameOptions, scoped.gameOptions);
     await checkProfileUI(click, eu, lesson, free);
   },
   { runs: true, profiles: { a: profileFor('arsnova.click'), b: profileFor('arsnova.eu') } },

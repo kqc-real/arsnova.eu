@@ -1,5 +1,5 @@
 <section class="l-page l-section library">
-  @if (appearance.design()) {
+  @if (appearance.design() && !appearance.homeBrand()) {
     <div class="brand" style="--publisher-accent: var(--mat-sys-primary)">
       @if (appearance.logo(); as logo) {
         <img [src]="logo" alt="" width="44" height="44" />
@@ -7,12 +7,12 @@
       <strong>{{ appearance.name() }}</strong>
     </div>
   }
-  <h1 i18n="@@book.link">Buchlink</h1>
+  <h1 i18n="@@lesson.quizPreview">Quizvorschau</h1>
   <p #notice role="status" aria-live="polite" tabindex="-1">
     @if (busy()) {
       <span i18n="@@publisher.pending">Bitte warten …</span>
     } @else if (status() === 'blocked') {
-      <span i18n="@@book.unavailable">Dieser Buchlink ist nicht verfügbar.</span>
+      <span i18n="@@book.unavailable">Dieser Quizlink ist nicht verfügbar.</span>
     } @else if (retry() && confirmed()) {
       <span i18n="@@lesson.started">Die Klasse wurde gestartet.</span>
       {{ message() }}
@@ -25,12 +25,10 @@
     } @else if (message()) {
       {{ message() }}
     } @else if (info()?.canPreview) {
-      <span i18n="@@lesson.available"
-        >Der Buchlink ist freigegeben. Öffne die Vorschau für deine Klasse.</span
-      >
+      <span i18n="@@lesson.available">Prüfe das Quiz, bevor du es mit deiner Klasse startest.</span>
     } @else {
       <span i18n="@@book.wait"
-        >Der Buchlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</span
+        >Der Quizlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</span
       >
     }
   </p>
@@ -54,6 +52,21 @@
     </div>
   } @else if (preview(); as view) {
     <h2>{{ view.name }}</h2>
+    @if (view.adjustments.gameOptions && view.gameOptions) {
+      <div class="tools">
+        <app-playful-options
+          [published]="view.gameOptions"
+          [selected]="gameOptions()"
+          [disabled]="busy()"
+          (saved)="gameOptions.set($event)"
+        />
+        <span role="status">
+          @if (gameOptions()) {
+            <span i18n="@@playful.applied">Spieloptionen für diese Klasse übernommen.</span>
+          }
+        </span>
+      </div>
+    }
     <ol class="results">
       @for (q of questions(); track q.id; let i = $index) {
         <li class="entry">
@@ -117,7 +130,7 @@
           </select>
         </mat-form-field>
       }
-      @if (view.adjustments.presentation) {
+      @if (view.adjustments.presentation && appearance.showPresetSwitcher()) {
         <mat-form-field subscriptSizing="dynamic">
           <mat-label i18n="@@lesson.presentation">Präsentation</mat-label>
           <select

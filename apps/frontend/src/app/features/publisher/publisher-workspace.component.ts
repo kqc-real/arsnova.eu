@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  LOCALE_ID,
   afterNextRender,
   effect,
   inject,
@@ -109,6 +110,14 @@ export class PublisherWorkspaceComponent {
       location.replace('/' + scope.profile.locales[0] + location.pathname.slice(locale.length + 1));
     }
   }
+}
+
+export function injectPublicationTime() {
+  const format = new Intl.DateTimeFormat(inject(LOCALE_ID), {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  });
+  return (iso: string) => format.format(new Date(iso));
 }
 
 export function focusVisible(target?: HTMLElement) {

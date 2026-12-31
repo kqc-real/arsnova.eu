@@ -3,7 +3,7 @@
   [class.top-toolbar--scrolled]="scrolled"
   role="banner"
 >
-  <div class="top-toolbar__row" [class.top-toolbar__row--home]="home()">
+  <div class="top-toolbar__row" [class.top-toolbar__row--home]="compactControls()">
     <div class="top-toolbar__start">
       <a
         [routerLink]="localizedPath('/')"
@@ -11,11 +11,13 @@
         [attr.aria-label]="brandHomeAria()"
         (click)="onBrandLinkClick()"
       >
-        @if (homeBrand(); as image) {
+        @if (!appearance.brandResolved()) {
+          <mat-icon aria-hidden="true">home</mat-icon>
+        } @else if (homeBrand(); as image) {
           <img class="top-toolbar__home-brand" [src]="image" [alt]="appearance.name()" />
         } @else {
           @if (!classroom() || appearance.design()?.classroom?.showLogo !== false) {
-            @if (appearance.logo(); as logo) {
+            @if (classroom() ? appearance.classroomIcon() : appearance.logo(); as logo) {
               <img class="top-toolbar__brand-icon" [src]="logo" width="32" height="32" alt="" />
             } @else if (!appearance.whiteLabel()) {
               <svg
@@ -39,12 +41,12 @@
             <span class="top-toolbar__brand-title" [title]="appearance.name()">{{
               appearance.name()
             }}</span>
-          } @else if (!appearance.logo() || !appearance.design()?.classroom?.showLogo) {
+          } @else if (!appearance.classroomIcon()) {
             <mat-icon aria-hidden="true">home</mat-icon>
           }
         }
       </a>
-      @if (appearance.navigation()?.announcements !== false) {
+      @if (appearance.brandResolved() && appearance.navigation()?.announcements !== false) {
         <button
           type="button"
           matIconButton
@@ -86,7 +88,7 @@
       }
     </div>
 
-    @if (!home()) {
+    @if (!compactControls()) {
       <div class="top-toolbar__end mobile-only">
         <button
           type="button"
@@ -102,14 +104,89 @@
         </button>
       </div>
 
-      <div class="top-toolbar__center desktop-only">
+      @if (appearance.showPresetSwitcher()) {
+        <div class="top-toolbar__center desktop-only">
+          <div
+            role="group"
+            i18n-aria-label="@@topToolbar.choosePresetAria"
+            aria-label="Preset auswählen"
+            class="top-toolbar__toggles top-toolbar__toggles--preset"
+          >
+            <!-- Default zuerst: Hydration/Mobile sonst kurz Seriös sichtbar -->
+            <button
+              type="button"
+              class="top-toolbar__toggle"
+              [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
+              [attr.aria-disabled]="themePreset.presetLocked() || null"
+              [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+              (click)="onPresetChange('spielerisch')"
+            >
+              <span class="top-toolbar__preset-option">
+                <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
+                  >celebration</mat-icon
+                >
+                <span i18n>Spielerisch</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="top-toolbar__toggle"
+              [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
+              [attr.aria-disabled]="themePreset.presetLocked() || null"
+              [attr.aria-pressed]="themePreset.preset() === 'serious'"
+              (click)="onPresetChange('serious')"
+            >
+              <span class="top-toolbar__preset-option">
+                <mat-icon aria-hidden="true">work</mat-icon>
+                <span i18n>Seriös</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      }
+    }
+    <div class="top-toolbar__controls" [class.desktop-only]="!compactControls()">
+      @if (appearance.showThemeSwitcher()) {
+        <button
+          type="button"
+          matIconButton
+          class="top-toolbar__icon-btn top-toolbar__theme-btn"
+          [matMenuTriggerFor]="themeMenu"
+          [matTooltip]="themeButtonLabel()"
+          [attr.aria-label]="themeButtonLabel()"
+        >
+          <mat-icon aria-hidden="true">{{ currentTheme().icon }}</mat-icon>
+        </button>
+      }
+      <button
+        type="button"
+        matIconButton
+        [matMenuTriggerFor]="langMenu"
+        i18n-aria-label="@@topToolbar.languageAria"
+        aria-label="Sprache"
+        class="top-toolbar__icon-btn top-toolbar__lang-btn"
+      >
+        <mat-icon aria-hidden="true">language</mat-icon>
+      </button>
+      <mat-menu #langMenu="matMenu" class="top-toolbar__lang-menu" xPosition="before">
+        @for (lang of supportedLanguages; track lang.code) {
+          <button mat-menu-item (click)="setLanguage(lang.code)">
+            {{ lang.label }}
+          </button>
+        }
+      </mat-menu>
+    </div>
+  </div>
+
+  @if (!compactControls() && controlsMenuOpen()) {
+    <div #mobileControls id="top-toolbar-mobile" class="top-toolbar__mobile">
+      @if (appearance.showPresetSwitcher()) {
         <div
           role="group"
           i18n-aria-label="@@topToolbar.choosePresetAria"
           aria-label="Preset auswählen"
-          class="top-toolbar__toggles top-toolbar__toggles--preset"
+          class="top-toolbar__toggles top-toolbar__toggles--preset top-toolbar__toggles--preset-mobile"
         >
-          <!-- Default zuerst: Hydration/Mobile sonst kurz Seriös sichtbar -->
           <button
             type="button"
             class="top-toolbar__toggle"
@@ -139,89 +216,21 @@
             </span>
           </button>
         </div>
-      </div>
-    }
-    <div class="top-toolbar__controls" [class.desktop-only]="!home()">
-      <button
-        type="button"
-        matIconButton
-        class="top-toolbar__icon-btn top-toolbar__theme-btn"
-        [matMenuTriggerFor]="themeMenu"
-        [matTooltip]="themeButtonLabel()"
-        [attr.aria-label]="themeButtonLabel()"
-      >
-        <mat-icon aria-hidden="true">{{ currentTheme().icon }}</mat-icon>
-      </button>
-      <button
-        type="button"
-        matIconButton
-        [matMenuTriggerFor]="langMenu"
-        i18n-aria-label="@@topToolbar.languageAria"
-        aria-label="Sprache"
-        class="top-toolbar__icon-btn top-toolbar__lang-btn"
-      >
-        <mat-icon aria-hidden="true">language</mat-icon>
-      </button>
-      <mat-menu #langMenu="matMenu" class="top-toolbar__lang-menu" xPosition="before">
-        @for (lang of supportedLanguages; track lang.code) {
-          <button mat-menu-item (click)="setLanguage(lang.code)">
-            {{ lang.label }}
-          </button>
-        }
-      </mat-menu>
-    </div>
-  </div>
-
-  @if (!home() && controlsMenuOpen()) {
-    <div #mobileControls id="top-toolbar-mobile" class="top-toolbar__mobile">
-      <div
-        role="group"
-        i18n-aria-label="@@topToolbar.choosePresetAria"
-        aria-label="Preset auswählen"
-        class="top-toolbar__toggles top-toolbar__toggles--preset top-toolbar__toggles--preset-mobile"
-      >
+      }
+      @if (appearance.showThemeSwitcher()) {
         <button
           type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.preset() === 'spielerisch'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-          (click)="onPresetChange('spielerisch')"
+          class="top-toolbar__theme-btn top-toolbar__theme-row"
+          [matMenuTriggerFor]="themeMenu"
         >
-          <span class="top-toolbar__preset-option">
-            <mat-icon class="top-toolbar__preset-icon-playful" aria-hidden="true"
-              >celebration</mat-icon
-            >
-            <span i18n>Spielerisch</span>
-          </span>
+          <mat-icon aria-hidden="true">{{ currentTheme().icon }}</mat-icon>
+          <span
+            >{{ themeTitle }}<span class="top-toolbar__theme-separator"> · </span
+            ><span class="top-toolbar__theme-value">{{ currentTheme().label }}</span></span
+          >
+          <mat-icon aria-hidden="true">expand_more</mat-icon>
         </button>
-        <button
-          type="button"
-          class="top-toolbar__toggle"
-          [class.top-toolbar__toggle--active]="themePreset.preset() === 'serious'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          [attr.aria-pressed]="themePreset.preset() === 'serious'"
-          (click)="onPresetChange('serious')"
-        >
-          <span class="top-toolbar__preset-option">
-            <mat-icon aria-hidden="true">work</mat-icon>
-            <span i18n>Seriös</span>
-          </span>
-        </button>
-      </div>
-      <button
-        type="button"
-        class="top-toolbar__theme-btn top-toolbar__theme-row"
-        [matMenuTriggerFor]="themeMenu"
-      >
-        <mat-icon aria-hidden="true">{{ currentTheme().icon }}</mat-icon>
-        <span
-          >{{ themeTitle }}<span class="top-toolbar__theme-separator"> · </span
-          ><span class="top-toolbar__theme-value">{{ currentTheme().label }}</span></span
-        >
-        <mat-icon aria-hidden="true">expand_more</mat-icon>
-      </button>
-
+      }
       <div class="top-toolbar__mobile-lang">
         <button
           type="button"

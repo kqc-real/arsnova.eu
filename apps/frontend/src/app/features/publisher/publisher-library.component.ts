@@ -13,10 +13,13 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import {
   QUIZ_UPLOAD_MAX_PAYLOAD_BYTES,
+  PublisherWorkspaceFileSchema,
+  type PublisherWorkspaceFile,
   type PublisherCreateQuiz,
   type PublisherQuizPage,
 } from '@arsnova/shared-types';
@@ -28,16 +31,24 @@ import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 import { generateUuid } from '../quiz/data/quiz-store.service';
 import { codeOf, PublisherQuizWorkspaceFacade, revoked } from './publisher-workspace';
 
-import { focusVisible } from './publisher-workspace.component';
+import { focusVisible, injectPublicationTime } from './publisher-workspace.component';
 
 @Component({
   selector: 'app-publisher-library',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, PublisherZipComponent],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatInputModule,
+    PublisherZipComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './publisher-workspace.component.scss',
   templateUrl: './publisher-library.component.html',
 })
 export class PublisherLibraryComponent {
+  protected readonly time = injectPublicationTime();
   private readonly session = inject(PublisherQuizWorkspaceFacade);
   private readonly scope = this.session.scope()!;
   private readonly destroy = inject(DestroyRef);
@@ -48,6 +59,7 @@ export class PublisherLibraryComponent {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private operation?: AbortController;
   protected readonly appliedSearch = signal('');
+  protected readonly includeArchived = signal(false);
   private creating = false;
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
   readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
@@ -58,6 +70,7 @@ export class PublisherLibraryComponent {
     payload: PublisherCreateQuiz;
     notes: string[];
   } | null>(null);
+  readonly workspaceFile = signal<PublisherWorkspaceFile | null>(null);
   readonly zipFile = signal<File | null>(null);
   private readonly zipButton = viewChild('zipButton', { read: ElementRef<HTMLButtonElement> });
   private readonly reviewTitle = viewChild<ElementRef<HTMLElement>>('reviewTitle');
@@ -78,7 +91,7 @@ export class PublisherLibraryComponent {
   private focus(returnToImport = false) {
     afterNextRender(
       () => {
-        if (this.destroy.destroyed) return;
+        if (this.destroy.destroyed || this.zipFile()) return;
         const target = returnToImport ? this.importButton() : this.reviewTitle();
         focusVisible((target ?? this.heading()).nativeElement);
       },
@@ -129,11 +142,12 @@ export class PublisherLibraryComponent {
     this.operation?.abort();
   }
 
-  list(filter = '', more = false) {
+  list(filter = '', more = false, includeArchived = this.includeArchived()) {
     return this.run(
       async (options) => {
         if (!more) {
           this.appliedSearch.set(filter.trim());
+          this.includeArchived.set(includeArchived);
           this.items.set([]);
           this.cursor.set(null);
           this.ready.set(false);
@@ -144,6 +158,7 @@ export class PublisherLibraryComponent {
           {
             workspaceId,
             limit: 20,
+            includeArchived,
             ...(search && { search }),
             ...(more && { cursor: this.cursor() ?? undefined }),
           },
@@ -172,7 +187,7 @@ export class PublisherLibraryComponent {
     input.value = '';
     if (!file || !this.canEdit || this.busy() || !this.ready()) return;
     return this.run(async (options) => {
-      if (file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3) {
+      if (file.size > 100 * 1024 * 1024) {
         this.error.set(invalidQuiz);
         return;
       }
@@ -181,8 +196,29 @@ export class PublisherLibraryComponent {
         .then(decodeQuizJson)
         .catch(() => null);
       this.session.check(this.scope, options.signal);
+      let raw: unknown;
+      try {
+        raw = JSON.parse(text ?? '');
+      } catch {
+        this.error.set(invalidQuiz);
+        return;
+      }
+      if (raw && typeof raw === 'object' && ('documents' in raw || 'restorations' in raw)) {
+        const parsed = PublisherWorkspaceFileSchema.safeParse(raw);
+        if (!parsed.success || !parsed.data.documents.length) {
+          this.error.set(
+            $localize`:@@publisher.invalidBackup:Der Gesamtexport ist leer oder ungültig. Prüfe die Originaldatei.`,
+          );
+          return;
+        }
+        this.workspaceFile.set(parsed.data);
+        this.zipFile.set(file);
+        return;
+      }
       const result =
-        text === null ? { problem: invalidQuiz } : preparePublisherImport(text, this.scope);
+        text === null || file.size > QUIZ_UPLOAD_MAX_PAYLOAD_BYTES * 3
+          ? { problem: invalidQuiz }
+          : preparePublisherImport(text, this.scope);
       if ('problem' in result) {
         this.error.set(result.problem);
         return;
@@ -213,13 +249,18 @@ export class PublisherLibraryComponent {
   }
 
   closeZip(refresh: boolean) {
+    const json = !!this.workspaceFile();
+    this.workspaceFile.set(null);
     this.zipFile.set(null);
     if (refresh) {
       void this.list();
     } else {
-      afterNextRender(() => focusVisible(this.zipButton()?.nativeElement), {
-        injector: this.injector,
-      });
+      afterNextRender(
+        () => focusVisible((json ? this.importButton() : this.zipButton())?.nativeElement),
+        {
+          injector: this.injector,
+        },
+      );
     }
   }
 
@@ -257,7 +298,7 @@ export class PublisherLibraryComponent {
     const link = this.document.createElement('a');
     link.download = filename;
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify(payload)], { type: 'application/json' }),
     );
     try {
       link.href = url;

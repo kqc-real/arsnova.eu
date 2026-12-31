@@ -1,3 +1,4 @@
+import { PublisherGameOptionsSchema } from '@arsnova/shared-types';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -80,6 +81,94 @@ async function open() {
   fixture.detectChanges();
   return { fixture, component, root };
 }
+it('lässt beim Kombilogo in der Kopfzeile die zweite Marke in der Quizvorschau weg', async () => {
+  const { fixture, component, root } = await open();
+  const branding = {
+    name: 'Beispiel',
+    logoKey: 'demo',
+    primaryColor: '#006a65',
+    logoPath: '/publisher-assets/buch.png',
+  };
+  const profile = {
+    version: 1,
+    locales: ['de' as const],
+    creation: 'EDITORIAL' as const,
+    editorialAccess: true,
+  };
+  component.appearance.apply({ ...profile, branding: { ...branding, design: {} } });
+  fixture.detectChanges();
+  expect(root.querySelector('.brand img')?.getAttribute('src')).toBe(branding.logoPath);
+  component.appearance.apply({
+    ...profile,
+    branding: {
+      ...branding,
+      design: {
+        homeBrand: { light: '/publisher-assets/grau.png', dark: '/publisher-assets/weiss.png' },
+      },
+    },
+  });
+  fixture.detectChanges();
+  expect(root.querySelector('.brand')).toBeNull();
+  expect(root.querySelector('h1')?.textContent?.trim()).toBe('Quizvorschau');
+  component.appearance.apply(null);
+  fixture.destroy();
+});
+
+it.each([true, false])('beachtet die eigene Freigabe für Spieloptionen (%s)', async (allowed) => {
+  const gameOptions = PublisherGameOptionsSchema.parse({});
+  const { fixture, component, root } = await open();
+  api.previewLaunch.mutate.mockResolvedValueOnce({
+    ...view,
+    adjustments: { ...adjustments, presentation: !allowed, gameOptions: allowed },
+    gameOptions,
+  });
+  await component.authorize();
+  fixture.detectChanges();
+  expect(!!root.querySelector('app-playful-options')).toBe(allowed);
+  const changed = { ...gameOptions, showLeaderboard: false };
+  component.gameOptions.set(changed);
+  await component.start();
+  expect(api.startProtectedSession.mutate.mock.calls[0]![0].options.gameOptions).toEqual(
+    allowed ? changed : undefined,
+  );
+  fixture.destroy();
+});
+
+it('verbirgt die Moduswahl und übernimmt keine verdeckte Auswahl beim Quizstart', async () => {
+  const { fixture, component, root } = await open();
+  await component.authorize();
+  fixture.detectChanges();
+  const preset = 'select option[value=SERIOUS]';
+  expect(root.querySelector(preset)).toBeTruthy();
+  component.preset.set('SERIOUS');
+  component.appearance.apply({
+    version: 10,
+    locales: ['de'],
+    creation: 'EDITORIAL',
+    editorialAccess: true,
+    branding: {
+      name: 'Schule',
+      logoKey: 'demo',
+      primaryColor: '#007289',
+      design: {
+        navigation: {
+          channels: ['CLASSROOM'],
+          productInfo: false,
+          feedback: false,
+          announcements: false,
+          presetSwitcher: false,
+        },
+      },
+    },
+  });
+  fixture.detectChanges();
+  expect(root.querySelector(preset)).toBeNull();
+  expect(root.querySelector('mat-checkbox')).toBeTruthy();
+  await component.start();
+  expect(api.startProtectedSession.mutate.mock.calls[0]![0].options.preset).toBeUndefined();
+  fixture.destroy();
+});
+
 it('schützt die Inhalte und verweigert leere Auswahl sowie Doppelklick', async () => {
   const { fixture, component, root } = await open();
   expect(root.textContent).not.toContain('Frage A');
@@ -105,7 +194,7 @@ it('schützt die Inhalte und verweigert leere Auswahl sowie Doppelklick', async 
   sessionStorage.clear();
   expect(getHostBrowserCapability(room.code)).toBeNull();
 });
-it('behält KaTeX-Layout und MathML in der bereinigten, nicht interaktiven Buchvorschau', async () => {
+it('behält KaTeX-Layout und MathML in der bereinigten, nicht interaktiven Quizvorschau', async () => {
   const { fixture, component, root } = await open();
   api.previewLaunch.mutate.mockResolvedValueOnce({
     ...view,

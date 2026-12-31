@@ -15,8 +15,8 @@ const redis = vi.hoisted(() => ({ eval: vi.fn(), get: vi.fn(), set: vi.fn(), del
 const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
   $executeRaw: vi.fn(),
-  publisherBookLink: { create: vi.fn() },
-  publisherPublication: { create: vi.fn(), findUnique: vi.fn() },
+  publisherBookLink: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+  publisherPublication: { create: vi.fn(), createMany: vi.fn(), findUnique: vi.fn() },
   publisherQuiz: {
     update: vi.fn(),
     delete: vi.fn(),
@@ -1247,7 +1247,9 @@ describe('Publisher', () => {
           role: 'EDITOR',
           grants: ['EXPORT_WORKSPACE'],
         });
-        db.publisherQuiz.findMany.mockResolvedValue([{ ...row, document }]);
+        db.publisherQuiz.findMany.mockResolvedValue([
+          { ...row, document, publications: [], bookLink: null },
+        ]);
         for (const templateExport of ['ACCOUNT', 'WORKSPACE']) {
           db.publisherProfile.findUnique.mockResolvedValue({
             version: 1,
@@ -1255,6 +1257,13 @@ describe('Publisher', () => {
           });
           const result = await caller.exportWorkspace({ workspaceId });
           expect(result).toEqual({
+            formatVersion: 2,
+            restorations: [
+              {
+                proof: expect.any(String),
+                snapshot: expect.objectContaining({ bookLink: null, publications: [] }),
+              },
+            ],
             publisher: { name: 'A', domain: profile.domain },
             exportedAt: expect.any(String),
             documents: [{ ...document, exportedAt: result.exportedAt }],
@@ -1264,10 +1273,166 @@ describe('Publisher', () => {
               workspaceId,
               ...(templateExport === 'ACCOUNT' && { createdByAccountId: account.id }),
             },
-            select: { document: true },
+            select: expect.objectContaining({
+              document: true,
+              bookLink: expect.anything(),
+              publications: expect.anything(),
+            }),
             orderBy: { id: 'asc' },
           });
         }
+      },
+    );
+
+    const slug = randomUUID(),
+      publishedVersionId = randomUUID();
+    async function backup(archivedAt: Date | null = null) {
+      db.publisherQuiz.findMany.mockResolvedValue([
+        {
+          ...row,
+          document,
+          publishedVersionId,
+          bookLink: { domain: profile.domain, locale: 'de', slug },
+          archivedAt,
+          linkEnabled: !archivedAt,
+          launchOverride: null,
+          allowSelection: true,
+          allowOrder: false,
+          allowTimer: false,
+          allowPresentation: false,
+          publications: [
+            {
+              id: publishedVersionId,
+              number: 1,
+              revision: 1,
+              document,
+              publishedAt: new Date(),
+              sourceVersionId: null,
+              publishedByAccountId: account.id,
+              publishedByName: 'Test',
+            },
+          ],
+        },
+      ]);
+      const file = await caller.exportWorkspace({ workspaceId });
+      const entry = { ...file.restorations[0], document: file.documents[0] };
+      return {
+        workspaceId,
+        expectedProfileVersion: 1,
+        transferId: randomUUID(),
+        index: 0,
+        total: 1,
+        part: JSON.stringify(entry),
+      };
+    }
+    it.each([null, new Date('2026-12-01T10:00:00Z')])(
+      'behält eine offene oder archivierte Adresse ohne Reservierung bei (%s)',
+      async (archivedAt) => {
+        db.publisherProfile.findUnique.mockResolvedValue({
+          version: 1,
+          configuration: { ...profile, startProtection: 'OPEN' },
+        });
+        const input = await backup(archivedAt);
+        expect(await caller.restoreWorkspaceQuiz(input)).toEqual({ status: 'RESTORED' });
+        expect(db.publisherQuiz.create.mock.calls[0][0].data).toMatchObject({
+          archivedAt,
+          launchAccessMode: 'NONE',
+        });
+        expect(db.publisherBookLink.create.mock.calls[0][0].data).toMatchObject({
+          domain: profile.domain,
+          locale: 'de',
+          slug,
+        });
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).toMatchObject({
+          linkEnabled: !archivedAt,
+          publishedVersionId,
+        });
+      },
+    );
+    it('prüft die Verwaltung beim Schreiben nochmals', async () => {
+      const input = await backup();
+      db.publisherMembership.findFirst
+        .mockResolvedValueOnce(membership)
+        .mockResolvedValueOnce(null);
+      await expect(caller.restoreWorkspaceQuiz(input)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      expect(db.publisherQuiz.create).not.toHaveBeenCalled();
+    });
+    trpcDodIt(
+      {
+        procedure: 'publisher.restoreWorkspaceQuiz',
+        case: 'happy',
+        mode: 'direct',
+        title: 'stellt gesperrte Bücher ohne Startgeheimnisse einmalig wieder her',
+      },
+      async () => {
+        const input = await backup();
+        db.publisherBookLink.findUnique.mockResolvedValue({
+          quizId: null,
+          slug,
+          domain: profile.domain,
+          locale: 'de',
+          reservedSourceQuizId: source.sourceQuizId,
+        });
+        expect(await caller.restoreWorkspaceQuiz(input)).toEqual({ status: 'PROTECTION_REQUIRED' });
+        const fresh = db.publisherPublication.createMany.mock.calls[0][0].data[0];
+        expect(fresh.id).not.toBe(publishedVersionId);
+        expect(fresh).toMatchObject({
+          number: 1,
+          document,
+        });
+        const restored = db.publisherQuiz.create.mock.calls[0][0].data;
+        expect(restored.id).not.toBe(quizId);
+        expect(restored).not.toHaveProperty('launchSecretHash');
+        expect(db.publisherBookLink.update).toHaveBeenCalledWith({
+          where: { slug },
+          data: { quizId: restored.id },
+        });
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).toMatchObject({
+          linkEnabled: false,
+          publishedVersionId: fresh.id,
+        });
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...restored, bookLink: { slug } });
+        expect(await caller.restoreWorkspaceQuiz(input)).toEqual({ status: 'EXISTING' });
+        expect(db.publisherQuiz.create).toHaveBeenCalledTimes(1);
+      },
+    );
+    trpcDodIt(
+      {
+        procedure: 'publisher.restoreWorkspaceQuiz',
+        case: 'error',
+        mode: 'direct',
+        contract: 'FORBIDDEN',
+        title: 'verlangt Verwaltung und lehnt veränderte Sicherungen oder fremde Reservierungen ab',
+      },
+      async () => {
+        const input = await backup();
+        db.publisherMembership.findFirst.mockResolvedValueOnce({
+          ...membership,
+          role: 'EDITOR',
+          grants: [...PublisherGrantSchema.options],
+        });
+        await expect(caller.restoreWorkspaceQuiz(input)).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        for (const part of [
+          input.part.replace(slug, randomUUID()),
+          input.part.replace(document.quiz.name, 'Test'),
+          '{',
+        ]) {
+          await expect(caller.restoreWorkspaceQuiz({ ...input, part })).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+          });
+        }
+        await expect(
+          caller.restoreWorkspaceQuiz({ ...input, expectedProfileVersion: 2 }),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+        db.publisherBookLink.findUnique
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ slug, quizId: null, reservedSourceQuizId: null });
+        await expect(caller.restoreWorkspaceQuiz(input)).rejects.toMatchObject({
+          code: 'CONFLICT',
+        });
+        expect(db.publisherQuiz.create).not.toHaveBeenCalled();
       },
     );
     trpcDodIt(
@@ -1350,9 +1515,47 @@ describe('Publisher', () => {
         expect(page.items).toHaveLength(1);
         expect(page.nextCursor).toBe(quizId);
         expect(page.items[0]).not.toHaveProperty('document');
+        expect(page.items[0].publishedRevision).toBeNull();
+        expect(page.items[0].publishedAt).toBeNull();
         const [query] = db.publisherQuiz.findMany.mock.calls[0];
+        expect(query.select.currentPublication).toEqual({
+          select: { revision: true, publishedAt: true },
+        });
+        expect(query.where).not.toHaveProperty('archivedAt');
         expect(query).toMatchObject({ where: { workspaceId }, orderBy: { id: 'asc' }, take: 2 });
         expect(query.select).not.toHaveProperty('document');
+
+        const currentPublication = {
+          revision: 1,
+          publishedAt: new Date('2026-03-15T10:20:30.000Z'),
+        };
+        db.publisherQuiz.findMany.mockResolvedValue([
+          { ...row, currentPublication },
+          { ...row, id: randomUUID(), revision: 3, currentPublication },
+        ]);
+        const { items } = await caller.listQuizzes({
+          workspaceId,
+          includeArchived: false,
+          cursor: quizId,
+          search: 'Test',
+        });
+        expect(db.publisherQuiz.findMany.mock.lastCall?.[0].where).toMatchObject({
+          workspaceId,
+          archivedAt: null,
+          id: { gt: quizId },
+          OR: expect.any(Array),
+        });
+        expect(items.map((item) => [item.revision, item.publishedRevision])).toEqual([
+          [1, 1],
+          [3, 1],
+        ]);
+        expect(items.map((item) => item.publishedAt)).toEqual([
+          '2026-03-15T10:20:30.000Z',
+          '2026-03-15T10:20:30.000Z',
+        ]);
+        expect(items[0]).not.toHaveProperty('currentPublication');
+        await caller.listQuizzes({ workspaceId, includeArchived: true });
+        expect(db.publisherQuiz.findMany.mock.lastCall?.[0].where).toEqual({ workspaceId });
       },
     );
     trpcDodIt(

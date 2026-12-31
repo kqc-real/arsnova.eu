@@ -1,15 +1,25 @@
 import { DOCUMENT } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Component, computed, HostListener, inject, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  HostListener,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { MatChip, MatChipSet } from '@angular/material/chips';
+import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatOption } from '@angular/material/core';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatSelect, MatSelectTrigger } from '@angular/material/select';
 import {
+  DEFAULT_BONUS_TOKEN_COUNT,
+  type PublisherGameOptions,
   NicknameThemeEnum,
   PRESET_EXPORT_VERSION,
   PresetConfigExportSchema,
@@ -168,10 +178,8 @@ export function getPresetDefaults(preset: 'serious' | 'spielerisch'): PresetOpti
     FormsModule,
     MatButton,
     MatIconButton,
-    MatButtonToggle,
-    MatButtonToggleGroup,
-    MatChip,
-    MatChipSet,
+    MatRadioButton,
+    MatRadioGroup,
     MatFormField,
     MatIcon,
     MatOption,
@@ -186,6 +194,13 @@ export class PresetToastComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   readonly themePreset = inject(ThemePresetService);
   readonly closed = output<void>();
+  readonly published = input<PublisherGameOptions>();
+  readonly selected = input<PublisherGameOptions>();
+  readonly saved = output<PublisherGameOptions>();
+  readonly playfulOnly = computed(() => !!this.published());
+  readonly editedPreset = computed(() =>
+    this.playfulOnly() ? 'spielerisch' : this.themePreset.preset(),
+  );
 
   readonly optionList = PRESET_OPTION_IDS;
   readonly nameModeOptions = NAME_MODE_OPTIONS;
@@ -244,6 +259,8 @@ export class PresetToastComponent implements OnInit {
     this.optionState();
     const byCat = new Map<CategoryId, (typeof PRESET_OPTION_IDS)[number][]>();
     for (const opt of this.optionList) {
+      // Das Zeitlimit hat eine eigene Freigabe am Quizlink.
+      if (this.playfulOnly() && opt.id === 'defaultTimer') continue;
       const list = byCat.get(opt.categoryId) ?? [];
       list.push(opt);
       byCat.set(opt.categoryId, list);
@@ -276,7 +293,36 @@ export class PresetToastComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadPreset(this.themePreset.preset());
+    const published = this.published();
+    if (published) {
+      this.toastTitle.set($localize`:@@playful.options:Spieloptionen`);
+      this.loadClass(this.selected() ?? published);
+    } else {
+      this.loadPreset(this.themePreset.preset());
+    }
+  }
+
+  private loadClass(values: PublisherGameOptions): void {
+    this.optionState.set({
+      showLeaderboard: values.showLeaderboard,
+      enableRewardEffects: values.enableRewardEffects,
+      enableMotivationMessages: values.enableMotivationMessages,
+      enableEmojiReactions: values.enableEmojiReactions,
+      enableSoundEffects: values.enableSoundEffects,
+      readingPhaseEnabled: values.readingPhaseEnabled,
+      teamMode: values.teamMode,
+      teamAssignment: values.teamAssignment === 'MANUAL',
+      bonusTokenCount: values.bonusTokenCount !== null,
+    });
+    this.nameMode.set(
+      values.anonymousMode
+        ? 'anonymousMode'
+        : values.allowCustomNicknames
+          ? 'allowCustomNicknames'
+          : 'nicknameTheme',
+    );
+    this.nicknameThemeValue.set(values.nicknameTheme);
+    this.teamCountValue.set(values.teamCount);
   }
 
   @HostListener('document:keydown.escape', ['$event'])
@@ -315,6 +361,8 @@ export class PresetToastComponent implements OnInit {
   }
 
   resetOptions(): void {
+    const published = this.published();
+    if (published) return this.loadClass(published);
     const preset = this.themePreset.preset();
     this.optionState.set(getPresetDefaults(preset));
     this.nameMode.set(preset === 'serious' ? 'anonymousMode' : 'nicknameTheme');
@@ -323,6 +371,28 @@ export class PresetToastComponent implements OnInit {
   }
 
   saveAndClose(): void {
+    const original = this.published();
+    if (original) {
+      this.saved.emit({
+        showLeaderboard: this.optionEffective('showLeaderboard'),
+        enableRewardEffects: this.optionEffective('enableRewardEffects'),
+        enableMotivationMessages: this.optionEffective('enableMotivationMessages'),
+        enableEmojiReactions: this.optionEffective('enableEmojiReactions'),
+        enableSoundEffects: this.optionEffective('enableSoundEffects'),
+        readingPhaseEnabled: this.optionEffective('readingPhaseEnabled'),
+        teamMode: this.optionEffective('teamMode'),
+        teamAssignment: this.optionEffective('teamAssignment') ? 'MANUAL' : 'AUTO',
+        teamCount: this.teamCountValue(),
+        bonusTokenCount: this.optionEffective('bonusTokenCount')
+          ? (original.bonusTokenCount ?? DEFAULT_BONUS_TOKEN_COUNT)
+          : null,
+        anonymousMode: this.nameMode() === 'anonymousMode',
+        allowCustomNicknames: this.nameMode() === 'allowCustomNicknames',
+        nicknameTheme: this.nicknameThemeValue(),
+      });
+      this.closed.emit();
+      return;
+    }
     try {
       const payload = {
         options: { ...this.optionState() },
@@ -423,6 +493,7 @@ export class PresetToastComponent implements OnInit {
   }
 
   switchPreset(): void {
+    if (this.playfulOnly()) return;
     const other = this.themePreset.preset() === 'serious' ? 'spielerisch' : 'serious';
     this.themePreset.setPreset(other);
     this.loadPreset(other);

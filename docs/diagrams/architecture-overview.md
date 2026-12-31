@@ -8,7 +8,7 @@
 
 [Fachliches Domänenmodell](#fachliches-domänenmodell) · [Drei technische Modelle](diagrams.md#durchlaufmodelle) · [Produktglossar](../GLOSSAR.md#phase-0a-im-beispiel) · [Konsistenzprüfung](diagram-consistency-check.md)
 
-**Phase 0a · Stand 27. Dezember 2026.** Der vorbereitete Start eigener Quiz und die Trennung von Raum und Durchlauf sind in [#896](https://github.com/kqc-real/arsnova.eu/pull/896) gemeinsam geprüft. Nur der isolierte Testbetrieb weist neuen Räumen den Vertrag 1 zu. Im Altvertrag 0 bleiben die bisherigen Raumbezüge erhalten. [Abläufe und Grenzen](../implementation/phase-0a/DURCHLAEUFE.md) · [Abnahmematrix](../implementation/PHASE-0A-IMPLEMENTATION-PLAN.md)
+**[Phase 0 · Stand 29. Dezember 2026](phase-0.md).** [0a](../implementation/phase-0a/DURCHLAEUFE.md) trennt Raum, Durchlauf und Teilnahme. [0b](../implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss) ergänzt die Redaktion und den synchronen Quizstart. Der Start setzt Vertrag 1 voraus und ist standardmäßig deaktiviert. Im Altvertrag 0 bleiben die bisherigen Raumbezüge erhalten. [0c](phase-0.md#westermann) beschreibt die Planung für Westermann.
 
 **Zweck:** Visualisierung der gesamten Codebasis-Struktur und Architektur
 
@@ -21,20 +21,20 @@ Der Weg über Nginx und die drei Ports steht im [Netzwerkplan](./netzwerkplan.md
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 58, 'rankSpacing': 84, 'padding': 18}}}%%
 graph LR
-  accTitle: Systemarchitektur von arsnova.eu
-  accDescr: Lehrende, Teilnehmende und Administration nutzen die Angular-App. Der Server verbindet sie über tRPC mit PostgreSQL und Redis. Die Sammlung bleibt lokal.
+  accTitle: Systemarchitektur mit optionaler Verlagsredaktion
+  accDescr: Die Angular-App nutzt tRPC, PostgreSQL und Redis. Eigene Sammlungen bleiben im Browser. Die optionale Redaktion speichert ihre Vorlagen im Arbeitsbereich auf dem Server.
     subgraph "Monorepo (npm Workspaces)"
         subgraph "Frontend - Angular 22.2.x"
             FE[Angular App<br/>Port 4200]
             FE_COMP[Standalone Components<br/>Signals · Angular Material 3]
-            FE_ROUTES["Routing<br/>/<br/>/quiz · /quiz/sync/:docId<br/>/session/:code/(host|present|vote|pair)<br/>/host-recovery<br/>/join/:code<br/>/feedback/:code leitet in den Session-Vote um<br/>/admin · /help · /news-archive · /legal/*<br/>optional locale prefix:<br/>/de /en /fr /es /it"]
+            FE_ROUTES["Routing<br/>/<br/>/quiz · /quiz/sync/:docId<br/>/publisher/login · /publisher/quiz<br/>/publisher/book/:slug<br/>/session/:code/(host|present|vote|pair)<br/>/host-recovery<br/>/join/:code<br/>/feedback/:code leitet in den Session-Vote um<br/>/admin · /help · /news-archive · /legal/*<br/>optional locale prefix:<br/>/de /en /fr /es /it"]
             FE_SERVICES[Core Services<br/>tRPC Client · ws-connection · theme-preset<br/>locale guard · sound]
         end
 
         subgraph "Backend - Node.js + tRPC (Epic 0 ✅)"
             BE[Express Server<br/>Port 3000]
             TRPC["tRPC Router<br/>/trpc"]
-            ROUTERS[Router Layer<br/>health · quiz · session · vote · qa · quickFeedback · wordCloud · admin · motd · productFeedback]
+            ROUTERS[Router Layer<br/>health · quiz · session · vote · qa · quickFeedback · wordCloud · admin · motd · productFeedback · publisher]
             SERVICES[Domain/Infra Layer<br/>quizScoring · wordCloudAnalysis · rateLimit · sessionCleanup · adminAuth]
             DTO[DTO Layer<br/>Data Stripping<br/>QuestionPreviewDTO<br/>QuestionStudentDTO<br/>QuestionRevealedDTO<br/>HostVoteProgressDTO<br/>NumericEstimate Stats erst in RESULTS]
         end
@@ -45,7 +45,7 @@ graph LR
     end
 
     subgraph "Datenbanken & Storage (Epic 0.1 ✅)"
-        PG[(PostgreSQL<br/>Prisma ORM<br/>Räume, QuizRun, Teilnahmen und Stimmen<br/>Feedback, MOTD und Produktfeedback)]
+        PG[(PostgreSQL<br/>Prisma ORM<br/>Räume, QuizRun, Teilnahmen und Stimmen<br/>Feedback, MOTD und Produktfeedback<br/>Verlagskonten, Vorlagen und Fassungen)]
         REDIS[(Redis<br/>Rate-Limit · Token-TTLs<br/>Live-Hilfsdaten)]
         IDB[(IndexedDB<br/>Yjs CRDT<br/>Local-First Quizzes)]
     end
@@ -86,6 +86,7 @@ graph LR
     REDIS -.-> WS
 
     %% Client-Verbindungen
+    REDAKTION[Persönlicher Verlagszugang] --> FE
     DOZENT --> FE
     STUDENT --> FE
     ADMIN --> FE
@@ -102,7 +103,7 @@ graph LR
     class BE,TRPC,ROUTERS,SERVICES,DTO backend
     class SHARED shared
     class PG,REDIS,IDB database
-    class DOZENT,STUDENT,ADMIN client
+    class DOZENT,STUDENT,ADMIN,REDAKTION client
 ```
 
 ## Wortwolke und Moderationshilfe (1.14 / 8.9)
@@ -340,8 +341,8 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 64, 'rankSpacing': 96, 'padding': 20}}}%%
 graph LR
-  accTitle: Hauptrouten der Anwendung
-  accDescr: Der Router führt von den Einstiegspunkten zur Sammlung, zu den einzelnen Sitzungsansichten und zur Administration.
+  accTitle: Hauptrouten und Verlagszugänge
+  accDescr: Neben der eigenen Sammlung, den Sitzungsansichten und der Administration gibt es getrennte Einstiege für Redaktionskonten und Quizlinks.
     ROUTES[app.routes.ts]
 
     HOME[HomeComponent<br/>inkl. Blitzlicht-Schnellstart]
@@ -358,6 +359,10 @@ graph LR
 
     ROUTES --> HOME
     ROUTES --> QUIZ
+    ROUTES --> PUBLISHER[publisher.routes.ts]
+    PUBLISHER --> LOGIN[Anmeldung]
+    PUBLISHER --> WORKSPACE[Arbeitsbereich mit Editor und Veröffentlichung]
+    PUBLISHER --> BOOK[Quizlink und Klassenvorschau]
     ROUTES --> SESSION
     ROUTES --> JOIN
     ROUTES --> HOSTRECOVERY
@@ -496,6 +501,28 @@ flowchart TB
 **Beispiel.** Vier Personen sind im Raum. Drei nehmen am Quiz teil, zwei antworten. Die Lobby zeigt vier Personen. Der Host sieht bei der Frage **2 von 3**. Ein Wiedereintritt zählt einmal. Eine zweite Abstimmungsrunde gehört zur selben Frage. Bei Quiz B wird der Eintritt erneut bestätigt. Die Ergebnisse von A bleiben A zugeordnet.
 
 Das [Produktglossar](../GLOSSAR.md#phase-0a-im-beispiel) erläutert die Begriffe. Die [drei technischen Modelle](diagrams.md#durchlaufmodelle) zeigen, wie die Daten zusammenhängen. Der Durchlaufvertrag gilt hier für das isoliert geprüfte, synchron gesteuerte eigene Quiz.
+
+## Verlagsredaktion und Unterricht
+
+Die Redaktion veröffentlicht eine Fassung aus dem Arbeitsbereich. Die Lehrkraft startet über den freigegebenen Quizlink. Lernende treten anschließend der jeweiligen Klasse bei. Der Buch-QR-Code und der Beitritts-QR-Code haben verschiedene Ziele.
+
+```mermaid
+flowchart TB
+  accTitle: Zuständigkeiten vom Verlagskonto bis zur Klasse
+  accDescr: Konto und Mitgliedschaft erlauben Aktionen im Arbeitsbereich. Das Instanzprofil begrenzt die Startregeln. Über denselben Quizlink starten Lehrkräfte getrennte Klassen, die ihre eigene Fassung behalten.
+  Account[Persönliches Konto] --> Rights[Mitgliedschaft und Rechte]
+  Area[Arbeitsbereich] --> Rights
+  Rights -->|Speichern| Draft[Quizentwurf]
+  Draft -->|Veröffentlichen| Version[Fassung]
+  Rights -->|Link verwalten| Link[Quizlink]
+  Link --> Check[Start prüfen]
+  Version --> Check
+  Profile[Instanzprofil und Richtlinie] --> Check
+  Check -->|Eigener Startversuch| A[Klasse A mit Live-Kopie]
+  Check -->|Weiterer Startversuch| B[Klasse B mit Live-Kopie]
+```
+
+Die [acht Verlagsmodelle](diagrams.md#verlagsmodell) trennen Identität, Bestand, Veröffentlichung und Versuch. Die [Ablaufdiagramme](phase-0.md#unterrichtsstart) zeigen auch Konflikte und die Wiederholung nach Antwortverlust.
 
 ## Datenbank-Schema Übersicht
 
@@ -846,6 +873,30 @@ erDiagram
 
 `QuizRunControl` steuert die Zuweisung bei der Raumanlage. `QuizRunAudit` hält Prüfentscheidungen mit gehashten Kennungen fest. Die beiden eigenständigen Modelle haben keine Fremdschlüssel zu Raum oder Durchlauf. [Schutz und Wiederherstellung](diagrams.md#schutz-und-wiederherstellung)
 
+### Redaktion und Quizstart im Datenmodell
+
+```mermaid
+erDiagram
+  accTitle: Instanz, Arbeitsbereich und Quizstart im Überblick
+  accDescr: Konten erhalten über Mitgliedschaften Zugang zu Arbeitsbereichen. Ein Quiz besitzt einen Verlauf und höchstens eine Buchkennung. Profil und Vorschauversuch haben keine Fremdschlüssel zum Quiz.
+  PublisherAccount ||--o{ PublisherMembership : hat
+  PublisherWorkspace ||--o{ PublisherMembership : umfasst
+  PublisherWorkspace ||--o{ PublisherQuiz : besitzt
+  PublisherQuiz ||--o{ PublisherPublication : Verlauf
+  PublisherQuiz |o--o| PublisherBookLink : reserviert
+  PublisherProfile {
+    int version PK
+    boolean activeSlot UK
+  }
+  PublisherLaunchAttempt {
+    string operationId PK
+    datetime expiresAt
+    boolean consumed
+  }
+```
+
+Die [Detailansicht](diagrams.md#verlagsmodell) zeigt die getrennten Versionsstände. Beim Start speichert der Server die Herkunft und die wirksamen Regeln an der Live-Kopie und dem Durchlauf. So bleibt eine Klasse auch nach einer Änderung der Vorlage auswertbar, solange ihre Ergebnisfrist läuft.
+
 ## Sicherheits-Architektur
 
 ### 1) Zero-Knowledge / Local-First
@@ -906,9 +957,9 @@ graph LR
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 60, 'rankSpacing': 80, 'padding': 18}}}%%
 graph LR
-  accTitle: Nachweise für geschützte Aufrufe
-  accDescr: Host, Teilnehmende, Quizhistorie und Administration haben eigene Berechtigungsprüfungen. Redis unterstützt die Begrenzung der Aufrufrate.
-    HOST[Host-Token<br/>aus session.create]
+  accTitle: Getrennte Nachweise für Unterricht, Redaktion und Verwaltung
+  accDescr: Host, Teilnahme, Quizhistorie, Redaktion und Administration haben eigene Berechtigungsprüfungen. Für einen neuen Quizstart prüft der Server den persönlichen Vorschauversuch. Redis begrenzt die Aufrufrate.
+    HOST[Host-Token der Klasse]
     ADMIN_SEC[ADMIN_SECRET<br/>Server-Env]
     ADMIN_TOKEN[Admin-Session-Token<br/>Redis + TTL]
     CLIENT[Client-Request]
@@ -916,6 +967,8 @@ graph LR
     BE[Backend tRPC]
 
     HOST -->|hostProcedure| BE
+    EDITOR[Persönliche Verlagssitzung] -->|publisherProcedure und Aktionsrecht| BE
+    ATTEMPT[Nachweis aus der Quizvorschau] -->|Neustart mit Versionsprüfung| BE
     MEMBER[Teilnahmenachweis] -->|Bei Vertrag 1 auch Laufeintritt prüfen| BE
     HISTORY[Privater Historiennachweis] -->|Berechtigte Quizhistorie| BE
     ADMIN_SEC -->|admin.login| BE

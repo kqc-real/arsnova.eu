@@ -87,11 +87,12 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 0.35rem;
-  max-width: min(20rem, calc(100vw - 1.5rem));
+  max-width: min(32rem, calc(100vw - 1.5rem));
 }
 
 .session-present__view-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.35rem;
@@ -167,6 +168,19 @@
   gap: 0;
   align-items: stretch;
   justify-content: stretch;
+}
+
+// Die Steuerung kann mit Bildmarke und Vollbild-Button mehrzeilig werden.
+.session-present--quiz:not(.session-present--host-analysis-hint) {
+  padding-block-start: max(var(--present-inset-block), env(safe-area-inset-top, 0px));
+
+  > .session-present__host-return {
+    position: static;
+    flex: 0 0 auto;
+    align-self: flex-end;
+    max-width: 100%;
+    margin-block-end: 0.35rem;
+  }
 }
 
 app-session-projection-quiz,
@@ -480,6 +494,13 @@ app-session-projection-quiz,
   gap: clamp(0.45rem, 1.2vmin, 0.7rem);
   margin: 0 0 0.15rem;
   color: var(--mat-sys-on-surface);
+}
+
+.session-present__lobby-wordmark {
+  width: clamp(8rem, 25vmin, 16rem);
+  max-width: 100%;
+  height: clamp(1.85rem, 5.5vmin, 3.5rem);
+  object-fit: contain;
 }
 
 .session-present__lobby-brand-icon {
@@ -2057,7 +2078,7 @@ app-session-projection-quiz,
   overflow-y: auto;
 }
 
-.session-present__finish:not(:has(.session-present__finish-hero)) {
+.session-present__finish:not(.session-present__finish--empty, :has(.session-present__finish-hero)) {
   grid-template-areas:
     'board'
     'teams';
@@ -2112,6 +2133,20 @@ app-session-projection-quiz,
   align-items: flex-end;
   gap: clamp(1.75rem, 5.5vmin, 3.5rem);
   min-width: 0;
+}
+
+.session-present__finish-brand-copy:has(.session-present__finish-wordmark) {
+  align-items: center;
+
+  .session-present__finish-title {
+    text-align: center;
+  }
+}
+
+.session-present__finish-wordmark {
+  width: min(70vw, 85vmin, 46rem);
+  height: min(16vw, 19vmin, 10rem);
+  object-fit: contain;
 }
 
 .session-present__finish-brand-title {

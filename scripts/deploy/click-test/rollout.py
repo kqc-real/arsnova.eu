@@ -37,18 +37,24 @@ REGISTRY = "ghcr.io/kqc-real/arsnova.eu@sha256:"
 INITIAL_SHA = "3104a43b46909c0119707d52a3084cc52103d009"
 INITIAL_IMAGE = REGISTRY + "4902edca0dc84db237ce6242da07295a6341e1b9f8000ce0ff55d5d4c4976aa0"
 OLD_BUILD = "7048f2b7395d0a18494dcfc4c0ba611a7cf494e8b6d3762b14d4198597fe5eaa"
-# Ausschließlich der geprüfte additive Schritt zwischen diesen beiden Prisma-Bäumen.
-QUIZ_TREE = "e2fff5dc6bd9b7da395aa5ef25e70b6179c66367"
+# Nur exakt geprüfte Schema- und Migrationsstände, einschließlich App-Rollback.
+PROTECTION = 1
+RESTORE = 2
+QUIZ_TREE = "afc0eb1cb2ff9a180290451d49b70b3953a2c691"
+PROTECTION_TREE = "e2fff5dc6bd9b7da395aa5ef25e70b6179c66367"
 # Fest freigegebene Markenrevisionen aus demselben Commit wie die laufende App.
 PROFILES = {
     8: ("deploy/production/profiles/rollback/arsnova.click-8.json",
         "7febc7f51332eedf2cafe524580eae1d1a6c27ad30cd9766d9d0271e742bbe55"),
-    9: ("deploy/production/profiles/arsnova.click.json",
+    9: ("deploy/production/profiles/rollback/arsnova.click-9.json",
         "ef42667d1a026745092c463b405e11d6af196a2faea05ab3520cd9df5a6f9eca"),
+    10: ("deploy/production/profiles/arsnova.click.json",
+         "0cb43118dcc523556607605551f173fb5b03ff37d121b082884900c09c97ddb1"),
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
-HISTORY_AFTER = "1c86976f59c1d97930eb53f0d7f260ec4fbb2451f216a207f9dcdb47ff416dcc"
+HISTORY_AFTER = "9ac6576e3da19116ed67849bb00e73c805a778f4faedc973e52447556799b124"
+HISTORY_PROTECTION = "1c86976f59c1d97930eb53f0d7f260ec4fbb2451f216a207f9dcdb47ff416dcc"
 CONTRACT = {
     "prisma": "824c67f47a45cc456a6e96bdfb5b3e041409d2aa",
     "scripts/deploy/publisher-runs.sql": "79aa751048f39ee993de0e1fdc1ee25715540b7c",
@@ -109,12 +115,12 @@ def requested():
     # Der Ausgangsstand kann im separaten, flachen Server-Checkout fehlen.
     # Dessen exakte Referenz ist bereits durch validate_release gebunden.
     if target.sha == INITIAL_SHA:
-        return target, False
-    extended = False
+        return target, 0
+    extended = 0
     for path, digest in CONTRACT.items():
         actual = command("git", "rev-parse", f"{target.sha}:{path}", cwd=ORIGINAL)
-        if path == "prisma" and actual == QUIZ_TREE:
-            extended = True
+        if path == "prisma" and actual in (QUIZ_TREE, PROTECTION_TREE):
+            extended = RESTORE if actual == QUIZ_TREE else PROTECTION
             continue
         require(
             actual == digest,
@@ -404,7 +410,7 @@ END
 FROM "QuizRunControl", connected
 WHERE id=1 AND enabled AND current_database()='arsnova_staging'
  AND replicas=ARRAY['arsnova-publisher-v1:1','arsnova-publisher-v1:2']
- AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, 8, 9));
+ AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, 8, 9, 10));
 COMMIT;
 """
 
@@ -466,7 +472,7 @@ def database_status(postgres, sql=IDLE_SQL):
     )
 
 
-def quiz_ready(postgres):
+def quiz_stage(postgres):
     rows = database_status(postgres, """
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
@@ -475,7 +481,20 @@ SELECT CASE
                    AND attname='launchOverride' AND NOT attisdropped) THEN 'before'
   WHEN EXISTS (SELECT FROM pg_attribute WHERE attrelid='public."PublisherQuiz"'::regclass
                AND attname='launchOverride' AND NOT attisdropped AND NOT attnotnull
-               AND NOT atthasdef AND atttypid='public."PublisherLaunchMode"'::regtype) THEN 'after'
+               AND NOT atthasdef AND atttypid='public."PublisherLaunchMode"'::regtype) THEN
+    CASE
+      WHEN NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='public."PublisherBookLink"'::regclass
+                       AND attname='reservedSourceQuizId' AND NOT attisdropped) THEN 'protection'
+      WHEN EXISTS (SELECT FROM pg_attribute WHERE attrelid='public."PublisherBookLink"'::regclass
+                   AND attname='reservedSourceQuizId' AND NOT attisdropped AND NOT attnotnull
+                   AND NOT atthasdef AND atttypid='uuid'::regtype)
+           AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid='public."PublisherBookLink"'::regclass
+                       AND tgname='publisher_permanent_book_link' AND tgenabled='O' AND tgtype=31)
+           AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='public."PublisherQuiz"'::regclass
+                       AND attname='allowGameOptions' AND NOT attisdropped AND attnotnull
+                       AND atthasdef AND atttypid='boolean'::regtype)
+           THEN 'after'
+    END
 END WHERE current_database()='arsnova_staging';
 SELECT migration_name, CASE WHEN finished_at IS NOT NULL THEN checksum ELSE 'unfinished' END
 FROM public._prisma_migrations WHERE rolled_back_at IS NULL ORDER BY migration_name COLLATE "C";
@@ -483,13 +502,14 @@ COMMIT;
 """)
     state, _, history = rows.partition("\n")
     digest = hashlib.sha256(history.encode()).hexdigest()
-    require((state, digest) in (("before", HISTORY_BEFORE), ("after", HISTORY_AFTER)),
-            "Unbekannte Migrationshistorie oder Quizspalte")
-    return state == "after"
+    stages = {("before", HISTORY_BEFORE): 0, ("protection", HISTORY_PROTECTION): PROTECTION,
+              ("after", HISTORY_AFTER): RESTORE}
+    require((state, digest) in stages, "Unbekannte Migrationshistorie oder Quizspalte")
+    return stages[(state, digest)]
 
 
-def migrate_quiz(postgres, image):
-    if quiz_ready(postgres):
+def migrate_quiz(postgres, image, required):
+    if quiz_stage(postgres) >= required:
         return
     config = json.loads(compose("config", "--format", "json", image=image))
     service = config["services"]["migrate"]
@@ -505,8 +525,8 @@ def migrate_quiz(postgres, image):
         "Unerwartetes Migrationsziel",
     )
     compose("run", "--rm", "-T", "--no-deps", "--pull", "never", "migrate", image=image, timeout=90)
-    require(quiz_ready(postgres), "Quizmigration nicht bestätigt")
-    print("OK · Testdatenbank mit launchOverride")
+    require(quiz_stage(postgres) == required, "Quizmigration nicht bestätigt")
+    print("OK · Testdatenbank auf Schemastand", required)
 
 
 def idle(ids):
@@ -573,12 +593,13 @@ def public(release):
             ((profile["version"] == 2 and profile["branding"]["name"] == "Westermann (Test)")
              or (profile["version"] in PROFILES and profile["branding"]["name"] == "Westermann"
                  and profile.get("appearance") == "SCHOOLBOOK"
-                 and profile.get("liveChannels") == {"qa": True, "quickFeedback": True}))
+                 and profile.get("liveChannels") == {"qa": profile["version"] != 10,
+                                                 "quickFeedback": profile["version"] != 10}))
             and profile["creation"] == "EDITORIAL"
             and profile["editorialAccess"] is True,
             "Falsches Testprofil",
         )
-        if profile["version"] == 9:
+        if profile["version"] in (9, 10):
             branding = profile["branding"]
             design = branding["design"]
             require(branding["primaryColor"] == "#007289"
@@ -588,6 +609,11 @@ def public(release):
                         "light": "/publisher-assets/westermann-grau.png",
                         "dark": "/publisher-assets/westermann-weiss.png",
                     }, "Falsche Testmarke")
+            if profile["version"] == 10:
+                require(design["navigation"] == {
+                    "channels": ["CLASSROOM"], "productInfo": False, "feedback": False,
+                    "announcements": False, "presetSwitcher": False, "themeSwitcher": True,
+                }, "Unerwartete Quiznavigation")
         profiles.add(profile["version"])
         html = get("/de/publisher/login")
         build = re.search(r'name="arsnova-pwa-build" content="([a-f0-9]{64})"', html)
@@ -721,7 +747,7 @@ def transition(source, target, edge, ids, raw, extended, videos, manifest):
     try:
         close_idle_gateway(edge, ids, raw)
         if extended:
-            migrate_quiz(ids["postgres"], target.image)
+            migrate_quiz(ids["postgres"], target.image, extended)
         recovery = "restore"
         current = replace_services(target, ids, videos)
         # Sobald neue Nutzer sichtbar sind oder die Zuordnung unklar wird,
@@ -754,9 +780,12 @@ def start_gateway(edge, release):
     return public(release)
 
 
-def verified_profile(release, revision):
+def verified_profile(release, revision, legacy=False):
     require(revision in PROFILES, "Unbekannte Markenrevision")
     path, digest = PROFILES[revision]
+    if legacy and revision == 9:
+        # Im vorigen App-Stand lag die identische Revision 9 noch im Hauptpfad.
+        path = PROFILES[10][0]
     data = command("git", "show", f"{release.sha}:{path}", cwd=ORIGINAL)
     require(hashlib.sha256((data + "\n").encode()).hexdigest() == digest,
             "Abweichende Profilvorlage")
@@ -807,7 +836,8 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if current == target:
         require(not fields and public(release) == target, "Aktive Revision weicht ab")
         return
-    require(fields == ["branding"], "Nur Branding darf sich ändern")
+    expected_fields = ["branding", "features"] if 10 in (current, target) else ["branding"]
+    require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
     if action == "profile-preview":
         return
     require(action == "profile-activate", "Ungültiger Profilauftrag")
@@ -833,13 +863,13 @@ def operate_profile(action):
             and command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == QUIZ_TREE,
             "Profilauftrag nur auf dem ausgelieferten Stand")
     revision = os.environ.get("PROFILE_REVISION")
-    require(revision in ("8", "9"), "Keine freigegebene Zielrevision")
+    require(revision in ("8", "9", "10"), "Keine freigegebene Zielrevision")
     profile = verified_profile(source, int(revision))
     check_config(source.image)
     ids = services(source)
-    require(quiz_ready(ids["postgres"]), "Zielschema fehlt")
+    require(quiz_stage(ids["postgres"]) == RESTORE, "Zielschema fehlt")
     require(public(source) in PROFILES, "Unbekannte Ausgangsrevision")
-    if profile["version"] == 9:
+    if profile["version"] in (9, 10):
         check_brand_assets(profile)
     require(read_env() == raw and fixed_files() == edge, "Testziel geändert")
     switch_profile(action, source, ids, profile, edge, raw)
@@ -862,14 +892,18 @@ def operate(action):
     ids = services(source)
     profile_version = public(source)
     require(extended or profile_version == 2, "Vor Rückkehr zum Altstand Profil 2 wiederherstellen")
-    if profile_version == 9 and source != target:
+    if profile_version in (9, 10) and source != target:
         # Der Vorgänger kann das neue strikte Profil nicht einlesen.
         # Vor dem App-Rollback zuerst die alte Markenrevision aktivieren.
-        verified_profile(target, 9)
+        verified_profile(target, profile_version, legacy=extended == PROTECTION)
     if extended:
-        ready = quiz_ready(ids["postgres"])
-        require(ready or (source != target and action == "activate" and profile_version == 2),
-                "Zielschema fehlt")
+        stage = quiz_stage(ids["postgres"])
+        if stage < extended:
+            require(source != target and action == "activate", "Zielschema fehlt")
+            if profile_version != 2:
+                require(stage == PROTECTION and extended == RESTORE and
+                        command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == PROTECTION_TREE,
+                        "Unerwarteter Ausgangsstand für Buchlinkmigration")
     if source != target:
         require(source.sha != target.sha and source.image != target.image, "Uneindeutiger Wechsel")
         if action == "activate":

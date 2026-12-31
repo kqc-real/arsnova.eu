@@ -7,6 +7,7 @@ import {
 import { PublisherProfileV1Schema, PublisherProfileV2Schema } from './publisher';
 import {
   CreateSessionOutputSchema,
+  CreateQuizInputSchema,
   QUIZ_UPLOAD_MAX_QUESTIONS,
   QuizPresetEnum,
   SessionTimeZoneSchema,
@@ -17,6 +18,25 @@ const adjustments = PublisherLaunchPolicySchema.shape.adjustments;
 const ids = z.array(z.uuid()).max(QUIZ_UPLOAD_MAX_QUESTIONS);
 const selection = ids.min(1).refine((values) => new Set(values).size === values.length);
 const timer = z.int().min(5).max(300).nullable();
+
+// Only these published settings can be overridden for a single classroom.
+// Timer, presentation, answer keys and scoring rules have no place in this object.
+export const PublisherGameOptionsSchema = CreateQuizInputSchema.pick({
+  showLeaderboard: true,
+  enableRewardEffects: true,
+  enableMotivationMessages: true,
+  enableEmojiReactions: true,
+  enableSoundEffects: true,
+  readingPhaseEnabled: true,
+  allowCustomNicknames: true,
+  anonymousMode: true,
+  nicknameTheme: true,
+  teamMode: true,
+  teamCount: true,
+  teamAssignment: true,
+  bonusTokenCount: true,
+}).strict();
+export type PublisherGameOptions = z.infer<typeof PublisherGameOptionsSchema>;
 
 export const PublisherPreviewInputSchema = PublisherLaunchInputSchema.extend({
   secret: z.string().min(1).max(256).optional(),
@@ -34,6 +54,7 @@ export const PublisherPreviewSchema = z.strictObject({
   name: z.string().min(1).max(200),
   adjustments,
   preset: QuizPresetEnum,
+  gameOptions: PublisherGameOptionsSchema.optional(),
   questions: z
     .array(z.strictObject({ id: z.uuid(), text: z.string(), timer }))
     .min(1)
@@ -46,6 +67,7 @@ export const PublisherOptionsSchema = z.strictObject({
   selection,
   timer: timer.optional(),
   preset: QuizPresetEnum.optional(),
+  gameOptions: PublisherGameOptionsSchema.optional(),
   hidePresenterVotes: z.literal(true).optional(),
   hideParticipantVotes: z.literal(true).optional(),
 });

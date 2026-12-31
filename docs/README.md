@@ -8,6 +8,13 @@ Zentrale **Landkarte** für alles unter `docs/`. Für Setup und erste Schritte z
 
 **Phase 0a** · [Produktglossar mit Beispiel](GLOSSAR.md#phase-0a-im-beispiel) · [Fachliches Domänenmodell](diagrams/architecture-overview.md#fachliches-domänenmodell) · [Technische Modelle](diagrams/diagrams.md#durchlaufmodelle) · [Ablaufdiagramme und Grenzen](implementation/phase-0a/DURCHLAEUFE.md) · [61 Akzeptanzkriterien](implementation/PHASE-0A-IMPLEMENTATION-PLAN.md#abnahmematrix-nach-m17) · [Ergebnisse und offene Entscheidungen](implementation/PHASE-0A-UEBERGABE.md#erneute-pruefung-aller-61-kriterien) · [Codeinventar](implementation/phase-0a/INVENTAR.md) · [Externes Review von #896](implementation/phase-0a/REVIEW-PR-896.md)
 
+**[Phase 0 im Überblick](diagrams/phase-0.md)** · Die Diagramme verbinden die Plattform mit der optionalen Verlagsredaktion und grenzen die geplante Lieferung an Westermann ab.
+
+- **0b · Redaktion und Unterricht** – [Verlagsbegriffe](GLOSSAR.md#phase-0b-im-beispiel), [Datenmodell](diagrams/diagrams.md#verlagsmodell), [Routen](ROUTES_AND_STORIES.md#verlagsrouten), [56 Kriterien](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) und [offene Betriebsnachweise](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#integration-und-betriebsfreigaben).
+- **[arsnova.eu und arsnova.click im Vergleich](implementation/phase-0c/0c.0-instanzprofile.md#instanzprofile-im-vergleich)** – Quizverwaltung, Quizstart, Wiedereinstieg, Ergebnisfristen und Export.
+- **Offenes Instanzprofil für arsnova.eu** – [Freie Quizverwaltung und optionale Redaktion](implementation/phase-0c/arsnova.eu.md) mit [JSON-Vorschau](implementation/phase-0c/arsnova.eu.preview.json).
+- **0c · Planung für Westermann** – [Instanzprofil arsnova.click](implementation/phase-0c/arsnova.click.md), [sieben Pakete](../ROADMAP.md#phase-0c), [vier offene Entscheidungen](../Backlog.md#westermann-0c) und [Instanzprofil V1 mit den Testverlagen](implementation/phase-0c/0c.0-instanzprofile.md#instanzprofil-v1-in-916).
+
 Die [Release Notes 1.5.0](releases/1.5.0.md) beschreiben Neuerungen, Upgrade und Rollback.
 Der [aktuelle GitHub-Release](https://github.com/kqc-real/arsnova.eu/releases/latest) enthält den veröffentlichten Stand und die zugehörigen Prüfnachweise.
 

@@ -56,6 +56,7 @@ import {
   type QuizParticipantNameMode,
 } from '../quiz-name-mode';
 import { Subscription } from 'rxjs';
+import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
 import { UpdateBannerSuppressionService } from '../../../core/update-banner-suppression.service';
 import { localizeCommands } from '../../../core/locale-router';
@@ -114,6 +115,7 @@ export class QuizNewComponent implements OnInit, OnDestroy {
   readonly peerInstructionAnchor = INFO_LANDING_ANCHORS.peerInstruction;
   readonly peerInstructionLinkLabel = $localize`:@@quizSettings.peerInstructionLink:So funktioniert Peer Instruction`;
 
+  readonly appearance = inject(PublisherAppearance);
   readonly presetOptions: Array<{ value: QuizPreset; label: string; icon: string }> = [
     { value: 'PLAYFUL', label: $localize`Spielerisch`, icon: 'celebration' },
     { value: 'SERIOUS', label: $localize`Seriös`, icon: 'work' },

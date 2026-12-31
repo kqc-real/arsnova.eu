@@ -1,6 +1,6 @@
 <section class="library">
   <div class="tools">
-    <a matButton="outlined" routerLink=".." i18n="@@publisher.drafts">Quizentwürfe</a>
+    <a matButton="outlined" routerLink="../.." i18n="@@publisher.library">Quizübersicht</a>
     @if (!deleted()) {
       <button
         type="button"
@@ -13,12 +13,18 @@
       </button>
     }
   </div>
-  <h1 #heading tabindex="-1" i18n="@@book.title">Veröffentlichung und Buchlink</h1>
+  <h1 #heading tabindex="-1" i18n="@@book.title">Veröffentlichung und Quizlink</h1>
   <div role="status" aria-live="polite">
-    @if (busy()) {
+    @if (publishing()) {
+      <span i18n="@@book.publishing">Neue Fassung wird veröffentlicht …</span>
+    } @else if (busy()) {
       <span i18n="@@publisher.pending">Bitte warten …</span>
-    } @else {
+    } @else if (info()) {
       {{ info() }}
+    } @else if (receipt(); as result) {
+      <span [class.sr-only]="result.id === publishedDraft()?.id" i18n="@@book.receipt"
+        >Fassung {{ result.number }} wurde veröffentlicht.</span
+      >
     }
   </div>
   @if (error()) {
@@ -32,34 +38,67 @@
   @for (row of data() ? [data()!] : []; track row) {
     <div class="library" [attr.inert]="busy() ? '' : null" [attr.aria-busy]="busy()">
       <section class="entry">
-        <div>
+        <div class="quiz-copy">
           <h2>{{ row.name }}</h2>
-          <p>
-            <span i18n="@@book.draft">Gespeicherter Entwurf</span> ·
-            <span i18n="@@publisher.revision">Revision</span> {{ row.revision }}
-          </p>
-          @if (row.archived) {
+          @if (row.archived && !row.publishedVersionId) {
+            <p i18n="@@publisher.archived">Archiviert</p>
+          } @else if (row.archived) {
             <p i18n="@@book.archived">
               Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.
             </p>
+          } @else if (!publishedDraft()) {
+            <p>
+              @if (row.publishedVersionId) {
+                <strong i18n="@@book.changes">Unveröffentlichte Änderungen</strong>
+              } @else {
+                <strong i18n="@@book.draft">Entwurf</strong>
+              }
+            </p>
+          }
+          @if (currentVersion(); as version) {
+            @if (!publishedDraft() || row.archived) {
+              <p>
+                <span i18n="@@book.lastPublished">Zuletzt veröffentlicht</span> ·
+                <time [attr.datetime]="version.publishedAt">{{ time(version.publishedAt) }}</time>
+              </p>
+            }
+          }
+          @if (!row.archived && !publishedDraft() && (can('PUBLISH') || !row.publishedVersionId)) {
+            <p id="publication-effect">{{ linkEffect() }}</p>
           }
         </div>
-        @if (can('PUBLISH') && !row.archived) {
+        @if (!row.archived && publishedDraft(); as published) {
+          <div class="published-state">
+            <strong>
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              <span i18n="@@book.published">Veröffentlicht</span>
+            </strong>
+            <time [attr.datetime]="published.publishedAt">{{ time(published.publishedAt) }}</time>
+          </div>
+        } @else if (can('PUBLISH') && !row.archived) {
           <button
             type="button"
             class="publish"
             matButton="filled"
+            aria-haspopup="dialog"
+            aria-describedby="publication-effect"
+            [disabled]="busy()"
             (click)="publish(row)"
-            i18n="@@book.publish"
           >
-            Entwurf veröffentlichen
+            @if (publishing()) {
+              <span i18n="@@book.publishing">Neue Fassung wird veröffentlicht …</span>
+            } @else if (row.publishedVersionId) {
+              <span i18n="@@book.update">Änderungen veröffentlichen</span>
+            } @else {
+              <span i18n="@@book.publish">Quiz veröffentlichen</span>
+            }
           </button>
         }
       </section>
       @if (row.publishedVersionId) {
         <section class="entry">
           <div class="library">
-            <h2 i18n="@@book.link">Buchlink</h2>
+            <h2 i18n="@@book.link">Quizlink</h2>
             @if (row.startProtection; as status) {
               <p class="protection-summary">{{ protectionSummary(status) }}</p>
             }
@@ -72,6 +111,10 @@
                 }
               </p>
               @if (releasedAddress(); as address) {
+                <p i18n="@@book.usage">
+                  Der Quizlink bleibt bei neuen Fassungen gleich. Du kannst ihn online teilen oder
+                  als QR-Code drucken.
+                </p>
                 <div class="printable-book">
                   <img [src]="qr()" alt="" width="212" height="212" (load)="printReady.set(true)" />
                   <p class="address">{{ address }}</p>
@@ -98,12 +141,35 @@
                   </button>
                 </div>
               } @else if (!row.archived) {
-                @if (!row.protectionReady) {
-                  <p i18n="@@book.setup">Vor der Freigabe den Startschutz einrichten.</p>
-                }
                 <p i18n="@@book.afterRelease">
-                  Buchlink und QR-Code erscheinen erst nach der Freigabe.
+                  Quizlink und QR-Code erscheinen erst nach der Freigabe.
                 </p>
+                @if (releaseBlocked()) {
+                  <p class="protection-hint" id="protection-hint">
+                    @if (!can('CHANGE_PROTECTION')) {
+                      <ng-container i18n="@@book.setup"
+                        >Die Redaktion muss vor der Freigabe den Startschutz
+                        einrichten.</ng-container
+                      >
+                    } @else if (!needsSecret()) {
+                      <ng-container i18n="@@book.saveBeforeRelease"
+                        >Speichere die Änderungen, um den Quizlink freizugeben.</ng-container
+                      >
+                    } @else if (selectedMode() === 'TOKEN') {
+                      <ng-container i18n="@@book.setupToken">
+                        Bitte lege unten ein
+                        <a [href]="secretHref" (click)="focusSecret($event)">Quiztoken</a> fest und
+                        speichere es, um den Quizlink freizugeben.
+                      </ng-container>
+                    } @else {
+                      <ng-container i18n="@@book.setupPassword">
+                        Bitte lege unten ein
+                        <a [href]="secretHref" (click)="focusSecret($event)">Quizpasswort</a> fest
+                        und speichere es, um den Quizlink freizugeben.
+                      </ng-container>
+                    }
+                  </p>
+                }
               }
             }
             @if (can('MANAGE_LINK') && !row.archived) {
@@ -112,7 +178,10 @@
                   matButton="tonal"
                   type="button"
                   class="toggle"
-                  [disabled]="!row.linkEnabled && (!row.protectionReady || changedChoice())"
+                  [disabled]="!row.linkEnabled && releaseBlocked()"
+                  [attr.aria-describedby]="
+                    !busy() && !row.linkEnabled && releaseBlocked() ? 'protection-hint' : null
+                  "
                   (click)="toggle(row)"
                 >
                   @if (row.linkEnabled) {
@@ -126,24 +195,11 @@
           </div>
         </section>
         @if (can('CHANGE_PROTECTION') && !row.archived) {
-          <section class="entry">
-            <form
-              class="library"
-              (submit)="
-                $event.preventDefault();
-                saveRules(
-                  row,
-                  {
-                    selection: selection.checked,
-                    order: order.checked,
-                    timer: timer.checked,
-                    presentation: presentation.checked,
-                  },
-                  secret
-                )
-              "
-            >
-              <h2 id="protection-heading" i18n="@@book.rules">Startschutz und Anpassungen</h2>
+          <details class="protection" [open]="!row.protectionReady">
+            <summary id="protection-heading" i18n="@@book.rules">
+              Startschutz und Anpassungen
+            </summary>
+            <form class="library" (submit)="$event.preventDefault(); saveRules(row, secret)">
               @if (row.startProtection; as status) {
                 @if (
                   status.rule.allowed.length > 1 || (status.choice !== null && !status.blocked)
@@ -168,7 +224,7 @@
                 <div role="status">
                   @if (changedMode()) {
                     <p i18n="@@protection.change">
-                      Nach dem Speichern ist der Buchlink gesperrt. Gib ihn anschließend erneut
+                      Nach dem Speichern ist der Quizlink gesperrt. Gib ihn anschließend erneut
                       frei.
                     </p>
                   } @else if (changedChoice()) {
@@ -181,69 +237,123 @@
               @if (selectedMode() === 'NONE') {
                 <p i18n="@@book.open">Dieses Profil erlaubt den offenen Start.</p>
               }
-              <mat-form-field [hidden]="selectedMode() === 'NONE'" appearance="outline">
-                <mat-label>
+              <div class="secret-entry" [hidden]="selectedMode() === 'NONE'">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>
+                    @if (selectedMode() === 'TOKEN') {
+                      <span i18n="@@book.token">Neues Quiztoken</span>
+                    } @else {
+                      <span i18n="@@book.password">Neues Quizpasswort</span>
+                    }
+                  </mat-label>
+                  <input
+                    matInput
+                    type="password"
+                    #secret
+                    id="book-secret"
+                    autocomplete="new-password"
+                    maxlength="256"
+                    [attr.aria-invalid]="secretInvalid() || null"
+                    [attr.aria-describedby]="
+                      secretInvalid() ? 'secret-help protection-error' : 'secret-help'
+                    "
+                    (input)="secretInput(secret)"
+                  />
+                </mat-form-field>
+                <div id="secret-help">
                   @if (selectedMode() === 'TOKEN') {
-                    <span i18n="@@book.token">Neues Quiztoken</span>
-                  } @else {
-                    <span i18n="@@book.password">Neues Quizpasswort</span>
+                    <p i18n="@@book.tokenHelp">
+                      32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.
+                    </p>
                   }
-                </mat-label>
-                <input
-                  matInput
-                  type="password"
-                  #secret
-                  autocomplete="new-password"
-                  maxlength="256"
-                  [attr.aria-invalid]="secretInvalid() || null"
-                  [attr.aria-describedby]="
-                    secretInvalid() ? 'secret-help protection-error' : 'secret-help'
-                  "
-                  (input)="secretInvalid.set(false)"
-                />
-              </mat-form-field>
-              <div id="secret-help">
-                @if (selectedMode() === 'TOKEN') {
-                  <p i18n="@@book.tokenHelp">
-                    32 bis 128 Zeichen aus A–Z, a–z, 0–9, Bindestrich und Unterstrich.
-                  </p>
-                }
-                @if (selectedMode() === 'PASSWORD') {
-                  <p i18n="@@book.passwordHelp">Mindestens 12 Zeichen.</p>
-                }
-                @if (row.protectionReady && !changedMode() && selectedMode() !== 'NONE') {
-                  <p i18n="@@book.keep">Leer lassen, um den bisherigen Schutz zu behalten.</p>
+                  @if (selectedMode() === 'PASSWORD') {
+                    <p i18n="@@book.passwordHelp">Mindestens 12 Zeichen.</p>
+                  }
+                  @if (row.protectionReady && !changedMode() && selectedMode() !== 'NONE') {
+                    <p i18n="@@book.keep">Leer lassen, um den bisherigen Schutz zu behalten.</p>
+                  }
+                </div>
+                @if (selectedMode() !== 'NONE') {
+                  <button
+                    type="submit"
+                    class="save-secret"
+                    matButton="tonal"
+                    [disabled]="!secretEntered()"
+                  >
+                    @if (selectedMode() === 'TOKEN') {
+                      @if (rulesChanged() && secretEntered()) {
+                        <ng-container i18n="@@book.saveTokenRules"
+                          >Token und Regeln speichern</ng-container
+                        >
+                      } @else {
+                        <ng-container i18n="@@book.saveToken">Quiztoken speichern</ng-container>
+                      }
+                    } @else if (rulesChanged() && secretEntered()) {
+                      <ng-container i18n="@@book.savePasswordRules"
+                        >Passwort und Regeln speichern</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@book.savePassword">Quizpasswort speichern</ng-container>
+                    }
+                  </button>
                 }
               </div>
+              @let options = adjustments()!;
               <fieldset class="library">
                 <legend i18n="@@book.permit">Lehrkräfte dürfen ändern</legend>
                 <mat-checkbox
-                  #selection
-                  [checked]="row.adjustments.selection"
+                  [checked]="options.selection"
+                  (change)="setAdjustment('selection', $event.checked)"
                   i18n="@@book.selection"
                   >Fragenauswahl</mat-checkbox
                 >
-                <mat-checkbox #order [checked]="row.adjustments.order" i18n="@@book.order"
+                <mat-checkbox
+                  [checked]="options.order"
+                  (change)="setAdjustment('order', $event.checked)"
+                  i18n="@@book.order"
                   >Reihenfolge</mat-checkbox
                 >
-                <mat-checkbox #timer [checked]="row.adjustments.timer" i18n="@@book.timer"
+                <mat-checkbox
+                  [checked]="options.timer"
+                  (change)="setAdjustment('timer', $event.checked)"
+                  i18n="@@book.timer"
                   >Zeitvorgaben</mat-checkbox
                 >
                 <mat-checkbox
-                  #presentation
-                  [checked]="row.adjustments.presentation"
+                  [checked]="options.presentation"
+                  (change)="setAdjustment('presentation', $event.checked)"
                   i18n="@@book.presentation"
                   >Präsentation</mat-checkbox
                 >
+                <mat-checkbox
+                  class="game-options"
+                  [checked]="options.gameOptions ?? false"
+                  (change)="setAdjustment('gameOptions', $event.checked)"
+                  i18n="@@playful.options"
+                  >Spieloptionen</mat-checkbox
+                >
+                <p i18n="@@playful.permission">
+                  Lehrkräfte können zum Beispiel Rangliste, Namen, Teams und Ton für ihre Klasse
+                  anpassen. Für die Zeit gilt die separate Freigabe.
+                </p>
               </fieldset>
               <div class="actions">
-                <button type="submit" matButton="tonal" i18n="@@book.save">Regeln speichern</button>
+                <button
+                  type="button"
+                  class="save-rules"
+                  matButton="tonal"
+                  [disabled]="!canSave() || needsSecret() || secretEntered()"
+                  (click)="saveRules(row, secret)"
+                  i18n="@@book.save"
+                >
+                  Regeln speichern
+                </button>
                 @if (row.protectionReady && !changedChoice() && row.requiredMode !== 'NONE') {
                   <button
                     type="button"
                     matButton="outlined"
                     class="revoke"
-                    (click)="saveRules(row, row.adjustments, secret, true)"
+                    (click)="saveRules(row, secret, true)"
                     i18n="@@book.revoke"
                   >
                     Zugang widerrufen und Link sperren
@@ -251,73 +361,134 @@
                 }
               </div>
             </form>
-          </section>
+          </details>
         }
-        <h2 i18n="@@book.history">Verlauf</h2>
-        <ol class="results">
-          @for (version of row.history; track version.id) {
-            <li class="entry">
-              <div>
-                <h3>
-                  <span i18n="@@book.version">Fassung</span> {{ version.number }} ·
-                  {{ version.name }}
-                </h3>
-                @if (version.id === row.publishedVersionId) {
-                  <strong i18n="@@book.current">Aktuell veröffentlicht</strong>
+        <details class="publication-history">
+          <summary>
+            <span i18n="@@book.history">Veröffentlichungsverlauf</span> ({{ row.history.length }})
+          </summary>
+          <ol class="results">
+            @for (version of row.history; track version.id) {
+              <li class="entry" [class.current-version]="version.id === row.publishedVersionId">
+                <div>
+                  <h3 [id]="'version-' + version.id">
+                    <span i18n="@@book.version">Fassung</span> {{ version.number }} ·
+                    <time [attr.datetime]="version.publishedAt">{{
+                      time(version.publishedAt)
+                    }}</time>
+                  </h3>
+                  @if (version.id === row.publishedVersionId) {
+                    <strong i18n="@@book.current">Aktuell veröffentlicht</strong>
+                  }
+                  <p>{{ version.name }} · {{ version.publishedByName }}</p>
+                  @if (version.sourceVersionId) {
+                    <p>
+                      <span i18n="@@book.source">Übernommen aus Fassung</span>
+                      {{ sourceNumber(row, version.sourceVersionId) }}
+                    </p>
+                  }
+                </div>
+                @if (version.id !== row.publishedVersionId && can('REPUBLISH') && !row.archived) {
+                  <button
+                    type="button"
+                    class="again"
+                    aria-haspopup="dialog"
+                    [attr.aria-describedby]="'version-' + version.id"
+                    matButton="outlined"
+                    (click)="publish(row, version.id)"
+                    i18n="@@book.again"
+                  >
+                    Erneut veröffentlichen
+                  </button>
                 }
-                <p>
-                  <span i18n="@@publisher.revision">Revision</span> {{ version.revision }} ·
-                  {{ version.publishedByName }} ·
-                  <time [attr.datetime]="version.publishedAt">{{ time(version.publishedAt) }}</time>
-                </p>
-                @if (version.sourceVersionId) {
-                  <p>
-                    <span i18n="@@book.source">Übernommen aus Fassung</span>
-                    {{ sourceNumber(row, version.sourceVersionId) }}
-                  </p>
-                }
-              </div>
-              @if (can('REPUBLISH') && !row.archived && version.id !== row.publishedVersionId) {
-                <button
-                  type="button"
-                  class="again"
-                  matButton="outlined"
-                  (click)="publish(row, version.id)"
-                  i18n="@@book.again"
-                >
-                  Erneut veröffentlichen
-                </button>
-              }
-            </li>
-          }
-        </ol>
-      } @else {
-        <p i18n="@@book.none">
-          Nach der Veröffentlichung gibt die Redaktion den Buchlink separat frei.
-        </p>
-      }
-      <div class="actions">
-        @if (can('ARCHIVE')) {
-          <button type="button" class="archive" matButton="outlined" (click)="archive(row)">
-            @if (row.archived) {
-              <span i18n="@@book.restore">Aus Archiv holen</span>
-            } @else {
-              <span i18n="@@book.archive">Archivieren</span>
+              </li>
             }
-          </button>
-        }
-        @if (can('DELETE')) {
-          <button
-            matButton="text"
-            class="delete"
-            type="button"
-            (click)="remove(row)"
-            i18n="@@book.delete"
-          >
-            Endgültig löschen
-          </button>
-        }
-      </div>
+          </ol>
+        </details>
+      }
+      @if (can('ARCHIVE') || can('DELETE')) {
+        <details class="more-actions">
+          <summary i18n="@@book.moreActions">Weitere Aktionen</summary>
+          <div class="actions">
+            @if (can('ARCHIVE')) {
+              <button type="button" class="archive" matButton="outlined" (click)="archive(row)">
+                @if (row.archived) {
+                  <span i18n="@@book.restore">Aus Archiv holen</span>
+                } @else if (row.linkEnabled) {
+                  <span i18n="@@book.archiveAndBlock">Archivieren und Link sperren</span>
+                } @else {
+                  <span i18n="@@book.archive">Archivieren</span>
+                }
+              </button>
+            }
+            @if (can('DELETE')) {
+              <button
+                matButton="text"
+                class="delete"
+                type="button"
+                (click)="remove(row)"
+                i18n="@@book.delete"
+              >
+                Quiz löschen
+              </button>
+            }
+          </div>
+        </details>
+      }
     </div>
   }
 </section>
+
+<ng-template #confirmation let-source>
+  @if (data(); as row) {
+    <h2 mat-dialog-title class="dialog-title-header">
+      <span class="dialog-title-header__icon" aria-hidden="true"
+        ><mat-icon>library_books</mat-icon></span
+      >
+      <span class="dialog-title-header__copy">
+        <span class="dialog-title-header__heading" i18n="@@book.confirmTitle"
+          >Quiz veröffentlichen?</span
+        >
+      </span>
+    </h2>
+    <mat-dialog-content id="publication-details">
+      <p>
+        <strong>{{ source?.name ?? row.name }}</strong>
+        @if (source) {
+          · <time [attr.datetime]="source.publishedAt">{{ time(source.publishedAt) }}</time>
+        }
+      </p>
+      @if (source) {
+        <p i18n="@@book.confirmAgain">
+          Du legst eine neue Fassung mit dem Inhalt von Fassung {{ source.number }} an. Deine
+          gespeicherten Änderungen und der Startschutz bleiben unverändert.
+        </p>
+      } @else {
+        <p i18n="@@book.confirmDraft">
+          Du legst eine neue Fassung an. Sie bleibt unverändert im Verlauf erhalten.
+        </p>
+      }
+      <p>{{ linkEffect() }}</p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="publication-actions">
+      <button
+        type="button"
+        class="cancel-publication"
+        matButton="outlined"
+        [mat-dialog-close]="false"
+        i18n="@@publisher.cancel"
+      >
+        Abbrechen
+      </button>
+      <button
+        type="button"
+        class="confirm-publication"
+        matButton="filled"
+        [mat-dialog-close]="true"
+        i18n="@@book.confirmPublish"
+      >
+        Veröffentlichen
+      </button>
+    </mat-dialog-actions>
+  }
+</ng-template>

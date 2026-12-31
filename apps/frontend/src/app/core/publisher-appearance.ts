@@ -4,6 +4,7 @@ import type { PublisherDesign, PublisherPresentation } from '@arsnova/shared-typ
 import { getEffectiveLocale, localeIdToSupported } from './locale-from-path';
 import { ThemePresetService } from './theme-preset.service';
 import { getInstanceName } from './instance-name';
+import { sessionCodeAriaLabel } from './session-code-aria';
 
 const families = {
   SYSTEM: 'system-ui, sans-serif',
@@ -18,11 +19,13 @@ export class PublisherAppearance {
   private readonly document = inject(DOCUMENT);
   private readonly theme = inject(ThemePresetService);
   private readonly locale = getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID)));
-  private readonly current = signal<PublisherPresentation | null>(null);
+  // null ist die bestätigte Standardinstanz, undefined ein noch ungeklärtes Profil.
+  private readonly current = signal<PublisherPresentation | null | undefined>(null);
   private finish?: () => void;
   private pending = Promise.resolve();
   readonly loading = signal(false);
   begin() {
+    if (!this.current()) this.current.set(undefined);
     this.loading.set(true);
     this.pending = new Promise<void>((resolve) => {
       this.finish = resolve;
@@ -36,7 +39,8 @@ export class PublisherAppearance {
     this.finish?.();
     this.finish = undefined;
   }
-  readonly profile = this.current.asReadonly();
+  readonly profile = computed(() => this.current() ?? null);
+  readonly brandResolved = computed(() => this.current() !== undefined);
   readonly schoolbook = computed(() => this.profile()?.appearance === 'SCHOOLBOOK');
   readonly design = computed(() => this.profile()?.branding.design);
   readonly whiteLabel = computed(() => !!this.design()?.whiteLabel);
@@ -47,6 +51,12 @@ export class PublisherAppearance {
     return texts?.[this.locale] ?? (profile && texts?.[profile.locales[0]!]);
   });
   readonly navigation = computed(() => this.design()?.navigation);
+  readonly showPresetSwitcher = computed(
+    () => this.brandResolved() && this.navigation()?.presetSwitcher !== false,
+  );
+  readonly showThemeSwitcher = computed(
+    () => this.brandResolved() && this.navigation()?.themeSwitcher !== false,
+  );
   readonly operator = computed(() => {
     const profile = this.profile();
     return (
@@ -64,6 +74,23 @@ export class PublisherAppearance {
     if (brand?.design?.logoDarkPath && this.dark()) return brand.design.logoDarkPath;
     return brand?.logoPath ?? (this.schoolbook() ? 'assets/icons/schoolbook.svg' : undefined);
   });
+  // Die Wort-Bild-Marke enthält bereits den Namen. Beide Bestandteile müssen erlaubt sein.
+  readonly classroomBrand = computed(() => {
+    const classroom = this.design()?.classroom;
+    return classroom?.showLogo === false || classroom?.showName === false
+      ? undefined
+      : this.homeBrand();
+  });
+  readonly classroomIcon = computed(() => {
+    const design = this.design();
+    if (design?.classroom?.showLogo === false) return undefined;
+    // In der Live-Leiste ist nur Platz für die quadratische Bildmarke.
+    if (this.homeBrand()) return design?.pwa?.icon192 ?? design?.favicon ?? this.logo();
+    return this.logo();
+  });
+  readonly classroomName = computed(() =>
+    !this.brandResolved() || this.design()?.classroom?.showName === false ? undefined : this.name(),
+  );
   readonly background = computed(() => {
     const image = this.design()?.background;
     return image ? 'url("' + image + '")' : null;
@@ -84,6 +111,14 @@ export class PublisherAppearance {
     });
   }
 
+  // Die Bildansicht zeigt den Alternativtext auch als sichtbare Bildunterschrift.
+  joinQrLabel(code: string, url: string): string {
+    if (this.brandResolved() && !this.profile()) return url;
+    const name = this.classroomName();
+    const label = sessionCodeAriaLabel(code);
+    return name ? name + ' · ' + label : label;
+  }
+
   channelAllowed(channel: 'quiz' | 'qa' | 'quickFeedback') {
     if (this.loading()) return false;
     const profile = this.profile();
@@ -94,7 +129,7 @@ export class PublisherAppearance {
   channelVisible(channel: 'CLASSROOM' | 'EVENT' | 'QUICK') {
     const menu = this.navigation();
     if (menu && !menu.channels.includes(channel)) return false;
-    // Der Quiz-Einstieg kann auch nur auf den redaktionellen Quicklink hinweisen.
+    // Der Quiz-Einstieg kann auch nur auf den redaktionellen Quizlink hinweisen.
     if (channel === 'CLASSROOM') return true;
     return this.channelAllowed(channel === 'EVENT' ? 'qa' : 'quickFeedback');
   }

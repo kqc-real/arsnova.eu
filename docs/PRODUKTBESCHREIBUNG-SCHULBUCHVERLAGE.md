@@ -52,7 +52,7 @@ Mara und ihr Kollege arbeiten am selben Lehrwerk. Beide melden sich mit ihrem pe
 2. **Ausarbeiten.** Sie bearbeitet Fragen, Antwortmöglichkeiten und Lösungen, ergänzt Erklärungen und verknüpft Aufgaben mit Lernzielen. Grundlegende Textformatierung und mathematische Formeln erleichtern die fachgerechte Darstellung.
 3. **Abbildungen einbinden.** Für den Wasserkreislauf hinterlegt sie die HTTPS-Adresse einer vom Verlag bereitgestellten Grafik und einen Alternativtext. In der Vorschau prüft sie, ob die Abbildung lesbar und die Frage verständlich ist.
 4. **Den Entwurf speichern.** Die Redaktion kann die Arbeit an einem anderen Gerät fortsetzen. Die bisherige Veröffentlichung bleibt im Unterricht verfügbar.
-5. **Veröffentlichen und aktivieren.** Nach der Veröffentlichung gibt eine berechtigte Person den Buchlink separat frei. Erst dann erscheinen Adresse und QR-Code und Lehrkräfte können das Quiz starten.
+5. **Veröffentlichen und aktivieren.** Nach der Veröffentlichung gibt eine berechtigte Person den Quizlink separat frei. Die Redaktion kann die Adresse für ein Freitagsquiz auf der Verlagswebsite einbinden oder einen QR-Code im Buch drucken. Beides führt Lehrkräfte zur Quizvorschau.
 
 ### Verlässliche Zuordnung über mehrere Bearbeitungen
 

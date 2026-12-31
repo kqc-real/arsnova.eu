@@ -25,7 +25,7 @@
               <h1 id="home-hero-title">{{ copy.title }}</h1>
               <p>{{ copy.subtitle }}</p>
             } @else {
-              <h1 id="home-hero-title" i18n="@@school.title">Quiz zum Schulbuch</h1>
+              <h1 id="home-hero-title" i18n="@@school.title">Quiz für die Klasse</h1>
               <p i18n="@@school.join">
                 Gib den Code deiner Lehrkraft ein oder scanne den QR-Code im Unterricht.
               </p>
@@ -325,12 +325,18 @@
         @if (classroomHint(); as hint) {
           <p class="school-teacher__hint">{{ hint }}</p>
         }
-        <div class="home-host-chooser">
-          <ng-container [ngTemplateOutlet]="homePreset" />
-          @if (appearance.channelVisible('EVENT') || appearance.channelVisible('QUICK')) {
-            <ng-container [ngTemplateOutlet]="hostOptions" />
-          }
-        </div>
+        @if (
+          appearance.showPresetSwitcher() ||
+          appearance.channelVisible('EVENT') ||
+          appearance.channelVisible('QUICK')
+        ) {
+          <div class="home-host-chooser">
+            <ng-container [ngTemplateOutlet]="homePreset" />
+            @if (appearance.channelVisible('EVENT') || appearance.channelVisible('QUICK')) {
+              <ng-container [ngTemplateOutlet]="hostOptions" />
+            }
+          </div>
+        }
         @if (appearance.profile()?.editorialAccess) {
           <a
             matButton="outlined"
@@ -358,32 +364,34 @@
       </div>
     }
     <ng-template #homePreset>
-      <div
-        class="home-preset"
-        role="group"
-        i18n-aria-label="@@topToolbar.choosePresetAria"
-        aria-label="Preset auswählen"
-        [attr.inert]="syncLinkVisible() ? '' : null"
-      >
-        <button
-          type="button"
-          [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          (click)="themePreset.setPreset('spielerisch')"
+      @if (appearance.showPresetSwitcher()) {
+        <div
+          class="home-preset"
+          role="group"
+          i18n-aria-label="@@topToolbar.choosePresetAria"
+          aria-label="Preset auswählen"
+          [attr.inert]="syncLinkVisible() ? '' : null"
         >
-          <mat-icon aria-hidden="true">celebration</mat-icon>
-          <span i18n>Spielerisch</span>
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="themePreset.preset() === 'serious'"
-          [attr.aria-disabled]="themePreset.presetLocked() || null"
-          (click)="themePreset.setPreset('serious')"
-        >
-          <mat-icon aria-hidden="true">work</mat-icon>
-          <span i18n>Seriös</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            [attr.aria-pressed]="themePreset.preset() === 'spielerisch'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            (click)="themePreset.setPreset('spielerisch')"
+          >
+            <mat-icon aria-hidden="true">celebration</mat-icon>
+            <span i18n>Spielerisch</span>
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="themePreset.preset() === 'serious'"
+            [attr.aria-disabled]="themePreset.presetLocked() || null"
+            (click)="themePreset.setPreset('serious')"
+          >
+            <mat-icon aria-hidden="true">work</mat-icon>
+            <span i18n>Seriös</span>
+          </button>
+        </div>
+      }
     </ng-template>
     <ng-template #hostOptions>
       <div class="home-scenario" [attr.inert]="syncLinkVisible() ? '' : null">

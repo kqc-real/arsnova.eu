@@ -199,6 +199,58 @@ trpcDodIt(
     expect(db.quiz.create).not.toHaveBeenCalled();
   },
 );
+it('bindet Spieloptionen nur an die freigegebene Klasse, unabhängig von Präsentation und Timer', async () => {
+  const locked = await preview();
+  expect(locked.gameOptions).toBeUndefined();
+  db.publisherQuiz.findFirst.mockResolvedValue({
+    ...row,
+    allowGameOptions: true,
+    allowTimer: false,
+    allowPresentation: false,
+  });
+  const view = await preview();
+  const options = {
+    ...view.gameOptions!,
+    showLeaderboard: !document.quiz.showLeaderboard,
+    enableSoundEffects: !document.quiz.enableSoundEffects,
+  };
+  expect(view.gameOptions?.showLeaderboard).toBe(document.quiz.showLeaderboard);
+  const input = start(view);
+  const send = () =>
+    api.startProtectedSession({ ...input, options: { ...input.options, gameOptions: options } });
+  db.publisherQuiz.findFirst.mockResolvedValue(row);
+  await expect(send()).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  db.publisherQuiz.findFirst.mockResolvedValue({
+    ...row,
+    allowGameOptions: true,
+    allowTimer: false,
+    allowPresentation: false,
+  });
+  for (const field of [
+    { defaultTimer: 40 },
+    { preset: 'SERIOUS' },
+    { enablePeerInstruction: true },
+  ]) {
+    await expect(
+      api.startProtectedSession({
+        ...input,
+        options: { ...input.options, gameOptions: { ...options, ...field } },
+      }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  }
+  expect(db.quiz.create).not.toHaveBeenCalled();
+  await send();
+  expect(db.quiz.create.mock.calls[0]![0].data).toMatchObject({
+    showLeaderboard: options.showLeaderboard,
+    enableSoundEffects: options.enableSoundEffects,
+    publisherBinding: {
+      adjustments: { gameOptions: true, presentation: false, timer: false },
+      options: { gameOptions: options },
+    },
+  });
+  expect((await preview()).gameOptions).toEqual(view.gameOptions);
+});
+
 it('weist erfundene Stände, fremde Fragen und nicht freigegebene Änderungen ab', async () => {
   db.publisherQuiz.findFirst.mockResolvedValue({
     ...row,

@@ -78,6 +78,7 @@ export function listPublications(ctx: PublisherContext, input: PublisherGetQuiz)
         allowOrder: true,
         allowTimer: true,
         allowPresentation: true,
+        allowGameOptions: true,
         bookLink: true,
         publications: { select: historyFields, orderBy: { number: 'desc' } },
       },
@@ -108,6 +109,7 @@ export function listPublications(ctx: PublisherContext, input: PublisherGetQuiz)
         order: row.allowOrder,
         timer: row.allowTimer,
         presentation: row.allowPresentation,
+        ...(row.allowGameOptions && { gameOptions: true }),
       },
     };
   });
@@ -286,6 +288,7 @@ export async function updateLaunchPolicy(ctx: PublisherContext, input: Publisher
       allowOrder: adjustments.order,
       allowTimer: adjustments.timer,
       allowPresentation: adjustments.presentation,
+      allowGameOptions: adjustments.gameOptions ?? false,
       ...(choice !== undefined && { launchOverride: override }),
       ...((protection || modeChanged) && {
         launchAccessMode: revoke ? null : mode,
@@ -333,6 +336,7 @@ export async function resolveLaunchTarget(tx: Prisma.TransactionClient, slug: st
       allowOrder: true,
       allowTimer: true,
       allowPresentation: true,
+      allowGameOptions: true,
     },
   });
   if (!row?.publishedVersionId || row.archivedAt || !row.linkEnabled || !ready(row, profile))

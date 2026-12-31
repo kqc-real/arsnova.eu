@@ -1,6 +1,6 @@
 # arsnova.eu – ausführliche Funktionsübersicht der App
 
-> Stand dieser Übersicht: 2026-09-21
+> Grundstand vom 21. September 2026, ergänzt am 29. Dezember 2026 um [Phase 0](diagrams/phase-0.md).
 >
 > Grundlage: Auswertung des aktuellen Repos, insbesondere `apps/frontend`, `apps/backend`, `libs/shared-types`, `prisma/schema.prisma`, `README.md`, `docs/README.md`, `docs/ROUTES_AND_STORIES.md`, `docs/TESTING.md` und der Feature-Dokumente unter `docs/features/`.
 
@@ -27,14 +27,15 @@ Der Kern der Anwendung ist:
 - **PWA-fähig** für mobile Nutzung
 - auf **Datensparsamkeit und DSGVO-orientierten Betrieb** ausgelegt
 
-Die App trennt klar zwischen vier Rollen:
+Für Live-Sitzungen, Betrieb und die optionale Redaktion gibt es folgende Rollen.
 
 - **Host / Lehrperson**: erstellt Inhalte und steuert Live-Sessions
 - **Present / Beamer**: zeigt die öffentliche Raumansicht
 - **Teilnehmende**: treten per Code oder QR bei und interagieren
 - **Admin / Betreiber**: betreibt, prüft, sperrt, exportiert und kommuniziert plattformweit
+- Die **Redaktion** bearbeitet und veröffentlicht Vorlagen in den freigeschalteten Arbeitsbereichen.
 
-Rollenrechte werden dabei **nicht nur über die URL**, sondern zusätzlich über Tokens bzw. serverseitige Prüfungen abgesichert:
+Der Server prüft die Rechte je Aktion. Die Adresse allein verleiht keine Berechtigung.
 
 - Host- und Present-Zugriffe sind an **Host-Tokens** gebunden. Dasselbe Token steuert das Blitzlicht der Session.
 - Admin-Funktionen laufen über separate **Admin-Session-Tokens**.
@@ -47,6 +48,8 @@ Rollenrechte werden dabei **nicht nur über die URL**, sondern zusätzlich über
 | Startseite      | `/`                                                                                  | Session-Code eingeben, letzte Sessions öffnen, Quiz/Q&A/Blitzlicht starten, MOTD sehen                     |
 | Quiz-Sammlung   | `/quiz`                                                                              | Eigene Quizze lokal verwalten, importieren, exportieren, live schalten                                     |
 | Quiz-Erstellung | `/quiz/new`, `/quiz/:id`, `/quiz/:id/preview`                                        | Quiz anlegen, bearbeiten, prüfen, direkt aus der Vorschau starten                                          |
+| Redaktion       | `/publisher/login`, `/publisher/quiz/:workspaceId`                                   | Vorlagen im Arbeitsbereich pflegen, veröffentlichen und Quizlinks freigeben                                |
+| Quizstart       | `/publisher/book/:slug`                                                              | Als Lehrkraft die Fassung prüfen und eine eigene Klasse starten                                            |
 | Quiz-Sync       | `/quiz/sync/:docId`                                                                  | Quiz-Sammlung auf einem zweiten Gerät oder mit anderen Personen synchron öffnen                            |
 | Join            | `/join`, `/join/:code`                                                               | Code-Eingabe bzw. direkter Einstieg für Teilnehmende in eine Session                                       |
 | Session Host    | `/session/:code/host`                                                                | Lehrendensteuerung für Quiz, Q&A und Blitzlicht                                                            |
@@ -141,7 +144,7 @@ Die Quiz-Sammlung ist der **inhaltliche Arbeitsbereich** für Hosts. Sie ist deu
 
 ### 3.1 Grundprinzip: local-first und kontoarm
 
-Quiz-Inhalte werden zunächst **lokal im Browser** gehalten. Die App benötigt dafür kein persönliches Nutzerkonto. Erst beim Live-Start wird eine serverseitige Kopie hochgeladen und an eine Session gebunden.
+Die eigene Sammlung liegt zunächst **lokal im Browser**. Die App benötigt dafür kein persönliches Nutzerkonto. Erst beim Live-Start wird eine serverseitige Kopie hochgeladen und an eine Session gebunden.
 
 **Ergänzung vom 27. Dezember 2026 zu [Phase 0a](implementation/phase-0a/DURCHLAEUFE.md).** Editor und Vorschau greifen auf denselben Entwurf zu. Bei einem Konflikt bleiben die eigenen Eingaben erhalten. Import und Duplikat erzeugen neue IDs und ordnen die Lernziele der neuen Kopie zu. Eine Sammlungssicherung erhält die fachlichen IDs. Sie überträgt keinen privaten Zugriff auf frühere Ergebnisse.
 
@@ -275,6 +278,18 @@ Umgesetzt sind:
 - Auflösen einer geteilten Verknüpfung, ohne lokale Daten zu verlieren
 
 Das ist funktional relevant: Die App kann nicht nur Quizze erstellen, sondern dieselbe Sammlung über mehrere Geräte hinweg weiterbearbeiten.
+
+### 3.10 Optionale Publisher Edition
+
+Der [synchrone Verlagskern aus 0b](implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss) ist integriert. Die produktive Freischaltung steht aus. Ohne Verlagsprofil bleibt der bisherige Einstieg in die eigene Sammlung erhalten.
+
+1. **Redaktion anmelden.** Das persönliche Konto erhält je Arbeitsbereich eine Rolle und Einzelrechte. »Zur Redaktion« im Adminbereich führt zur Anmeldung. Die technische Verwaltung hat eigene Rechte.
+2. **Im Team bearbeiten.** Der gemeinsame Editor speichert den Verlagsentwurf auf dem Server. Bei konkurrierenden Änderungen bleibt die eigene Arbeitskopie zum Abgleich stehen. Import, Einzelexport und Gesamtexport nutzen den freigegebenen Bereich. Die lokale Sammlung und ihr Geräteabgleich bleiben getrennt.
+3. **Veröffentlichen und drucken.** Die Redaktion veröffentlicht eine gespeicherte Fassung und gibt deren Quizlink gesondert frei. Erst dann zeigt die Oberfläche Adresse, QR-Code und Druckaktion. Spätere Änderungen am Entwurf erreichen den Link erst nach erneuter Veröffentlichung.
+4. **Klasse starten.** Die Lehrkraft öffnet die Buchadresse, je nach Profil offen, mit Passwort oder Quiztoken. Die Vorschau zeigt formatierte Fragen mit Formeln ohne Antwortoptionen oder Lösungen. Je nach Freigabe lassen sich Auswahl, Reihenfolge, Zeit und Präsentation anpassen. Jede Klasse erhält einen eigenen Raum und Beitrittscode.
+5. **Bericht sichern.** Je nach [Ergebnisregel](features/session-lifecycle.md#verlagsläufe-der-phase-0b) erhält die Lehrkraft die CSV nur beim Abschluss oder kann innerhalb der Frist erneut exportieren. Der Vorlagenexport der Redaktion enthält keine Klassenergebnisse.
+
+Die [Vorschläge für Westermann in 0c](diagrams/phase-0.md#westermann) umfassen die Wahl der Schutzart je Quiz, persönliche Rückmeldung und das Arbeiten im eigenen Tempo. Das Profil V1 unterstützt synchronen Unterricht mit gemeinsamer Auflösung durch die Lehrkraft.
 
 ## 4. Live-Sessions und Rollenmodell
 

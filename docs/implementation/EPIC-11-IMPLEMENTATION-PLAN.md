@@ -5,7 +5,7 @@
 **Ziel.** Ein serverseitig geschützter Redaktionsbereich je Verlag mit persönlichen Konten und dem bestehenden `/quiz`-Ablauf. Westermann ist die erste Referenzimplementierung der [Publisher Edition](PHASE-0B-IMPLEMENTATION-PLAN.md#publisher-edition). Jeder Verlag betreibt eine isolierte Instanz derselben Anwendung. Die Fachlogik prüft Funktionen und Rechte unabhängig vom Verlagsnamen.
 
 **Backlog-Bezug:** `Epic 11` in [`../../Backlog.md`](../../Backlog.md)  
-**Status.** Beauftragung für Januar 2027 vorgesehen. Leistungsumfang und Zusatzpakete sind noch abzustimmen.
+**Status am 29. Dezember 2026.** Der [Kern aus 0b](PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss) ist in `main` integriert. Die Beauftragung ist für Januar 2027 vorgesehen. Die [Matrix](PHASE-0B-IMPLEMENTATION-PLAN.md#abnahmematrix) trennt technische Nachweise und fachliche Abnahme. Für Westermann sind die [fünf Profilentscheidungen](../../Backlog.md#westermann-0c) und die Zusatzpakete noch abzustimmen.
 
 **Abgrenzung.** Die [zentrale Instanzverwaltung](ADMIN-FLOW.md#instanzverwaltung) gehört zur Plattform (Epic 9). In 0b.3 führt »Zur Redaktion« aus dem bestehenden Adminbereich zum persönlichen Verlagszugang. Redaktionelle Aktionen bleiben an die Mitgliedschaft nach M10 gebunden. Lizenz- und Signaturmodelle für geschützte Einzelimporte sowie eine zweite Live-Quiz-Implementierung gehören nicht zu Epic 11.
 
@@ -13,22 +13,13 @@
 
 ## Kurzfassung
 
-Die empfohlene Umsetzung baut **keinen zweiten Quiz-Editor** und **keine zweite Live-Session-Logik** auf.
-
-Stattdessen werden drei vorhandene Staerken gezielt wiederverwendet:
+Der [Weg vom Entwurf zum Unterricht](../diagrams/phase-0.md) nutzt drei gemeinsame Bausteine.
 
 1. Beide Bereiche verwenden dieselben Quiz-Komponenten. Der Verlagsbereich bearbeitet Entwürfe mit stabilen Fragen-IDs in einem eigenen Zustand im Arbeitsspeicher.
 2. `QuizExportSchema` und die gemeinsamen Validierungs- und Konvertierungsfunktionen bilden die Grundlage für Dateiaustausch und Redaktionsspeicher.
 3. Freier Start und Verlagsstart verwenden nach ihrer jeweiligen serverseitigen Freigabe dieselbe Logik für Live-Kopie und Session. Der Legacy-Historienabgleich bleibt im freien Upload.
 
-Der neue Redaktionsbereich wird daher als **separater Workspace-Modus** ueber dieselben Quiz-Komponenten eingefuehrt:
-
-- neuer Login- und Router-Namensraum fuer Verlagsaccounts
-- neue serverseitige Persistenz fuer Verlagsquizze
-- kleine Frontend-Fassade, die in Verlagsmodus dieselben Quiz-Komponenten mit servergespeicherten Daten speist
-- Verlagsentwürfe im eigenen Workspace bearbeiten und ausdrücklich im Verlagsspeicher speichern
-
-Die lokale Bearbeitung bleibt fuer Hosts unberuehrt. Auf der gemeinsamen Instanz gilt fuer das Live-Schalten eigener Inhalte die optionale Instanzfreigabe aus [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md). Der Verlagslink verwendet den Startschutz des jeweiligen Quiz.
+Die [Redaktion](../ROUTES_AND_STORIES.md#verlagsrouten) nutzt einen persönlichen Zugang und speichert ihre Vorlagen im Arbeitsbereich. In der eigenen Sammlung gilt die optionale Instanzfreigabe aus [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md). Das Profil `EDITORIAL` sperrt freie Uploads. Beim Quizstart bestimmt V1 die Schutzart je Instanz und die Redaktion verwaltet das Geheimnis je Quiz.
 
 Die **Abnahmekonfiguration** umfasst zwei App-Replikate (A und B) hinter Nginx mit gemeinsamem PostgreSQL und Redis. Die **Erstausstattung** umfasst sieben personalisierte Redaktionszugänge. Replikatzahl und Kontenzahl lassen sich unabhängig voneinander festlegen.
 
@@ -122,25 +113,25 @@ Westermann-Redakteurin Mara erstellt ein Quiz zum Wasserkreislauf für ein digit
 ### Die Redaktion erstellt und veröffentlicht das Quiz
 
 1. **Im Redaktionsbereich anmelden.** Mara meldet sich mit ihrem persönlichen Westermann-Konto an und legt das Quiz »Der Wasserkreislauf« an. Sie fügt eine Abbildung und fünf Fragen hinzu. Bei der Frage »Wie nennt man es, wenn flüssiges Wasser zu Wasserdampf wird?« markiert sie »Verdunstung« als richtige Antwort.
-2. **Speichern und den Quizlink veröffentlichen.** Mara speichert den Entwurf und setzt mit dem Recht zur Schutzänderung separat ein Startpasswort. Sie prüft die Vorschau, veröffentlicht die Fassung und aktiviert mit dem zusätzlichen Linkrecht den Zugang. Erst dann kopiert sie den Quizlink in das digitale Unterrichtsmaterial. Das Startpasswort stellt sie Frau Kaya zusammen mit den Unterlagen für Lehrkräfte separat bereit.
+2. **Speichern und den Quizlink veröffentlichen.** Mara speichert den Entwurf, prüft die Vorschau und veröffentlicht die Fassung. Im Passwortprofil richtet sie mit dem Recht zur Schutzänderung das Startpasswort ein. Mit dem zusätzlichen Linkrecht gibt sie den Quizlink frei. Erst dann kopiert sie den Quizlink in das digitale Unterrichtsmaterial. Das Startpasswort stellt sie Frau Kaya zusammen mit den Unterlagen für Lehrkräfte separat bereit.
 
 ### Die Lehrkraft startet das Quiz über den Link
 
-3. **Den Quizlink aus dem Material öffnen.** Frau Kaya sieht »Der Wasserkreislauf«, gibt das Startpasswort ein und startet ihre eigene Live-Sitzung. arsnova.eu zeigt ihr den QR-Code und den sechsstelligen Raumcode für ihre Klasse.
-4. **Die Klasse einladen.** Frau Kaya zeigt den QR-Code am Beamer und liest den Raumcode vor. Lina scannt den QR-Code. Amir öffnet arsnova.eu und gibt den Raumcode ein. Beide warten im Quizraum, bis Frau Kaya die erste Frage öffnet.
+3. **Den Quizlink aus dem Material öffnen.** Frau Kaya gibt das Startpasswort ein. Sie prüft in der Vorschau das Quiz »Der Wasserkreislauf« und startet ihre eigene Live-Sitzung. Die Verlagsinstanz zeigt ihr den QR-Code und den sechsstelligen Raumcode für ihre Klasse.
+4. **Die Klasse einladen.** Frau Kaya zeigt den QR-Code am Beamer und liest den Raumcode vor. Lina scannt den QR-Code. Amir öffnet die angezeigte Verlagsinstanz und gibt den Raumcode ein. Beide warten im Quizraum, bis Frau Kaya die erste Frage öffnet.
 
 ### Die Schüler:innen nehmen teil
 
 5. **Antworten und die Lösung besprechen.** Lina wählt auf ihrem Gerät »Verdunstung«, Amir wählt »Kondensation«. Beide geben ihre Antwort ab. Frau Kaya zeigt die Auflösung und erklärt den Unterschied. Anschließend öffnet sie die nächste Frage und beendet nach fünf Fragen das Quiz.
 
-Je nach Einstellung der Redaktion können Lehrkräfte das Quiz direkt starten oder geben ein Passwort oder einen vom Verlag bereitgestellten Startnachweis (Token) ein. Eine andere Lehrkraft kann denselben Verlagslink für ihre eigene Klasse verwenden. Jeder neue Start erzeugt einen eigenen Quizraum mit einem eigenen Beitrittscode für die Schüler:innen.
+Je nach Instanzprofil öffnen Lehrkräfte die Vorschau direkt, mit Passwort oder mit einem vom Verlag bereitgestellten Quiztoken. Eine andere Lehrkraft kann denselben Verlagslink für ihre eigene Klasse verwenden. Jeder neue Start erzeugt einen eigenen Quizraum mit einem eigenen Beitrittscode für die Schüler:innen.
 
 ---
 
 ## Harte Leitplanken
 
-1. **Kein zweiter Editor-Stack.** `quiz-list`, `quiz-new`, `quiz-edit`, `quiz-preview` und `quiz.component` werden wiederverwendet.
-2. **Kein Bruch im Local-First-Pfad.** Der bestehende `/quiz`-Bereich bleibt fuer normale Hosts unveraendert.
+1. **Gemeinsamer Editor.** Die Verlagsbibliothek hat eine eigene Liste. Redaktion und lokale Sammlung verwenden denselben Editor und dieselbe Vorschau.
+2. **Lokale Sammlung.** Ohne Verlagsprofil bleibt der bestehende `/quiz`-Bereich unverändert.
 3. **Performanceziel.** Explizites Speichern und paginierte Metadatenlisten halten die Editorlast gering. Die Lastabnahme misst die Wirkung paralleler Verlagsstarts auf laufende Abstimmungen.
 4. **Maximale Wiederverwendung.** Bestehende Import-/Export-, Validierungs- und Upload-Funktionen werden extrahiert oder gekapselt, nicht dupliziert.
 5. **Klare Produktgrenze.** Verlagszugang ist ein eigener Bereich mit eigener Auth und eigener Persistenz, aber ohne neue Bearbeitungs-UX.
@@ -200,7 +191,7 @@ Die bestehenden Komponenten injizieren weiter `QuizStoreService`, im Verlagsrout
 
 Die bestehenden Quiz-Komponenten werden auf einen schmalen `QuizWorkspaceFacade`-Vertrag umgestellt.  
 `LocalQuizWorkspaceFacade` delegiert nahezu 1:1 an `QuizStoreService`.  
-`PublisherQuizWorkspaceFacade` verwaltet getrennte Verlagsentwürfe und verwendet `publisher.*` für Login, Speicherung, Quizlinks und Gesamtexport.
+`PublisherQuizWorkspaceFacade` bindet den Entwurf an den Arbeitsbereich. Anmeldung, Bibliothek und Veröffentlichung nutzen die jeweils zuständigen `publisher.*`-Aufrufe.
 
 **Vorteile**
 
@@ -253,31 +244,20 @@ Die Vorlage einschließlich Lösungen verbleibt im Verlagsarbeitsbereich bis zur
 
 ### 1.1 Auth
 
-[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. [0b.3 · Editor und Import](phase-0b/0b.3-editor-und-import.md) ergänzt die Prüfung von `EXPORT_QUIZ` und den Wechsel zwischen technischer und persönlicher Anmeldung. [0b.4 · Veröffentlichung und Link](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt die Rechte für Freigaben, Richtlinie, Archiv und Löschen. Die Startprüfung folgt in 0b.5.
+[0b.1 · Zugang und Labor](phase-0b/0b.1-zugang-und-labor.md) beschreibt den implementierten Zugang, den Betriebsweg und die offenen Entscheidungen. [0b.2 · Entwürfe und Revisionen](phase-0b/0b.2-entwuerfe-und-revisionen.md) prüft die Mitgliedschaft für Liste, Detail, Anlage, Import und Speichern. [0b.3 · Editor und Import](phase-0b/0b.3-editor-und-import.md) ergänzt die Prüfung von `EXPORT_QUIZ` und den Wechsel zwischen technischer und persönlicher Anmeldung. [0b.4 · Veröffentlichung und Link](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt die Rechte für Freigaben, Richtlinie, Archiv und Löschen. [0b.5](phase-0b/0b.5-unterrichtsstart.md) prüft den Quizstart, [0b.6](phase-0b/0b.6-export-und-fristen.md) den Gesamtexport und die Ergebnisfristen.
 
-Der Zugang folgt dem Admin-Sitzungsmuster für persönliche Konten.
-
-- neue Datei `apps/backend/src/lib/publisherAuth.ts`
-- Login nicht ueber `ADMIN_SECRET`, sondern ueber persoenliche Accounts
-- Verlagssitzungen mit eigener Token-Klasse und TTL im gemeinsamen Redis speichern. Beide Apps prüfen Token, Ablauf und Kontostatus serverseitig. Logout und Sperrung wirken replikatübergreifend.
-- Login-Versuche über ein gemeinsames Redis-Budget begrenzen. Bei nicht prüfbarer Verlagssitzung geschützte Aufrufe ablehnen.
-- neuer `publisherProcedure` in `apps/backend/src/trpc.ts`
-- separater Header, z. B. `x-publisher-token`
-
-Der Seed-/Ops-Pfad stellt die gewünschten Konten einzeln bereit. Zusätzliche Konten werden über denselben Weg angelegt. Datenmodell, Anmeldung und Berechtigungsprüfung sind von der Zahl der bereitgestellten Konten unabhängig.
-
-**Wichtig:** Wiederverwendet wird nur das Session-Token-Muster, nicht das bestehende Shared-Secret-Konzept.
+Die [Anmeldung](../../apps/backend/src/lib/publisherAuth.ts) prüft das persönliche Konto. Redis hält die Sitzung und das gemeinsame Anmeldebudget. Die [tRPC-Middleware](../../apps/backend/src/trpc.ts) prüft die Sitzung aus `x-publisher-token`. Die [Berechtigungsprüfung](../../apps/backend/src/lib/publisherAccess.ts) bindet Aktionen an den Arbeitsbereich. Das technische Admin-Token verleiht keine Rechte in der Redaktion. Für weitere Konten gilt derselbe [Betriebsweg](../../apps/backend/src/publisherOperator.ts).
 
 ### 1.2 Persistenz
 
-Minimaler Prisma-Schnitt fuer v1:
+Das [Datenmodell](../diagrams/diagrams.md#verlagsmodell) zeigt die acht Verlagsmodelle aus dem [Prisma-Schema](../../prisma/schema.prisma). `PublisherProfile` enthält die unveränderlichen Profilrevisionen der Instanz. `PublisherLaunchAttempt` hält den Prüfwert, die Frist und den Verbrauch eines autorisierten Vorschauversuchs.
 
 #### `PublisherAccount`
 
 - `id`
 - `username`
 - `displayName`
-- `passwordHash`
+- `passwordHash` und `credentialVersion`
 - `active`
 - `lastLoginAt`
 - `createdAt`
@@ -295,11 +275,11 @@ Bei der Erstveröffentlichung die Linkaktivierung separat autorisieren. Spätere
 
 **Auftragswiederholung (T82).** Vor dem ersten Senden eine Auftragskennung festlegen. Arbeitsbereich, Person, Quiz, Aktion, erwartete Revisionen, Quellfassung und bestätigte Auswahl an den Auftrag binden. Ergebnis-ID, Fassung und Zeigerwechsel gemeinsam festschreiben. Nach erneuter Rechteprüfung zuerst einen bereits abgeschlossenen Auftrag erkennen, erst bei neuen Aufträgen die erwarteten Versionen prüfen. Dasselbe Ergebnis auch bei späterem Zeigerwechsel zurückgeben, ohne erneut zu veröffentlichen. Geänderte Nutzdaten unter gleicher Kennung ablehnen. Nach Löschung oder Rechteentzug keine Inhalte zurückgeben oder wiederherstellen.
 
-**Drei Versionsstände (T77).** `revision` schützt nur das Entwurfsdokument. `publishedVersionId` bezeichnet den freigegebenen Inhalt einschließlich öffentlicher Metadaten. `policyRevision` schützt Linkstatus, Startschutz und erlaubte Anpassungen. Diese Richtlinie getrennt mit erwarteter Revision und passendem Einzelrecht aktualisieren. Nur Änderungen an autorisierten Feldern zulassen. Jede Änderung erhöht die Richtlinienrevision und gilt sofort für neue Starts. Die erste Veröffentlichung aktiviert den Link nur auf ausdrücklichen Wunsch mit entsprechender Berechtigung und aktualisiert die Richtlinie atomar. Eine bereits gesetzte Sperre bleibt bestehen. Passwortrotation, Sperre und Rechteänderungen erfordern keine Veröffentlichung. Speichern eines Entwurfs verändert keine Richtlinie.
+**Drei Versionsstände (T77).** `revision` schützt nur das Entwurfsdokument. `publishedVersionId` bezeichnet den freigegebenen Inhalt einschließlich öffentlicher Metadaten. `policyRevision` schützt Linkstatus, Startschutz und erlaubte Anpassungen. Diese Richtlinie getrennt mit erwarteter Revision und passendem Einzelrecht aktualisieren. Nur Änderungen an autorisierten Feldern zulassen. Jede Änderung erhöht die Richtlinienrevision und gilt sofort für neue Starts. Die erste Veröffentlichung reserviert den gesperrten Link. Erst `publisher.setLinkEnabled` mit `MANAGE_LINK` und passendem Schutz gibt ihn frei. Eine bereits gesetzte Sperre bleibt bestehen. Passwortrotation, Sperre und Rechteänderungen erfordern keine Veröffentlichung. Speichern eines Entwurfs verändert keine Richtlinie.
 
 #### `PublisherQuiz`
 
-[0b.2](phase-0b/0b.2-entwuerfe-und-revisionen.md) liefert den Entwurf mit einer eigenen, eindeutigen `sourceQuizId` für das V2-Dokument. [0b.4](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt Veröffentlichung, Archiv und Startschutz. Die stabile Kennung `publicLinkSlug` aus dem Zielmodell liegt als `PublisherBookLink.slug` mit ursprünglicher Domain und Sprache in einer eigenen Tabelle. Beim Löschen bleibt diese Reservierung ohne Quizbezug erhalten.
+[0b.2](phase-0b/0b.2-entwuerfe-und-revisionen.md) liefert den Entwurf mit einer eigenen, eindeutigen `sourceQuizId` für das V2-Dokument. [0b.4](phase-0b/0b.4-veroeffentlichung-und-link.md) ergänzt Veröffentlichung, Archiv und Startschutz. Die stabile Kennung liegt als `PublisherBookLink.slug` mit ursprünglicher Domain und Sprache in einer eigenen Tabelle. Beim Löschen bleibt diese Reservierung ohne Quizbezug erhalten.
 
 Entwürfe lassen sich auch speichern, wenn alle Fragen deaktiviert sind. Veröffentlichung und Wiederveröffentlichung setzen mindestens eine aktive Frage in der jeweiligen Quelle voraus. Ein Wechsel des Startschutzes im Instanzprofil sperrt in derselben Transaktion alle freigegebenen Links und erhöht nur deren Richtlinienrevision. Eine Rücknahme des Profils erteilt keine Freigabe. Ein Wechsel der Marke allein erhält den Freigabestand.
 
@@ -312,7 +292,7 @@ Entwürfe lassen sich auch speichern, wenn alle Fragen deaktiviert sind. Veröff
 - `questionCount`
 - `document Json`
 - `revision`
-- `publicLinkSlug`
+- `sourceQuizId`
 - `linkEnabled` (Freigabe der Redaktion unabhängig vom Startschutz)
 - `launchAccessMode`
 - `launchSecretHash`
@@ -336,37 +316,24 @@ Die Verlagsvorlage liegt dauerhaft in `PublisherQuiz`. Beim Live-Start entsteht 
 
 ### 1.3 Router
 
-Neuer Router `apps/backend/src/routers/publisher.ts` mit drei Ebenen:
+Der [Router](../../apps/backend/src/routers/publisher.ts) unterscheidet vier Zugangswege. Die Namen in der Tabelle stehen unter `publisher.*`.
 
-#### Oeffentliche Procedures
+| Prüfung                                 | Aufrufe                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `publicProcedure`                       | `presentation`, `login`, `getLaunchInfo`, `previewLaunch`. Die Vorschau prüft den aktuellen Schutz und liefert keine Lösungen. |
+| `quizUploadAttemptProcedure`            | `startProtectedSession` prüft den persönlichen Startversuch oder die Quittung für denselben Auftrag.                           |
+| `publisherSessionProcedure`             | `logout` erlaubt das Abmelden auch bei gesperrtem Profil.                                                                      |
+| `publisherProcedure` · Konten           | `whoami`, `members`, `changeMembership`, `transferAdministration`                                                              |
+| `publisherProcedure` · Vorlagen         | `listQuizzes`, `getQuiz`, `createQuiz`, `saveQuiz`, `exportQuiz`, `exportWorkspace`                                            |
+| `publisherProcedure` · Veröffentlichung | `publishQuiz`, `listPublications`, `republishVersion`, `setLinkEnabled`, `updateLaunchPolicy`, `archiveQuiz`, `deleteQuiz`     |
 
-- `publisher.login`
-- `publisher.getLaunchInfo`
-- `publisher.getLaunchOptions` (erst nach erfolgreicher Prüfung des Startschutzes)
-- `publisher.startProtectedSession`
-
-#### Session-Geschuetzte Procedures
-
-- `publisher.logout`
-- `publisher.whoami`
-
-#### Geschuetzte Redaktions-Procedures
-
-- `publisher.listQuizzes`
-- `publisher.getQuiz`
-- `publisher.createQuiz`
-- `publisher.saveQuiz`
-- `publisher.setLinkEnabled` und `publisher.updateLaunchPolicy` (jeweiliges Einzelrecht und erwartete `policyRevision` prüfen)
-- `publisher.deleteQuiz`
-- `publisher.publishQuiz`, `publisher.listPublications`, `publisher.republishVersion` und `publisher.archiveQuiz`
-- `publisher.manageMembership` und `publisher.transferAdministration`
-- `publisher.exportWorkspace` und `publisher.exportQuiz` mit Exportrecht, ohne Zugangsdaten, Startnachweise oder Ergebnisse
+Die [Rechtematrix](../../Backlog.md#verlagsrechte) trennt die Aktionen. Der Vorlagenexport enthält weder Zugangsdaten noch Startnachweise oder Ergebnisse.
 
 ### 1.4 Live-Start ueber bestehende Infrastruktur
 
 1. `publisher.startProtectedSession` löst den Link serverseitig zur freigegebenen Veröffentlichung auf und prüft bei jedem neuen Start Arbeitsbereichsstatus, Linkfreigabe und aktuellen Startschutz. Der Client übermittelt die Linkkennung und den persönlichen Versuchsnachweis aus der autorisierten Vorschau. Die Freigabe gilt für den Start dieser Vorlage.
-2. Die reine Abbildung nach `QuizUploadInput` aus `QuizStoreService.getUploadPayload(...)` extrahieren. Sie übernimmt stabile Quellfragen-IDs und die bestehenden Regeln zum Filtern deaktivierter Fragen und betroffener Lernziele. Der freie Start liefert sein lokal aufbereitetes Dokument, der Verlagsstart seine veröffentlichte Fassung und den serverseitig bestimmten Historienkontext.
-3. Validierung, Anlegen der Live-Kopie und Session-Erstellung aus [`quiz.upload`](../../apps/backend/src/routers/quiz.ts#L390) und [`session.create`](../../apps/backend/src/routers/session.ts#L5844) als gemeinsame interne Funktionen verwenden. Die öffentlichen tRPC-Einstiege behalten ihre Instanzprüfung nach [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md#3-start-über-einen-verlagslink-und-späterer-quizwechsel). Der Verlagseinstieg verwendet seine eigene Linkfreigabe. Beide Wege erhalten die clusterweiten Budgets für Upload-Versuche, Upload-Größe und -Komplexität sowie Session-Erstellung mit Shared NAT.
+2. Der Server bereitet das [Verlagsquiz](../../apps/backend/src/lib/publisherStart.ts) mit `preparePublisherUpload` auf. Die Auswahl erhält die Quellfragen-IDs und berücksichtigt deaktivierte Fragen sowie betroffene Lernziele. Der freie Start liefert sein lokal aufbereitetes Dokument, der Verlagsstart seine veröffentlichte Fassung und den serverseitig bestimmten Historienkontext.
+3. Beide Startwege verwenden [`writeQuizSnapshot`](../../apps/backend/src/lib/freeQuiz.ts) für die Live-Kopie und die gemeinsame Raumverwaltung. Die öffentlichen tRPC-Einstiege behalten ihre Instanzprüfung nach [ADR-0037](../architecture/decisions/0037-optional-instance-create-gate.md#3-start-über-einen-verlagslink-und-späterer-quizwechsel). Der Verlagseinstieg verwendet seine eigene Linkfreigabe. Beide Wege erhalten die clusterweiten Budgets für Upload-Versuche, Upload-Größe und -Komplexität sowie Session-Erstellung mit Shared NAT.
 4. Beim Anlegen der Live-Kopie ordnet der Server stabile Quellfragen-IDs den Fragen-IDs der Live-Kopie zu und übernimmt die Lernzielreferenzen entsprechend. Die Session übernimmt die aktuellen Teilnahmevorgaben, Teams, Ablaufregeln und Host-Zugangsdaten.
 
 **Grenze der Live-Kopie (T117–T118).** Zuerst eine getrennte Arbeitskopie vorbereiten. Auswahl, Reihenfolge und Konfiguration vor der verbindlichen Anlage autorisieren und validieren. Deaktivierte Fragen und betroffene Lernzielbezüge gemäß Uploadvertrag filtern. Bei leerer Auswahl oder ungültigen Referenzen abbrechen. Angebrochene Kopien bereinigen. Ab Anlage stehen Inhalt und Herkunft fest. Zulässige Pausen und Timersteuerung bleiben möglich. T117 prüft die bestehende Sperre im freien Pfad. Unabhängige Verlagsstarts und ihre Wiederherstellung nach T18 bleiben in 0b.
@@ -421,38 +388,13 @@ Maßgeblich ist der unveränderliche Abschlusszeitpunkt des einzelnen Verlagsdur
 
 ### 2.1 Routing
 
-Neuer Routenbaum:
+Die [Verlagsrouten](../../apps/frontend/src/app/features/publisher/publisher.routes.ts) trennen `/publisher/login`, den Arbeitsbereich `/publisher/quiz/:workspaceId` und den öffentlichen Quizlink `/publisher/book/:slug`. Die [Routenreferenz](../ROUTES_AND_STORIES.md#verlagsrouten) beschreibt Neuanlage, Vorschau und Veröffentlichung. Der Einstieg `/publisher/quiz` leitet zur Anmeldung weiter.
 
-- `/publisher/login`
-- `/publisher/quiz`
-- `/publisher/quiz/new`
-- `/publisher/quiz/:id`
-- `/publisher/quiz/:id/preview`
-
-Die konkreten [Redaktionsrouten](../../apps/frontend/src/app/features/publisher/publisher.routes.ts) enthalten seit 0b.3 den Arbeitsbereich hinter `/publisher/quiz/`. In 0b.4 führt `/:id/release` innerhalb des Arbeitsbereichs zum Verlauf und zur Druckansicht. Die öffentliche Adresse `/<sprache>/publisher/book/:slug` zeigt zunächst nur die Verfügbarkeit ohne Unterrichtsinhalte.
-
-Die bestehenden Komponenten werden wiederverwendet:
-
-- `QuizComponent`
-- `QuizListComponent`
-- `QuizNewComponent`
-- `QuizEditComponent`
-- `QuizPreviewComponent`
-
-Der bestehende lokale Bereich `/quiz` bleibt unveraendert.
-
-`quiz/sync/:docId` wird im Verlagsmodus in v1 bewusst **nicht** angeboten. Das spart Komplexitaet und vermeidet, einen nicht angefragten Sync-Anspruch mitzutragen.
+`PublisherLibraryComponent` übernimmt Liste, Import und Export. Für Neuanlage und Bearbeitung nutzt der Arbeitsbereich `QuizEditComponent` und als Kindroute `QuizPreviewComponent`. Die Veröffentlichung hat eine eigene Ansicht. Die Synchronisation der lokalen Bibliothek über Yjs bleibt getrennt.
 
 ### 2.2 Workspace-Kontext
 
-Die [Fassade aus 0a](../../apps/frontend/src/app/features/quiz/data/quiz-workspace.ts) liefert `QuizWorkspaceFacade`, `LocalQuizWorkspaceFacade` und `QUIZ_WORKSPACE`. 0b.3 bindet [PublisherQuizWorkspaceFacade](../../apps/frontend/src/app/features/publisher/publisher-workspace.ts) über `QuizWorkspaceAdapter` ein. Für den Zielentwurf sind folgende Bausteine vorgesehen.
-
-- `QuizWorkspaceMode = 'LOCAL' | 'PUBLISHER'`
-- `QuizWorkspaceFacade`
-- `LocalQuizWorkspaceFacade`
-- `PublisherQuizWorkspaceFacade`
-
-Für Liste, Editor und Vorschau die verbleibenden Direktzugriffe auf `QuizStoreService` prüfen. Den lokalen Adapter und die gemeinsame Fassade weiterverwenden.
+Die [Fassade aus 0a](../../apps/frontend/src/app/features/quiz/data/quiz-workspace.ts) bindet den jeweiligen `QuizWorkspaceAdapter` über `QUIZ_WORKSPACE` ein. Im Verlagsbereich liefert [PublisherQuizWorkspaceFacade](../../apps/frontend/src/app/features/publisher/publisher-workspace.ts) die Arbeitskopie.
 
 #### `LocalQuizWorkspaceFacade`
 
@@ -462,33 +404,19 @@ Für Liste, Editor und Vorschau die verbleibenden Direktzugriffe auf `QuizStoreS
 #### `PublisherQuizWorkspaceFacade`
 
 - Entwürfe im Arbeitsspeicher des Verlagsbereichs halten und an Konto, Arbeitsbereich und Quiz-ID binden. Editor und Vorschau verwenden denselben Entwurf. Beim Abmelden oder Kontowechsel den Entwurfszustand verwerfen.
-- Die Fassade kapselt Serverliste, Laden, Speichern, Quizlinks und Export. Für Änderungen an Fragen, Einstellungen und Lernzielen reine Funktionen gezielt wiederverwenden. Der Entwurfszustand bleibt außerhalb von `QuizStoreService`, Local Storage, IndexedDB und Yjs.
+- Die Fassade lädt und speichert den Entwurf. Die [Verlagsbibliothek](../../apps/frontend/src/app/features/publisher/publisher-library.component.ts) verwaltet die Liste und die Dateiübertragung. Die lokale Sammlung bleibt unverändert.
 - `publisher.getQuiz` liefert das gespeicherte `QuizExport` mit der Serverrevision. Beim Öffnen die Quiz-ID und `sourceQuestionId` jeder Frage direkt übernehmen. Speichern, erneutes Öffnen, Umordnen und Bearbeiten erhalten die IDs sowie die Lernzielreferenzen. `publisher.saveQuiz` erhält den Entwurf im gemeinsamen Format und dessen erwartete Revision.
 - Neue Fragen erhalten ihre ID beim Anlegen. Beim echten Dateiimport die Daten einmal normalisieren und fehlende IDs, etwa aus V1, einmalig vergeben. Beim Import als neue lokale Kopie nach [ADR-0036](../architecture/decisions/0036-learning-objective-storage-and-live-projection.md) Quiz-, Fragen-, Antwort- und Lernziel-IDs neu vergeben und alle Referenzen atomar umschreiben. Zwei Importe derselben V2-Datei müssen voneinander unabhängige Kopien ergeben. Beim Laden eines gespeicherten Entwurfs bleiben seine IDs erhalten. Die anschließende Speicherung verwendet das V2-Format mit eindeutigen Fragen-IDs.
 
 ### 2.3 UI-Verhalten
 
-Zielbild fuer Redakteur:innen:
-
-- Listenansicht sieht wie heutige Quiz-Sammlung aus
-- neuer Button-/Textzustand fuer "im Verlag speichern" statt ausschliesslich lokal
-- Editor, Vorschau, Import und Export verhalten sich gleich
-- Entwurfsstand und öffentliche Version getrennt anzeigen. Link erst nach erfolgreicher Veröffentlichung anbieten
-- Passwort-/Token-Konfiguration als zusaetzlicher Block in bestehenden Einstellungs-/Preview-Bereichen
-
-Es sollen **keine neuen grossen Spezialseiten** fuer das Redaktionsbackend gebaut werden. Unterschiede zum lokalen Flow werden nur als kleine Workspace-spezifische Zusatzaktionen sichtbar.
+Die Redaktion speichert den Entwurf ausdrücklich. Unter »Veröffentlichung und Quizlink« prüft sie Verlauf, Fassung, Startschutz und erlaubte Anpassungen. Erst nach Freigabe erscheinen Adresse, QR-Code und die Aktionen zum Kopieren und Drucken. [Druck und Linkzustände](../diagrams/phase-0.md#veröffentlichung-und-quizlink)
 
 ---
 
 ## 3. Zugriffsschutz und Quizlink
 
-Der Angebotsumfang verlangt keinen Importschutz fuer Lehrkraefte, sondern einen Startschutz fuer quizbasierte Links.
-
-Minimaler v1-Schnitt:
-
-- `launchAccessMode = NONE | PASSWORD | TOKEN`
-- `launchSecretHash` nur serverseitig gespeichert
-- `publicLinkSlug` pro Quiz stabil, `linkEnabled` bei Erstanlage aus
+V1 legt `startProtection` für die Instanz fest. `OPEN` entspricht dem Zugangsmodus `NONE`, daneben gibt es `PASSWORD` und `TOKEN`. Die Vorlage speichert den Modus in `launchAccessMode` und bei Bedarf den Prüfwert in `launchSecretHash`. `PublisherBookLink.slug` bleibt stabil. `linkEnabled` ist anfangs ausgeschaltet. Die [Schutzwahl je Quiz](phase-0c/0c.0-instanzprofile.md#startschutz-je-quiz) gehört zur Planung für 0c.
 
 **Start und Anpassungen (M12).** Je Quiz einen aktiven Schutz verwalten. Rotation und Widerruf auf beiden Apps sofort prüfen. Fehlversuche begrenzen, gültige Klassen hinter gemeinsamer IP weiter zulassen. Ein geteiltes Passwort identifiziert keine Lehrperson. Vor Autorisierung über `publisher.getLaunchInfo` keine Fragen oder Lösungen ausliefern. Nach Prüfung nur erlaubte Auswahl und Einstellungen ohne Lösungen anbieten. Beim Start Veröffentlichung und Regeln erneut prüfen. Die Vorschau an Veröffentlichungs-ID und Richtlinienrevision binden. Beide unter derselben Transaktion wie die Anlage prüfen. Bei Abweichung ohne Anlage abbrechen. Nach aktueller Autorisierung eine neue Vorschau mit weiterhin erlaubten Änderungen anbieten. Entfallene Fragen, ungültige Lernzielreferenzen und entzogene Anpassungen kennzeichnen. Erst nach erneuter Bestätigung mit neuem Versuch starten. Bei bereits bestätigtem Versuch hat die Wiederherstellung nach T18 Vorrang. Den Versuch auch an die ursprüngliche Auswahl und Einstellungen binden (T83–T84). Auslassen, Reihenfolge, Timer und Präsentation nur innerhalb der aktuellen Vorgaben auf die Kopie anwenden. Unbekannte oder doppelte IDs, leere Auswahl und zusätzliche Aufgaben ablehnen. Tatsächliche Auswahl und Reihenfolge am Durchlauf festhalten.
 
@@ -496,7 +424,7 @@ Minimaler v1-Schnitt:
 
 **[M13 · Vertrauliche Statistik](../../Backlog.md#modell-m13) (T98–T99).** Je Filter und Fassung mindestens fünf verschiedene gültige Teilnahmen oder Paare verlangen. Kleine Zellen sowie indirekt ableitbare Werte vor Speicherung und bei jedem Export unterdrücken. Ohne sicheren Differenzschutz keine Aufschlüsselung anbieten. Die optionale Statistik bleibt unabhängig vom synchronen Auftrag.
 
-**Statistik (11.5, T85–T86).** Erst nach Freigabe für Zweck, Rollen, Mindestgruppen und Löschung erfassen. Je Aufgabe alle bereitgestellten Durchläufe der Fassung, tatsächliche Öffnungen je Lauf, erreichte Teilnahmen, gültige Antworten und korrekte Antworten getrennt zählen. Einsatzquote auf bereitgestellte Läufe und Lösungsquote auf gültige bewertbare Antworten beziehen. Bei fehlendem Nenner keine Quote bilden. Distraktoren und sicher falsche Antworten mit eigener Bezugszahl ausweisen. R1, R2 und Transfer sowie tatsächliche Timer einschließlich Abweichung vom Original trennen. Bei anderer Inhaltsversion, Bewertungsregel oder Schwierigkeit eine eigene Reihe beginnen. Mindestgröße und Differenzschutz auch über Filter und Exporte anwenden. Nach Ergebnisfrist ausschließlich eigens freigegebene Gruppenaggregate ohne Personen- oder Laufkennungen bis zur vereinbarten Löschung aufbewahren. Rohdaten unterliegen weiterhin den 24-/25-Stunden-Regeln einschließlich Hold.
+**Statistik (11.5, T85–T86).** Erst nach Freigabe für Zweck, Rollen, Mindestgruppen und Löschung erfassen. Je Aufgabe alle bereitgestellten Durchläufe der Fassung, tatsächliche Öffnungen je Lauf, erreichte Teilnahmen, gültige Antworten und korrekte Antworten getrennt zählen. Einsatzquote auf bereitgestellte Läufe und Lösungsquote auf gültige bewertbare Antworten beziehen. Bei fehlendem Nenner keine Quote bilden. Distraktoren und sicher falsche Antworten mit eigener Bezugszahl ausweisen. R1, R2 und Transfer sowie tatsächliche Timer einschließlich Abweichung vom Original trennen. Bei anderer Inhaltsversion, Bewertungsregel oder Schwierigkeit eine eigene Reihe beginnen. Mindestgröße und Differenzschutz auch über Filter und Exporte anwenden. Nach Ergebnisfrist ausschließlich eigens freigegebene Gruppenaggregate ohne Personen- oder Laufkennungen bis zur vereinbarten Löschung aufbewahren. Für Rohdaten gilt die gebundene Speicherregel einschließlich Hold.
 
 **Getrennter Statistikbestand (T89–T90).** Die Speicherregel des Durchlaufs gilt für Rohdaten und alle durchlaufbezogenen Projektionen einschließlich M5. Im Fristmodell gelten die 24-/25-Stunden-Fristen ab `QuizRun.endedAt`. Für 11.5 nur bei gesondertem Auftrag und gültiger Freigabe vor Ende des Ergebniszugriffs ausreichend große, gegen Differenzbildung geschützte Gruppenwerte ohne Personen- oder Laufkennungen bilden. Getrennt speichern und zum eigenen Löschtermin entfernen. Ohne Freigabe keine Bildung oder Speicherung. Bei Widerruf auf allen Replikaten sofort Bildung, Abruf und Export sperren, betroffene Aggregate samt Caches löschen und nach Restore nicht neu erzeugen. Ein dokumentierter Hold verschiebt nur die physische Löschung erfasster Originaldaten und gewährt keinen Statistikzugriff.
 
@@ -506,7 +434,7 @@ Minimaler v1-Schnitt:
 
 **Adresse und Aktivierung (T93–T94).** Die erste Veröffentlichung reserviert eine feste Adresse. Erst nach separater Freigabe zeigt die Redaktion Adresse und QR-Code und bietet Kopieren und Drucken an. Spätere Entwürfe ändern die öffentliche Fassung nicht. Sperren, Widerruf und Archivieren blenden beides aus und verhindern neue Starts. Nach erneuter Freigabe gilt dieselbe Adresse. Nach Löschung die Kennung weder anzeigen noch neu vergeben.
 
-**Gedruckte Buchlinks.** Für fünf bis acht Jahre den Betrieb von Domain und Weiterleitungen zuordnen. Bei Migration und Betreiberwechsel Kennungen, Zuordnungen und Sperrstände übernehmen. Nach jedem Release und jeder Wiederherstellung die alten Drucke gemäß 0b.4-05 prüfen.
+**Gedruckte Quizlinks.** Für fünf bis acht Jahre den Betrieb von Domain und Weiterleitungen zuordnen. Bei Migration und Betreiberwechsel Kennungen, Zuordnungen und Sperrstände übernehmen. Nach jedem Release und jeder Wiederherstellung die alten Drucke gemäß 0b.4-05 prüfen.
 
 **Lebenszyklus des Links.** Die zuständige Redaktion kann die Freigabe aufheben und für dieselbe Vorlage wieder einschalten. Eine Arbeitsbereichssperre blockiert alle zugehörigen Links, ohne die individuelle Einstellung zu überschreiben. Entsperren reaktiviert nur zuvor freigegebene Links. Beim Löschen die Kennung dauerhaft gegen Wiedervergabe reservieren, ohne das Quizdokument dafür aufzubewahren. Auch bei deaktiviertem Startschutz müssen `publisher.getLaunchInfo` und jeder neue Start den aktuellen Status prüfen. Gesperrte oder gelöschte Links liefern weder Quizmetadaten noch Startrecht. Veraltete Startseiten und Caches dürfen das auf keiner App umgehen. Bestehende Durchläufe und ihre Fristen bleiben unabhängig.
 
@@ -631,21 +559,21 @@ Ziel: persoenliche Verlagsaccounts koennen sich anmelden; bestehende App-Pfade b
 
 | #   | Task                           | Beschreibung                                                                                                                                                                    | Hauptorte                                                                           |
 | --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 1.1 | Shared Types erweitern         | Versioniertes Zod-Instanzprofil und Schemas für `PublisherLogin`, `PublisherWhoAmI`, `PublisherQuizSummary`, `PublisherQuizDetail`, `PublisherWorkspaceExport`                  | `libs/shared-types/src/schemas.ts`                                                  |
-| 1.2 | Prisma-Modelle anlegen         | `PublisherAccount`, `PublisherWorkspace`, `PublisherMembership`, `PublisherQuiz`, `PublisherPublication`                                                                        | `prisma/schema.prisma`                                                              |
+| 1.1 | Shared Types erweitern         | Versioniertes Instanzprofil, Zugang, Vorlagen und Export                                                                                                                        | `libs/shared-types/src/publisher.ts`, `libs/shared-types/src/publisher-quiz.ts`     |
+| 1.2 | Prisma-Modelle anlegen         | Instanzprofil, Konto, Arbeitsbereich und Mitgliedschaft. Vorlagen, Veröffentlichung, Quizlink und Versuch folgen mit den jeweiligen Paketen.                                    | `prisma/schema.prisma`                                                              |
 | 1.3 | Passwort-Hashing               | Passwort je Konto mit eigenem Salt hashen und bei der Anmeldung prüfen, bevorzugt mit `crypto.scrypt`                                                                           | `apps/backend/src/lib/publisherAuth.ts`                                             |
-| 1.4 | Konto-Bereitstellung           | Erstausstattung und weitere Konten über denselben Seed-/Ops-Pfad mit generierten Passworthashes bereitstellen                                                                   | `apps/backend/scripts/*` oder DB-Provisioning                                       |
+| 1.4 | Konto-Bereitstellung           | Erstausstattung und weitere Konten über denselben Seed-/Ops-Pfad mit generierten Passworthashes bereitstellen                                                                   | `apps/backend/src/publisherOperator.ts`                                             |
 | 1.5 | Verlagssitzung und tRPC        | Token-Erzeugung, Token-Invalidierung und `publisherProcedure`                                                                                                                   | `apps/backend/src/lib/publisherAuth.ts`, `apps/backend/src/trpc.ts`                 |
 | 1.6 | Login-Router                   | `login`, `logout`, `whoami`                                                                                                                                                     | `apps/backend/src/routers/publisher.ts`                                             |
-| 1.7 | Frontend-Tokenhandling         | `get/setPublisherToken`, Header-Injektion analog zu Admin                                                                                                                       | `apps/frontend/src/app/core/trpc.client.ts`                                         |
-| 1.8 | Login-UI und Route Guard       | Verlagslogin und geschützte Verlagsrouten über `requirePublisherToken`                                                                                                          | `apps/frontend/src/app/features/publisher/*`, `apps/frontend/src/app/app.routes.ts` |
+| 1.7 | Frontend-Tokenhandling         | `publisherToken` und `changePublisherSession` mit eigenem Header                                                                                                                | `core/publisher-session.ts` und `core/trpc.client.ts`                               |
+| 1.8 | Login-UI und Route Guard       | Profil für Anmeldung und Sitzung für Arbeitsbereich prüfen                                                                                                                      | `apps/frontend/src/app/features/publisher/*`, `apps/frontend/src/app/app.routes.ts` |
 | 1.9 | Konto- und Login-Vertragstests | Hashes bei Provisionierung, gültiges und falsches Passwort, gesperrtes Konto, Arbeitsbereichsisolation und Rollenwechsel sowie Ablauf und Widerruf auf beiden Replikaten prüfen | Backend-Vertragstests und Staging                                                   |
 
 **Akzeptanz fuer Phase 1**
 
 - Die sieben Konten der Erstausstattung können sich einzeln serverseitig anmelden. Der Bereitstellungstest deckt auch eine abweichende Kontenzahl ab. Die Datenbank enthält ausschließlich gesalzene Passworthashes. Die Konto- und Login-Vertragstests für erfolgreiche Anmeldung, Ablehnung, Ablauf und replikatübergreifenden Widerruf sind bestanden.
 - `/quiz` bleibt unveraendert
-- `/publisher/quiz` ist nur mit gueltigem Verlagstoken erreichbar
+- Die Liste unter `/publisher/quiz/:workspaceId` erfordert eine gültige Verlagssitzung und Mitgliedschaft.
 
 ## Phase 2 - Serverseitiger Verlagsspeicher (Story 11.2)
 
@@ -668,13 +596,13 @@ Der [Speichervertrag für 0b.3](phase-0b/0b.2-entwuerfe-und-revisionen.md#speich
 
 Ziel: dieselben Quiz-Komponenten koennen lokal oder im Verlagsmodus betrieben werden.
 
-| #   | Task                          | Beschreibung                                                                                                | Hauptorte                                                                     |
-| --- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 3.1 | Workspace-Vertrag extrahieren | schmale `QuizWorkspaceFacade` fuer die heute benoetigten UI-Methoden                                        | `apps/frontend/src/app/features/quiz/data/*`                                  |
-| 3.2 | Lokale Fassade                | delegiert an `QuizStoreService`                                                                             | `apps/frontend/src/app/features/quiz/data/local-quiz-workspace.facade.ts`     |
-| 3.3 | Publisher-Fassade             | An Konto und Arbeitsbereich gebundene Entwürfe im Arbeitsspeicher verwalten und mit `publisher.*` verbinden | `apps/frontend/src/app/features/quiz/data/publisher-quiz-workspace.facade.ts` |
-| 3.4 | Komponenten umstellen         | `quiz-list`, `quiz-new`, `quiz-edit`, `quiz-preview` injizieren Fassade statt Store direkt                  | bestehende Quiz-Komponenten                                                   |
-| 3.5 | Routen kontextfaehig machen   | `QuizComponent` und Router-Links duerfen nicht hart auf `/quiz` verdrahtet bleiben                          | `quiz.component.ts`, Listen-/Editor-Komponenten                               |
+| #   | Task                          | Beschreibung                                                                                                | Hauptorte                                                         |
+| --- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 3.1 | Workspace-Vertrag extrahieren | schmale `QuizWorkspaceFacade` fuer die heute benoetigten UI-Methoden                                        | `apps/frontend/src/app/features/quiz/data/*`                      |
+| 3.2 | Lokale Fassade                | delegiert an `QuizStoreService`                                                                             | `apps/frontend/src/app/features/quiz/data/quiz-workspace.ts`      |
+| 3.3 | Publisher-Fassade             | An Konto und Arbeitsbereich gebundene Entwürfe im Arbeitsspeicher verwalten und mit `publisher.*` verbinden | `apps/frontend/src/app/features/publisher/publisher-workspace.ts` |
+| 3.4 | Komponenten umstellen         | Editor und Vorschau verwenden die gemeinsame Fassade                                                        | bestehende Quiz-Komponenten                                       |
+| 3.5 | Routen kontextfaehig machen   | Den aktiven Arbeitsbereich in Editor- und Vorschaulinks erhalten                                            | `quiz.component.ts`, Listen-/Editor-Komponenten                   |
 
 **Akzeptanz fuer Phase 3**
 
@@ -686,13 +614,13 @@ Ziel: dieselben Quiz-Komponenten koennen lokal oder im Verlagsmodus betrieben we
 
 Ziel: neue, bestehende und importierte Verlagsquizze lassen sich in derselben UX erstellen und pflegen.
 
-| #   | Task                         | Beschreibung                                                                           | Hauptorte                            |
-| --- | ---------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
-| 4.1 | Gespeicherten Entwurf öffnen | `publisher.getQuiz` mit bestehenden Quiz- und Fragen-IDs und Serverrevision laden      | `publisher-quiz-workspace.facade.ts` |
-| 4.2 | Explizit im Verlag speichern | Entwurf als `QuizExport` mit erwarteter Revision an `publisher.saveQuiz` übergeben     | `quiz-preview`, `quiz-list`, Fassade |
-| 4.3 | Dateiimport normalisieren    | JSON validieren und IDs und Lernzielreferenzen einmalig für den neuen Entwurf zuordnen | `quiz-list`, Fassade                 |
-| 4.4 | Export weiterverwenden       | Einzelquiz-Export im selben Format                                                     | `quiz-list`, Fassade                 |
-| 4.5 | Unsaved-State klar markieren | lokal bearbeitet, aber noch nicht in Verlag gespeichert                                | `quiz-preview`, `quiz-edit`, Fassade |
+| #   | Task                         | Beschreibung                                                                           | Hauptorte                             |
+| --- | ---------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------- |
+| 4.1 | Gespeicherten Entwurf öffnen | `publisher.getQuiz` mit bestehenden Quiz- und Fragen-IDs und Serverrevision laden      | `publisher-workspace.ts`              |
+| 4.2 | Explizit im Verlag speichern | Entwurf als `QuizExport` mit erwarteter Revision an `publisher.saveQuiz` übergeben     | `quiz-edit`, `publisher-workspace.ts` |
+| 4.3 | Dateiimport normalisieren    | JSON validieren und IDs und Lernzielreferenzen einmalig für den neuen Entwurf zuordnen | `publisher-library.component.ts`      |
+| 4.4 | Export weiterverwenden       | Einzelquiz-Export im selben Format                                                     | `publisher-library.component.ts`      |
+| 4.5 | Unsaved-State klar markieren | lokal bearbeitet, aber noch nicht in Verlag gespeichert                                | `quiz-preview`, `quiz-edit`, Fassade  |
 
 **Akzeptanz fuer Phase 4**
 
@@ -705,18 +633,18 @@ Ziel: neue, bestehende und importierte Verlagsquizze lassen sich in derselben UX
 
 Ziel: pro veröffentlichtem Verlagsquiz existiert ein direkter Link mit optionalem Passwort-/Token-Schutz. Lehrkraefte und Schueler:innen koennen einen laufenden Durchlauf wieder aufnehmen.
 
-| #   | Task                         | Beschreibung                                                                                                                       | Hauptorte                                    |
-| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 5.1 | Public-Link-Felder           | `publicLinkSlug`, `linkEnabled`, `policyRevision`, `launchAccessMode`, `launchSecretHash`                                          | `prisma/schema.prisma`                       |
-| 5.2 | Quizlink bereitstellen       | Freigabe und Versionsverlauf mit Wiederveröffentlichung umsetzen. Adresse ab Veröffentlichung anzeigen, Start gesondert aktivieren | `quiz-list`, `quiz-preview`, Fassade         |
-| 5.3 | Oeffentliche Quiz-Metadaten  | Nur veröffentlichte Metadaten ohne Fragentext                                                                                      | `apps/backend/src/routers/publisher.ts`      |
-| 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                                                             | `apps/backend/src/routers/publisher.ts`      |
-| 5.5 | Live-Session aus Verlagsquiz | Gemeinsame Logik für Kopie und Start nutzen, Legacy-Historienabgleich im freien Upload belassen                                    | Backend-Helper + Router                      |
-| 5.6 | Quizwechsel absichern        | Host-Token, gegebenenfalls Instanzfreigabe sowie Lernkontext-Revision und Transaktion erhalten                                     | `apps/backend/src/routers/session.ts`        |
-| 5.7 | Parallele Starts und Retry   | Unabhängige Starts trennen, Wiederholungen und Teilfehler behandeln                                                                | Backend-Helper, Prisma und Integrationstests |
-| 5.8 | Wiedereinstieg anbinden      | Vorhandene Host-Wiederherstellung und teilnehmergebundenen Wiederbeitritt für Verlagsstarts nutzen                                 | Session-Router, Host- und Teilnahme-UI       |
+| #   | Task                         | Beschreibung                                                                                         | Hauptorte                                    |
+| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 5.1 | Public-Link-Felder           | `PublisherBookLink.slug`, `linkEnabled`, `policyRevision`, `launchAccessMode`, `launchSecretHash`    | `prisma/schema.prisma`                       |
+| 5.2 | Quizlink bereitstellen       | Adresse bei Veröffentlichung reservieren. Adresse und QR-Code erst nach separater Freigabe anzeigen. | `publisher-publication.component.ts`         |
+| 5.3 | Oeffentliche Quiz-Metadaten  | Nur veröffentlichte Metadaten ohne Fragentext                                                        | `apps/backend/src/routers/publisher.ts`      |
+| 5.4 | Startschutz pruefen          | Passwort/Token serverseitig validieren                                                               | `apps/backend/src/routers/publisher.ts`      |
+| 5.5 | Live-Session aus Verlagsquiz | Gemeinsame Logik für Kopie und Start nutzen, Legacy-Historienabgleich im freien Upload belassen      | Backend-Helper + Router                      |
+| 5.6 | Quizwechsel absichern        | Host-Token, gegebenenfalls Instanzfreigabe sowie Lernkontext-Revision und Transaktion erhalten       | `apps/backend/src/routers/session.ts`        |
+| 5.7 | Parallele Starts und Retry   | Unabhängige Starts trennen, Wiederholungen und Teilfehler behandeln                                  | Backend-Helper, Prisma und Integrationstests |
+| 5.8 | Wiedereinstieg anbinden      | Vorhandene Host-Wiederherstellung und teilnehmergebundenen Wiederbeitritt für Verlagsstarts nutzen   | Session-Router, Host- und Teilnahme-UI       |
 
-**Technischer Stand.** [0b.5 · Unterrichtsstart](phase-0b/0b.5-unterrichtsstart.md) ergänzt die Buchadresse um `publisher.previewLaunch` und `publisher.startProtectedSession` im isolierten Labor. Das Geheimnis wird ausschließlich bei der Vorschau geprüft. Die Anlage prüft den daraus erteilten Nachweis samt aktuellem Freigabestand unter der gemeinsamen Sperre. `Quiz` und `QuizRun` tragen die unveränderliche Herkunft und Regeln. Der spätere Ergebniszugriff, die Löschfristen und der Betrieb bleiben offen.
+**Technischer Stand.** [0b.5 · Unterrichtsstart](phase-0b/0b.5-unterrichtsstart.md) ergänzt die Buchadresse um `publisher.previewLaunch` und `publisher.startProtectedSession` im isolierten Labor. Beim Unterrichtsstart wird das Geheimnis ausschließlich für die Vorschau übermittelt. Die Anlage prüft den daraus erteilten Nachweis samt aktuellem Freigabestand unter der gemeinsamen Sperre. `Quiz` und `QuizRun` tragen die unveränderliche Herkunft und Regeln. Der spätere Ergebniszugriff, die Löschfristen und der Betrieb bleiben offen.
 
 **Akzeptanz fuer Phase 5**
 
@@ -763,33 +691,9 @@ Ziel: arbeitsbereichsbezogener Export der Quizdokumente, fristgebundener CSV-Erg
 
 ## Empfohlene Datei- und Schnittstellenliste
 
-### Backend
-
-- `prisma/schema.prisma`
-- `apps/backend/src/lib/publisherAuth.ts` (neu)
-- `apps/backend/src/routers/publisher.ts` (neu)
-- `apps/backend/src/routers/quiz.ts` und `apps/backend/src/routers/session.ts` für die gemeinsamen internen Funktionen und die bestehenden Einstiegspunkte
-- `apps/backend/src/trpc.ts`
-- `apps/backend/src/router.ts` oder entsprechender AppRouter-Zusammenbau
-- kleiner Provisioning-/Seed-Pfad fuer Accounts
-
-### Frontend
-
-- `apps/frontend/src/app/core/trpc.client.ts`
-- `apps/frontend/src/app/app.routes.ts`
-- `apps/frontend/src/app/features/publisher/publisher-login.component.ts` (neu)
-- `apps/frontend/src/app/features/quiz/quiz.component.ts`
-- `apps/frontend/src/app/features/quiz/quiz-list/quiz-list.component.ts`
-- `apps/frontend/src/app/features/quiz/quiz-new/quiz-new.component.ts`
-- `apps/frontend/src/app/features/quiz/quiz-edit/quiz-edit.component.ts`
-- `apps/frontend/src/app/features/quiz/quiz-preview/quiz-preview.component.ts`
-- `apps/frontend/src/app/features/quiz/data/quiz-workspace.facade.ts` (neu)
-- `apps/frontend/src/app/features/quiz/data/local-quiz-workspace.facade.ts` (neu)
-- `apps/frontend/src/app/features/quiz/data/publisher-quiz-workspace.facade.ts` (neu)
-
-### Shared Types
-
-- `libs/shared-types/src/schemas.ts`
+- **Backend.** [Prisma](../../prisma/schema.prisma), [App-Router](../../apps/backend/src/routers/index.ts), [Verlagsrouter](../../apps/backend/src/routers/publisher.ts), [Betrieb](../../apps/backend/src/publisherOperator.ts), [Veröffentlichung](../../apps/backend/src/lib/publisherPublication.ts), [Start](../../apps/backend/src/lib/publisherStart.ts) und [Ergebnisse](../../apps/backend/src/lib/publisherResults.ts).
+- **Frontend.** [Routen](../../apps/frontend/src/app/features/publisher/publisher.routes.ts), [persönliche Sitzung](../../apps/frontend/src/app/core/publisher-session.ts), [gemeinsame Fassade](../../apps/frontend/src/app/features/quiz/data/quiz-workspace.ts), [Verlagsadapter](../../apps/frontend/src/app/features/publisher/publisher-workspace.ts) und [Quizvorschau](../../apps/frontend/src/app/features/publisher/publisher-book.component.ts).
+- **Shared Types.** [Profil und Konten](../../libs/shared-types/src/publisher.ts), [Vorlagen](../../libs/shared-types/src/publisher-quiz.ts), [Veröffentlichung](../../libs/shared-types/src/publisher-publication.ts) und [Start](../../libs/shared-types/src/publisher-start.ts).
 
 ---
 
@@ -817,23 +721,13 @@ Ziel: arbeitsbereichsbezogener Export der Quizdokumente, fristgebundener CSV-Erg
 
 ---
 
-## Offene Produktentscheidungen vor der Umsetzung
+<a id="offene-produktentscheidungen-vor-der-umsetzung"></a>
 
-1. **Login-Identifier:** Username-only oder E-Mail/Username.
-2. **Account-Provisionierung:** manuell im Backend, Seed-Script oder kleines internes Admin-Tool.
-3. **Startschutz:** Rotation und Widerruf je Quiz bestätigen. Mehrere gleichzeitig gültige Tokens separat entscheiden.
-4. **Quizlink.** Stabilen, deaktivierbaren Link pro Vorlage bestätigen. Versionierte Zusatzlinks separat kalkulieren.
-5. **Excel-Import/-Export:** Teil von v1 oder separate Angebotsposition.
-6. **Audio/Video im Editor:** direkt im ersten Schritt oder bewusst ausserhalb von v1.
+## Produktentscheidungen vor der Vergabe
 
-Empfehlung fuer v1:
+Der technische Stand umfasst persönliche Konten mit Benutzername und Passwort, die Bereitstellung über die Betriebskonsole, einen stabilen Quizlink je Vorlage und den JSON-Austausch. Kontoausstattung, Schutz und Druckablauf fachlich bestätigen lassen. Mehrere gleichzeitig gültige Tokens, versionierte Zusatzlinks, Excel und die Verwaltung von Audio- und Videodateien gesondert entscheiden.
 
-- Username plus Passwort
-- Konto-Bereitstellung nach Bedarf über den konfigurierbaren Seed-/Ops-Pfad
-- ein stabiler Link pro Quiz
-- ein rotierbarer Passwort-/Token-Schutz pro Quiz
-- JSON als Kernumfang, Excel separat
-- Audio/Video nicht im Minimalumfang
+Für Westermann bleiben die [vier Entscheidungen aus 0c.0](../../Backlog.md#westermann-0c) offen. Die [Laborprofile](phase-0c/0c.0-instanzprofile.md#instanzprofil-v1-in-916) belegen den unterstützten Umfang von V1.
 
 ---
 

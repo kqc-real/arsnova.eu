@@ -3,7 +3,6 @@ import { brandedCsv, consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { describeQuizTeams, sameQuizTeams, type QuizTeamProfile } from '../quiz-teams';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
-import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   WORD_CLOUD_DEFAULT_WORD_SELECTION,
@@ -753,7 +752,6 @@ function musicTracksForPhase(
 })
 export class SessionHostComponent implements OnInit, OnDestroy {
   readonly appearance = inject(PublisherAppearance);
-  readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   readonly localizedPath = localizePath;
   readonly infoLandingQaAnchor = INFO_LANDING_ANCHORS.qaWall;

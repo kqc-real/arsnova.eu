@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   evaluateShortAnswer,
   PublisherDraftSchema,
+  PublisherActionSchema,
   PublisherCreateQuizSchema,
   QuizExportV2Schema,
 } from '@arsnova/shared-types';
@@ -26,6 +27,7 @@ const api = vi.hoisted(() => ({
   presentation: { query: vi.fn() },
   listQuizzes: { query: vi.fn() },
   exportWorkspace: { query: vi.fn() },
+  restoreWorkspaceQuiz: { mutate: vi.fn() },
   whoami: { query: vi.fn() },
   getQuiz: { query: vi.fn() },
   saveQuiz: { mutate: vi.fn() },
@@ -587,6 +589,76 @@ describe('0b.3 · Verlagsadapter', () => {
     return { fixture, view, load, router };
   }
 
+  const oldExport = {
+    publisher: { name: 'A', domain: 'a.example.test' },
+    exportedAt: document.exportedAt,
+    documents: [document],
+  };
+  const backup = {
+    ...oldExport,
+    formatVersion: 2,
+    restorations: [
+      {
+        proof: 'opaque',
+        snapshot: {
+          sourceQuizId: document.quiz.sourceQuizId,
+          revision: 4,
+          archivedAt: null,
+          bookLink: null,
+          publications: [],
+        },
+      },
+    ],
+  };
+  it('öffnet eine Gesamtsicherung erst zur Auswahl und schreibt keine Kopie', async () => {
+    api.whoami.query.mockResolvedValue(identity(person, [...PublisherActionSchema.options]));
+    await session.connect(b);
+    const { fixture, load, view } = await importView();
+    await load(backup);
+    const zip = fixture.debugElement.query(By.directive(PublisherZipComponent))
+      .componentInstance as PublisherZipComponent;
+    expect(zip.eligible()).toHaveLength(1);
+    expect(api.restoreWorkspaceQuiz.mutate).not.toHaveBeenCalled();
+    api.restoreWorkspaceQuiz.mutate.mockResolvedValue({ status: 'EXISTING' });
+    await Promise.all([zip.save(), zip.save()]);
+    fixture.detectChanges();
+    expect(api.restoreWorkspaceQuiz.mutate).toHaveBeenCalledTimes(1);
+    expect(api.restoreWorkspaceQuiz.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ workspaceId: b, expectedProfileVersion: 2, index: 0, total: 1 }),
+      expect.anything(),
+    );
+    expect(fixture.nativeElement.textContent).toContain('Bereits vorhanden');
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    zip.close();
+    expect(view.workspaceFile()).toBeNull();
+  });
+  it('verweigert fremde Rechte und unvollständige Dateien ohne Rückfall auf Kopien', async () => {
+    const { fixture, load, view } = await importView();
+    await load({ ...backup, restorations: [] });
+    expect(view.error()).toContain('Gesamtexport');
+    await load(backup);
+    const zip = fixture.debugElement.query(By.directive(PublisherZipComponent))
+      .componentInstance as PublisherZipComponent;
+    expect(zip.error()).toContain('Verwaltung');
+    await zip.save();
+    expect(api.restoreWorkspaceQuiz.mutate).not.toHaveBeenCalled();
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
+  it('zeigt alte Gesamtexporte ausdrücklich als Entwurfskopien', async () => {
+    const { fixture, load } = await importView();
+    await load(oldExport);
+    const zip = fixture.debugElement.query(By.directive(PublisherZipComponent))
+      .componentInstance as PublisherZipComponent;
+    expect(fixture.nativeElement.textContent).toContain('Älterer Gesamtexport');
+    api.createQuiz.mutate.mockResolvedValue({
+      workspaceId: a,
+      createdByAccountId: person,
+      revision: 1,
+    });
+    await zip.save();
+    expect(api.createQuiz.mutate).toHaveBeenCalledTimes(1);
+    expect(api.restoreWorkspaceQuiz.mutate).not.toHaveBeenCalled();
+  });
   async function zipView(
     contents?: Uint8Array[],
     library?: Awaited<ReturnType<typeof importView>>,
@@ -692,13 +764,76 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(api.createQuiz.mutate).not.toHaveBeenCalled();
   });
 
-  it('zeigt nach der ZIP-Rückkehr denselben Entwurfsfilter wie beim Nachladen', async () => {
+  it('zeigt den Veröffentlichungsstand und beachtet den Archivfilter bei Suche und Folgeseiten', async () => {
+    const { fixture, view } = await importView();
+    const host = fixture.nativeElement as HTMLElement;
+    const toggle = host.querySelector<HTMLInputElement>('.include-archived input')!;
+    expect(toggle.checked).toBe(false);
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({ includeArchived: false });
+    const publishedAt = '2026-03-15T10:20:30.000Z';
+    const item = { ...row, name: 'Kapitel', questionCount: 2, archived: false, publishedAt };
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [
+        { ...item, quizId: 'draft', publishedRevision: null, publishedAt: null },
+        { ...item, quizId: 'live', publishedRevision: item.revision },
+        { ...item, quizId: 'edited', publishedRevision: item.revision - 1 },
+      ],
+      nextCursor: 'ohne-archiv',
+    });
+    await view.list('Kapitel');
+    fixture.detectChanges();
+    const labels = () =>
+      Array.from(host.querySelectorAll('.results .entry strong'), (el) => el.textContent);
+    expect(labels()).toEqual(['Entwurf', 'Veröffentlicht', 'Unveröffentlichte Änderungen']);
+    const timestamps = () =>
+      Array.from(
+        host.querySelectorAll('.results li'),
+        (item) => item.querySelector('time')?.dateTime,
+      );
+    expect(timestamps()).toEqual([undefined, publishedAt, publishedAt]);
+    expect(host.querySelector('h1')?.textContent).toBe('Quizübersicht');
+    expect(host.querySelector('.results')?.textContent).not.toContain('Revision');
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [{ ...item, archived: true, publishedRevision: item.revision }],
+      nextCursor: 'mit-archiv',
+    });
+    toggle.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(toggle.checked).toBe(true);
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      includeArchived: true,
+      search: 'Kapitel',
+    });
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).not.toHaveProperty('cursor');
+    expect(labels()).toEqual(['Archiviert']);
+    expect(timestamps()).toEqual([publishedAt]);
+    await view.list('', true);
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      includeArchived: true,
+      search: 'Kapitel',
+      cursor: 'mit-archiv',
+    });
+    fixture.detectChanges();
+    toggle.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      includeArchived: false,
+      search: 'Kapitel',
+    });
+    expect(labels()).toEqual([]);
+  });
+
+  it('zeigt nach der ZIP-Rückkehr denselben Quizfilter wie beim Nachladen', async () => {
     const library = await importView();
     const { fixture } = library;
     const host = fixture.nativeElement as HTMLElement;
     const filter = () => host.querySelector<HTMLInputElement>('form input[type="search"]')!;
     api.listQuizzes.query.mockResolvedValueOnce({
-      items: [{ ...row, name: 'Kapitel 1', questionCount: 1 }],
+      items: [
+        { ...row, name: 'Kapitel 1', questionCount: 1, publishedRevision: null, publishedAt: null },
+      ],
       nextCursor: 'seite-2',
     });
     filter().value = ' Kapitel ';
@@ -714,7 +849,7 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(filter().value).toBe('Kapitel');
     expect(api.listQuizzes.query).toHaveBeenCalledTimes(2);
     const more = Array.from(host.querySelectorAll('button')).find((button) =>
-      button.textContent.includes('Weitere Entwürfe laden'),
+      button.textContent.includes('Weitere Quizze laden'),
     );
     more!.click();
     await fixture.whenStable();

@@ -17,6 +17,7 @@ const adjustments = z.strictObject({
   order: z.boolean(),
   timer: z.boolean(),
   presentation: z.boolean(),
+  gameOptions: z.boolean().optional(),
 });
 
 // Der Auftrag bezeichnet den geprüften Entwurf und den bisherigen Zeiger.

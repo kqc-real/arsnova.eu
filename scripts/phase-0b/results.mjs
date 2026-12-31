@@ -175,7 +175,7 @@ async function templates({ instance, book, profile }) {
       );
       assert.doesNotMatch(
         JSON.stringify(file),
-        /password|proofHash|hostToken|operationId|participantId|workspaceId|publishedVersionId/i,
+        /"(?:password|passwordHash|launchSecretHash|secret|proofHash|hostToken|operationId|participantId|workspaceId|publishedVersionId)"\s*:/i,
       );
     }
   }

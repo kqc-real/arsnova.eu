@@ -9,7 +9,7 @@
   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
   <div
     class="preset-toast"
-    [class.preset-toast--playful]="themePreset.preset() === 'spielerisch'"
+    [class.preset-toast--playful]="editedPreset() === 'spielerisch'"
     role="dialog"
     aria-modal="true"
     aria-labelledby="preset-toast-title"
@@ -19,7 +19,7 @@
   >
     <div class="preset-toast__scroll">
       <div class="preset-toast__head">
-        @if (themePreset.preset() === 'spielerisch') {
+        @if (editedPreset() === 'spielerisch') {
           <span class="preset-toast__head-countdown-wrap">
             <img
               src="assets/images/countdown-fingers.gif"
@@ -31,7 +31,7 @@
         }
         <div class="preset-toast__head-text">
           <div class="preset-toast__title dialog-title-header">
-            @if (themePreset.preset() !== 'spielerisch') {
+            @if (editedPreset() !== 'spielerisch') {
               <span class="dialog-title-header__icon" aria-hidden="true">
                 <mat-icon>{{ toastIcon() }}</mat-icon>
               </span>
@@ -42,11 +42,20 @@
               }}</span>
             </span>
           </div>
-          <p class="preset-toast__preset-hint">{{ toastHint() }}</p>
-          <button type="button" class="preset-toast__switch-preset" (click)="switchPreset()">
-            <mat-icon class="preset-toast__switch-icon">swap_horiz</mat-icon>
-            {{ switchPresetLabel() }}
-          </button>
+          @if (playfulOnly()) {
+            <p class="preset-toast__preset-hint" i18n="@@playful.classHint">
+              Die Änderungen gelten nur für diese Klasse. Das veröffentlichte Quiz bleibt
+              unverändert.
+            </p>
+          } @else {
+            <p class="preset-toast__preset-hint">{{ toastHint() }}</p>
+          }
+          @if (!playfulOnly()) {
+            <button type="button" class="preset-toast__switch-preset" (click)="switchPreset()">
+              <mat-icon class="preset-toast__switch-icon">swap_horiz</mat-icon>
+              {{ switchPresetLabel() }}
+            </button>
+          }
         </div>
         <button
           matIconButton
@@ -68,7 +77,7 @@
           <div class="preset-toast__category">
             <p class="preset-toast__category-label">{{ group.categoryLabel }}</p>
             @if (group.categoryId === 'participation') {
-              <mat-button-toggle-group
+              <mat-radio-group
                 [value]="nameMode()"
                 (change)="setNameMode($event.value)"
                 class="preset-toast__name-mode"
@@ -76,21 +85,20 @@
                 aria-label="Namensmodus wählen"
               >
                 @for (mode of nameModeOptions; track mode.value) {
-                  <mat-button-toggle [value]="mode.value">
+                  <mat-radio-button [value]="mode.value">
                     <mat-icon class="preset-toast__chip-icon">{{ mode.icon }}</mat-icon>
                     {{ mode.label }}
-                  </mat-button-toggle>
+                  </mat-radio-button>
                 }
-              </mat-button-toggle-group>
+              </mat-radio-group>
             }
-            <mat-chip-set class="preset-toast__chips">
+            <div class="preset-toast__chips">
               @for (opt of group.options; track opt.id) {
                 @if (isOptionVisible(opt.id)) {
-                  <mat-chip
-                    [highlighted]="optionEffective(opt.id)"
+                  <button
+                    type="button"
                     (click)="toggleOption(opt.id)"
                     [class.preset-toast__chip--disabled]="isOptionDisabled(opt.id)"
-                    role="button"
                     [attr.tabindex]="isOptionDisabled(opt.id) ? -1 : 0"
                     [attr.aria-pressed]="optionEffective(opt.id)"
                     [attr.aria-disabled]="isOptionDisabled(opt.id)"
@@ -100,17 +108,17 @@
                     class="preset-toast__chip"
                   >
                     <mat-icon class="preset-toast__chip-icon">{{ opt.icon }}</mat-icon>
-                    {{ opt.label }}
+                    <span>{{ opt.label }}</span>
                     <span
                       [class.preset-toast__chip-state--on]="optionEffective(opt.id)"
                       [class.preset-toast__chip-state--off]="!optionEffective(opt.id)"
                       class="preset-toast__chip-state"
                       >{{ optionEffective(opt.id) ? chipStateOn() : chipStateOff() }}</span
                     >
-                  </mat-chip>
+                  </button>
                 }
               }
-            </mat-chip-set>
+            </div>
             @if (group.categoryId === 'participation' && nameMode() === 'nicknameTheme') {
               <div class="preset-toast__nickname-theme">
                 <span
@@ -176,21 +184,23 @@
       </div>
     </div>
     <div class="preset-toast__actions">
-      <input
-        #presetImportInput
-        type="file"
-        accept=".json,application/json"
-        hidden
-        (change)="onImportFileSelected($event)"
-      />
-      <button mat-button type="button" (click)="exportPresets()">
-        <mat-icon>download</mat-icon>
-        <span i18n>Exportieren</span>
-      </button>
-      <button mat-button type="button" (click)="presetImportInput.click()">
-        <mat-icon>upload</mat-icon>
-        <span i18n>Importieren</span>
-      </button>
+      @if (!playfulOnly()) {
+        <input
+          #presetImportInput
+          type="file"
+          accept=".json,application/json"
+          hidden
+          (change)="onImportFileSelected($event)"
+        />
+        <button mat-button type="button" (click)="exportPresets()">
+          <mat-icon>download</mat-icon>
+          <span i18n>Exportieren</span>
+        </button>
+        <button mat-button type="button" (click)="presetImportInput.click()">
+          <mat-icon>upload</mat-icon>
+          <span i18n>Importieren</span>
+        </button>
+      }
       <button mat-button type="button" (click)="resetOptions()">
         <span i18n>Zurücksetzen</span>
       </button>

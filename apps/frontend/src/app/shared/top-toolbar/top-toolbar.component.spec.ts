@@ -113,6 +113,56 @@ describe('TopToolbarComponent', () => {
     return { trigger, items };
   }
 
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false],
+  ])(
+    'trennt Modus- und Farbwahl (%s, %s) auch im mobilen Menü',
+    (presetSwitcher, themeSwitcher) => {
+      const fixture = createToolbar();
+      const toolbar = fixture.componentInstance;
+      const root = fixture.nativeElement as HTMLElement;
+      toolbar.appearance.apply({
+        version: 10,
+        locales: ['de'],
+        creation: 'EDITORIAL',
+        editorialAccess: true,
+        branding: {
+          name: 'Schule',
+          logoKey: 'demo',
+          primaryColor: '#007289',
+          design: {
+            navigation: {
+              channels: ['CLASSROOM'],
+              productInfo: false,
+              feedback: false,
+              announcements: false,
+              presetSwitcher,
+              themeSwitcher,
+            },
+          },
+        },
+      });
+      fixture.detectChanges();
+      const menu = root.querySelector<HTMLButtonElement>('.top-toolbar__menu-btn');
+      expect(!!menu).toBe(presetSwitcher || themeSwitcher);
+      menu?.click();
+      fixture.detectChanges();
+      expect(root.querySelectorAll('.top-toolbar__toggles--preset')).toHaveLength(
+        presetSwitcher ? 2 : 0,
+      );
+      expect(root.querySelectorAll('.top-toolbar__theme-btn')).toHaveLength(themeSwitcher ? 2 : 0);
+      expect(root.querySelector('.top-toolbar__motd-btn')).toBeNull();
+      expect(root.querySelector('.top-toolbar__lang-btn')).toBeTruthy();
+      toolbar.appearance.apply(null);
+      fixture.detectChanges();
+      expect(root.querySelector('.top-toolbar__theme-btn')).toBeTruthy();
+      expect(root.querySelector('.top-toolbar__toggles--preset')).toBeTruthy();
+      fixture.destroy();
+    },
+  );
+
   it('wendet Preset-Wechsel per Klick an (wie Tastatur Enter/Leertaste)', () => {
     const fixture = createToolbar();
     const themePreset = TestBed.inject(ThemePresetService);
@@ -475,7 +525,7 @@ describe('TopToolbarComponent', () => {
     fixture.destroy();
   });
 
-  it('zeigt arsnova.click sichtbar und im Namen des Startseitenlinks an', () => {
+  it('zeigt den Hostnamen nur bei bestätigter Standardinstanz, auch nach einem Ladefehler', () => {
     const meta = document.createElement('meta');
     meta.name = 'arsnova-instance-url';
     meta.content = 'https://arsnova.click';
@@ -483,6 +533,16 @@ describe('TopToolbarComponent', () => {
     try {
       const fixture = createToolbar();
       const brand = fixture.nativeElement.querySelector('.top-toolbar__brand') as HTMLAnchorElement;
+      const appearance = fixture.componentInstance.appearance;
+      appearance.begin();
+      fixture.detectChanges();
+      expect(brand.getAttribute('aria-label')).toBe('Zur Startseite');
+      appearance.end();
+      fixture.detectChanges();
+      expect(brand.textContent?.trim()).toBe('home');
+      expect(brand.getAttribute('aria-label')).toBe('Zur Startseite');
+      appearance.apply(null);
+      fixture.detectChanges();
       expect(brand.textContent?.trim()).toBe('arsnova.click');
       expect(brand.getAttribute('aria-label')).toBe('arsnova.click Startseite');
       fixture.destroy();

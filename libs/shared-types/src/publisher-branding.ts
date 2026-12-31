@@ -137,6 +137,8 @@ export const PublisherDesignSchema = z.strictObject({
       productInfo: z.boolean(),
       feedback: z.boolean(),
       announcements: z.boolean(),
+      presetSwitcher: z.boolean().optional(),
+      themeSwitcher: z.boolean().optional(),
     })
     .optional(),
   pwa: z

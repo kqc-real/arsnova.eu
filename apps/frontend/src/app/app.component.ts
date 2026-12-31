@@ -229,7 +229,6 @@ export class AppComponent implements OnInit, OnDestroy {
     typeof window !== 'undefined' && isContentOverlayPath(window.location.pathname),
   );
   readonly isClassroomRoute = signal(false);
-  readonly isEditorialRoute = signal(false);
   /** Startseite: Skip-Link zielt auf die Code-Eingabe statt auf den gesamten Hauptbereich. */
   isHomeRoute = signal(
     typeof window !== 'undefined' &&
@@ -1175,7 +1174,6 @@ export class AppComponent implements OnInit, OnDestroy {
     );
     const path = fromRouter || fromWindow;
     this.isClassroomRoute.set(/^\/(session|join)\//.test(path));
-    this.isEditorialRoute.set(/^\/publisher\/(login|quiz)(?:\/|$)/.test(path));
     this.isHomeRoute.set(path === '/');
     if (this.matchesVoteRoute(fromRouter) || this.matchesVoteRoute(fromWindow)) {
       this.dismissPresetSettingsChrome();
@@ -1250,6 +1248,7 @@ export class AppComponent implements OnInit, OnDestroy {
    * Die Preset-Einstellungen (Snackbar »Anpassen«) bestimmt der Host.
    */
   private hidesPresetSettingsChrome(): boolean {
+    if (!this.appearance.showPresetSwitcher()) return true;
     const paths = [this.router.url];
     if (typeof window !== 'undefined') paths.push(window.location.pathname);
     return paths.some((path) => {

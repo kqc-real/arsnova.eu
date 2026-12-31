@@ -17,6 +17,8 @@ import {
   PublisherPresentationSchema,
   PublisherExportQuizSchema,
   PublisherWorkspaceExportSchema,
+  PublisherRestoreQuizSchema,
+  PublisherRestoreResultSchema,
   QuizExportV2Schema,
   PublisherChangeResultSchema,
   PublisherCreateQuizSchema,
@@ -35,6 +37,7 @@ import {
   PublisherWhoAmISchema,
   PublisherWorkspaceInputSchema,
 } from '@arsnova/shared-types';
+import { exportPublisherWorkspace, restorePublisherQuiz } from '../lib/publisherRestore';
 import { chargeRoomCreation, createRoom } from './session';
 import { previewLaunch, startProtectedSession } from '../lib/publisherStart';
 import {
@@ -56,7 +59,6 @@ import {
   createPublisherQuiz,
   getPublisherQuiz,
   exportPublisherQuiz,
-  exportPublisherWorkspace,
   listPublisherQuizzes,
   savePublisherQuiz,
 } from '../lib/publisherQuiz';
@@ -149,6 +151,10 @@ export const publisherRouter = router({
     .input(PublisherWorkspaceInputSchema)
     .output(PublisherWorkspaceExportSchema)
     .query(({ input, ctx }) => exportPublisherWorkspace(ctx.publisher, input.workspaceId)),
+  restoreWorkspaceQuiz: publisherProcedure
+    .input(PublisherRestoreQuizSchema)
+    .output(PublisherRestoreResultSchema)
+    .mutation(({ input, ctx }) => restorePublisherQuiz(ctx.publisher, input)),
   exportQuiz: publisherProcedure
     .input(PublisherExportQuizSchema)
     .output(QuizExportV2Schema)

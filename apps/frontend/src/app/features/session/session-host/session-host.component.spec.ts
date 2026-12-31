@@ -2712,6 +2712,69 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('zeigt im Beitrittsdialog die Instanzmarke und behält die technische Zieladresse', async () => {
+    getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'LOBBY' });
+    const fixture = setup();
+    const host = fixture.componentInstance;
+    const url = host.joinUrl;
+    vi.spyOn(host, 'joinOriginForMenu').mockReturnValue('arsnova.click');
+    const profile = {
+      version: 9,
+      locales: ['de' as const],
+      creation: 'EDITORIAL' as const,
+      editorialAccess: true,
+    };
+    const branding = { name: 'Verlag', logoKey: 'demo', primaryColor: '#006a65' };
+    const mark = '/publisher-assets/marke.png';
+    host.appearance.apply({
+      ...profile,
+      branding: {
+        ...branding,
+        design: {
+          homeBrand: { light: mark, dark: mark },
+          favicon: '/publisher-assets/icon.png',
+        },
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    host.joinInfoPopoverOpen.set(true);
+    host.qrDataUrl.set(
+      'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    );
+    fixture.detectChanges();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '#session-host-join-info',
+    )!;
+    const image = dialog.querySelector<HTMLImageElement>('.session-host__join-menu-brand');
+    expect(image?.getAttribute('src')).toBe(mark);
+    expect(image?.alt).toBe(branding.name);
+    expect(dialog.querySelector<HTMLImageElement>('.session-host__join-menu-qr')?.alt).toBe(
+      'Verlag · Session-Code ABC123',
+    );
+    expect(dialog.textContent).not.toContain('arsnova.click');
+    expect(
+      dialog.querySelector('#' + dialog.getAttribute('aria-labelledby'))?.textContent,
+    ).toContain('ABC123');
+    expect(host.joinUrl).toBe(url);
+    host.appearance.apply({ ...profile, branding });
+    fixture.detectChanges();
+    expect(dialog.textContent).toContain(branding.name);
+    expect(dialog.textContent).not.toContain('arsnova.click');
+    host.appearance.apply(null);
+    fixture.detectChanges();
+    expect(dialog.textContent).toContain('arsnova.click');
+    host.appearance.begin();
+    host.appearance.end();
+    fixture.detectChanges();
+    expect(dialog.textContent).not.toContain('arsnova.click');
+    expect(dialog.querySelector<HTMLImageElement>('.session-host__join-menu-qr')?.alt).toBe(
+      'Session-Code ABC123',
+    );
+    expect(host.joinUrl).toBe(url);
+    fixture.destroy();
+  });
+
   it('zeigt im QR-Overlay einen klaren Zur-Lobby-Hinweis und schliesst ueber den CTA', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'LOBBY' });
 

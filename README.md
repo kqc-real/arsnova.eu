@@ -44,20 +44,21 @@ Mehr zum heutigen Einsatz findest du in der [Funktionsübersicht](./docs/APP-FUN
 
 ## Roadmap
 
-Die [Roadmap](./ROADMAP.md) führt von der Live-Abstimmung über die Nachbesprechung zum selbstständigen Üben. Vorgesehen ist außerdem ein Redaktionsbereich für Schulbuchverlage. Die Phasen zeigen die geplante Reihenfolge. Liefertermine stehen noch aus.
+Die [Roadmap](./ROADMAP.md) führt von der Live-Abstimmung über die Nachbesprechung zum selbstständigen Üben. Für eigene Quiz und Verlagsvorlagen verwendet die App denselben Editor und dieselbe Technik für Live-Sitzungen. Die [Diagramme zu Phase 0](./docs/diagrams/phase-0.md) zeigen am Beispiel zweier Klassen, wie aus einer Vorlage getrennte Durchläufe entstehen.
 
-Der [technische Stand von Phase 0a](./docs/implementation/phase-0a/DURCHLAEUFE.md) zeigt den Weg vom Entwurf bis zur Auswertung. Die [Übergabe nach Integration von #896](./docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) hält die offenen Schritte vor der Freigabe fest. Der [Plan für Phase 0b](./docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md) beschreibt den Weg vom Instanzprofil bis zum Pilotbetrieb der [Publisher Edition](./docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#publisher-edition).
+**Stand vom 29. Dezember 2026.** Die [Plattformgrundlagen aus 0a](./docs/implementation/PHASE-0A-UEBERGABE.md#integrierter-stand) und der [Verlagskern aus 0b](./docs/implementation/PHASE-0B-IMPLEMENTATION-PLAN.md#gemeinsamer-abschluss) sind in `main` integriert. Die fachliche Abnahme und die produktive Verlagsfreischaltung stehen aus. Für Westermann liegt die Planung vor.
 
-| Phase                                     | Was ist geplant?                                                                                                                                                            |
+| Phase                                     | Ziel                                                                                                                                                                        |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [0a · Plattform](./ROADMAP.md#phase-0a)   | Quizdurchläufe im selben Raum getrennt auswerten. Editor und Speicherung trennen, damit eigene und redaktionelle Vorlagen denselben Editor nutzen können.                   |
 | [0b · Redaktion](./ROADMAP.md#phase-0b)   | Verlage bearbeiten Entwürfe im Team und veröffentlichen geprüfte Fassungen unter stabilen Links. Lehrkräfte passen die Unterrichtsrunde im erlaubten Rahmen an.             |
+| [0c · Westermann](./ROADMAP.md#phase-0c)  | Instanzregeln vereinbaren, den Altbestand übernehmen und die vereinbarten Unterrichtsmodi vor der Betriebsübergabe abnehmen.                                                |
 | [1 · Live-Lehre](./ROADMAP.md#phase-1)    | Rückfragen schriftlich beantworten, Antwortwechsel nach der Diskussion analysieren und mit einer neuen Aufgabe prüfen, ob die Gruppe das Prinzip übertragen kann.           |
 | [2 · Verständnis](./ROADMAP.md#phase-2)   | Eigene Fehler gezielt wiederholen, Ideen priorisieren und Gruppenwerte zu einem Lernziel über mehrere Termine vergleichen.                                                  |
 | [3 · Weiterlernen](./ROADMAP.md#phase-3)  | Lernstände freiwillig lokal speichern, auf ein anderes Gerät mitnehmen und mit Lernkarten in wachsenden Abständen üben.                                                     |
 | [4 · Selbststudium](./ROADMAP.md#phase-4) | Quiz mit Informationsfolien ergänzen und befristet außerhalb einer Live-Session freigeben. Bei Bedarf weitere Workshopformate wie Rangfolgen und Punkteverteilung erproben. |
 
-**Drei Lernformen für dasselbe Quiz.** Heute führt die Lehrkraft die Klasse gemeinsam durch das Quiz. In [Phase 1](./ROADMAP.md#phase-1) sollen Lernende innerhalb der laufenden Session im eigenen Tempo arbeiten können. Persönliche Zeitlimits folgen als eigene Ausbaustufe. In [Phase 4](./ROADMAP.md#phase-4) können Lehrende das Quiz für einen begrenzten Zeitraum zum Selbststudium außerhalb der Session freigeben.
+**Drei Lernformen für dasselbe Quiz.** Heute führt die Lehrkraft die Klasse gemeinsam durch das Quiz. Mit [Story 2.9](./Backlog.md#story-29) sollen Lernende innerhalb der laufenden Session im eigenen Tempo arbeiten können. Der Umfang für Westermann ist in 0c.0 zu klären. Persönliche Zeitlimits folgen als eigene Ausbaustufe. In [Phase 4](./ROADMAP.md#phase-4) können Lehrende das Quiz für einen begrenzten Zeitraum zum Selbststudium außerhalb der Session freigeben.
 
 Für den Verlagsbereich ist die **Beauftragung im Januar 2027** vorgesehen. Ein Pilot zum Kursstart über LTI 1.3 hängt vom Bedarf der Einrichtungen ab. Der direkte Beitritt ohne Konto bleibt erhalten.
 
@@ -134,6 +135,8 @@ Produktionsrelevante Dokumente:
 
 ### Live-Starts mit Freigabecode absichern
 
+Für den [Quizstart](./docs/diagrams/phase-0.md#unterrichtsstart) gelten die Freigabe und der Schutz des Verlagslinks. Ein Profil mit `EDITORIAL` sperrt freie Quizuploads auch mit Freigabecode. Die folgenden Schritte betreffen den allgemeinen Betrieb ohne Verlagsprofil.
+
 Mit dem optionalen Instanzschutz können Betreiber Quiz-Uploads und neue Live-Sessions einschließlich leerer Räume und Q&A auf Hosts mit Freigabecode beschränken. Lehrende können Quiz weiterhin lokal erstellen und bearbeiten. Bestehende Sessions einschließlich des Blitzlichts lassen sich mit dem jeweiligen Host-Zugang steuern. Teilnehmende benötigen keinen Freigabecode.
 
 1. **Aktivieren.** In `.env.production` die Variable `INSTANCE_CREATE_SECRET` auf einen zufälligen Freigabecode mit 16 bis 256 Zeichen setzen, etwa erzeugt mit `openssl rand -hex 24`. Der Wert muss sich von `ADMIN_SECRET` und `ADMIN_DIAGNOSTIC_SECRET` unterscheiden. Anschließend alle App-Container mit der aktualisierten Umgebung neu erstellen. Für Replikate gilt der [Ablauf für Änderungen der App-Umgebung](./docs/operations/PRODUCTION-REPLICAS.md#app-umgebung-ändern).
@@ -205,9 +208,9 @@ Der [Profiltest](./docs/SETUP.md#isolierter-profiltest) baut das App-Image aus d
 
 ### Redaktionsbackend
 
-Die Verlagsredaktion läuft im [tRPC-Router des App-Backends](./apps/backend/src/routers/publisher.ts). Sie verwaltet Arbeitsbereiche, Quizentwürfe, veröffentlichte Fassungen und Buchlinks. Bei aktivierter Redaktion melden sich berechtigte Personen mit ihrem eigenen Konto unter `/de/publisher/login` an. Das [Setup der Redaktion](./docs/SETUP.md#redaktionsbackend) erklärt die Rechte für Veröffentlichung, Schutzwahl und Freigabe. Der Profiltest erzeugt dafür temporäre Konten. `npm run setup:dev` allein richtet keine Redaktion ein.
+Die Verlagsredaktion läuft im [tRPC-Router des App-Backends](./apps/backend/src/routers/publisher.ts). Sie verwaltet Arbeitsbereiche, Quizentwürfe, veröffentlichte Fassungen und Quizlinks. Bei aktivierter Redaktion melden sich berechtigte Personen mit ihrem eigenen Konto unter `/de/publisher/login` an. Das [Setup der Redaktion](./docs/SETUP.md#redaktionsbackend) erklärt die Rechte für Veröffentlichung, Schutzwahl und Freigabe. Der Profiltest erzeugt dafür temporäre Konten. `npm run setup:dev` allein richtet keine Redaktion ein.
 
-Im [offenen Testprofil](./deploy/production/profiles/arsnova.eu.json) bleibt die lokale Sammlung nutzbar und Buchstarts sind standardmäßig offen. Im [Schulbuchprofil](./deploy/production/profiles/arsnova.click.json) erstellt nur die Redaktion Quizze. Ein Passwort ist voreingestellt. Beide Profile erlauben die Wahl von offenem Start, Passwort oder Token je Quiz. Lehrkräfte starten über den freigegebenen Buchlink eine eigene Klasse. [Q&A und Blitzlicht](./docs/implementation/phase-0c/0c.1-startschutz.md#qa-und-blitzlicht) lassen sich je Instanz unabhängig freigeben. Im Schulbuchprofil stehen beide unter »Für Lehrkräfte und Redaktion«.
+Im [offenen Testprofil](./deploy/production/profiles/arsnova.eu.json) bleibt die lokale Sammlung nutzbar und Quizstarts sind standardmäßig offen. Im [Schulbuchprofil](./deploy/production/profiles/arsnova.click.json) erstellt nur die Redaktion Quizze. Ein Passwort ist voreingestellt. Beide Profile erlauben die Wahl von offenem Start, Passwort oder Token je Quiz. Lehrkräfte starten über den freigegebenen Quizlink eine eigene Klasse. [Q&A und Blitzlicht](./docs/implementation/phase-0c/0c.1-startschutz.md#qa-und-blitzlicht) lassen sich je Instanz unabhängig freigeben. Im Schulbuchprofil stehen beide unter »Für Lehrkräfte und Redaktion«.
 
 ### Erklärvideos abspielen und veröffentlichen
 

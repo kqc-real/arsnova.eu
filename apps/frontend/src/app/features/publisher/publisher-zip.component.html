@@ -10,19 +10,42 @@
       Quizze auswählen
     </h2>
     <p class="filename">{{ file().name }}</p>
+    @if (restoring() && !error()) {
+      <p i18n="@@publisher.restoreHelp">
+        Die Angaben zeigen den Stand der Sicherung. Bestehende Quizze bleiben unverändert. Gelöschte
+        Quizlinks musst du erneut freigeben. Richte den Startschutz bei Bedarf neu ein.
+      </p>
+    } @else if (workspaceFile() && !restoring()) {
+      <p i18n="@@publisher.restoreLegacy">
+        Älterer Gesamtexport ohne Quizlinks und Veröffentlichungen. Du kannst die Quizze als neue
+        Entwürfe übernehmen.
+      </p>
+    }
   </div>
   <div role="status" id="archive-summary" aria-live="polite" aria-atomic="true">
     @if (reading()) {
       <span i18n="@@publisher.zipLoading">ZIP-Datei wird geprüft …</span>
     } @else if (running()) {
-      <span i18n="@@publisher.zipImporting">Entwürfe werden gespeichert …</span> {{ progress() }}
+      @if (restoring()) {
+        <span i18n="@@publisher.restoring">Wiederherstellung läuft …</span>
+      } @else {
+        <span i18n="@@publisher.zipImporting">Entwürfe werden gespeichert …</span>
+      }
+      {{ progress() }}
     } @else if (rows().length) {
       @if (message()) {
         <p>{{ message() }}</p>
       }
       <div class="counters">
         @if (saved()) {
-          <strong><span i18n="@@publisher.zipSaved">Gespeichert</span> {{ saved() }}</strong>
+          <strong>
+            @if (restoring()) {
+              <span i18n="@@publisher.processed">Bearbeitet</span>
+            } @else {
+              <span i18n="@@publisher.zipSaved">Gespeichert</span>
+            }
+            {{ saved() }}</strong
+          >
         }
         <span
           ><span i18n="@@publisher.zipSelected">Ausgewählt</span> {{ selected().length }} /
@@ -52,7 +75,7 @@
       Nach diesem Quiz stoppen
     </button>
   } @else {
-    @if (rows().length) {
+    @if (rows().length && !restoring()) {
       <p i18n="@@publisher.zipHelp">
         Wähle ab, was du nicht übernehmen möchtest. Nur ausgewählte, bereite Quizze werden als neue
         Entwürfe gespeichert.
@@ -71,13 +94,17 @@
         </button>
       }
       <button type="button" matButton="outlined" (click)="close()" i18n="@@publisher.zipBack">
-        Zurück zu den Entwürfen
+        Zurück zur Quizübersicht
       </button>
     </div>
     @if (rows().length) {
       <div class="tools">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label i18n="@@publisher.zipSearch">Titel oder Dateiname</mat-label>
+          @if (workspaceFile()) {
+            <mat-label i18n="@@publisher.restoreSearch">Quiztitel oder Quizlink</mat-label>
+          } @else {
+            <mat-label i18n="@@publisher.zipSearch">Titel oder Dateiname</mat-label>
+          }
           <input
             matInput
             #search
@@ -130,7 +157,26 @@
               />
               <span
                 ><strong>{{ row.name }}</strong>
-                @if (row.name !== row.path) {
+                @if (row.restore?.snapshot; as snapshot) {
+                  <span class="filename"
+                    ><span i18n="@@publisher.versions">Veröffentlichungen</span>
+                    {{ snapshot.publications.length }}</span
+                  >
+                  @if (snapshot.bookLink; as link) {
+                    <span class="filename">{{ link.address }}</span>
+                    @if (snapshot.archivedAt) {
+                      <span i18n="@@book.archived"
+                        >Archiviert. Der Link bleibt bis zur erneuten Freigabe gesperrt.</span
+                      >
+                    } @else if (!row.saved) {
+                      @if (link.enabled) {
+                        <span i18n="@@book.enabled">Link freigegeben</span>
+                      } @else {
+                        <span i18n="@@book.blocked">Link gesperrt</span>
+                      }
+                    }
+                  }
+                } @else if (!workspaceFile() && row.name !== row.path) {
                   <span class="filename">{{ row.path }}</span>
                 }
               </span>
@@ -141,7 +187,27 @@
               }
             </label>
             @if (row.saved) {
-              <strong i18n="@@publisher.zipSaved">Gespeichert</strong>
+              @switch (row.result) {
+                @case ('EXISTING') {
+                  <strong i18n="@@publisher.unchanged">Bereits vorhanden · unverändert</strong>
+                }
+                @case ('PROTECTION_REQUIRED') {
+                  <strong i18n="@@publisher.reprotect"
+                    >Wiederhergestellt · Startschutz neu einrichten und Link freigeben</strong
+                  >
+                }
+                @case ('RELEASE_REQUIRED') {
+                  <strong i18n="@@publisher.rerelease"
+                    >Wiederhergestellt · Link erneut freigeben</strong
+                  >
+                }
+                @case ('RESTORED') {
+                  <strong i18n="@@publisher.restored">Wiederhergestellt</strong>
+                }
+                @default {
+                  <strong i18n="@@publisher.zipSaved">Gespeichert</strong>
+                }
+              }
             } @else if (!row.selected) {
               <span i18n="@@publisher.zipExcluded">Aussortiert</span>
             } @else if (row.problem) {

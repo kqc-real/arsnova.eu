@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { PublisherActionSchema, PublisherGrantSchema } from '@arsnova/shared-types';
 import { withPublishers } from '../../../scripts/phase-0b/publishers.mjs';
 import { publishClassroom, all } from '../../../scripts/phase-0b/classroom.mjs';
+import { message } from './publisher-language.mjs';
 import { reject } from '../../../scripts/phase-0a/run-helpers.mjs';
 
 const matrix = [
@@ -99,20 +100,12 @@ async function visible(page, root, allowed, selectors) {
   }
 }
 
-const draftTitles = {
-  de: 'Quizentwürfe',
-  en: 'Quiz drafts',
-  es: 'Borradores de cuestionarios',
-  it: 'Bozze di quiz',
-  fr: 'Brouillons de quiz',
-};
-
 async function language(page, locale, path, selector) {
   await page.waitForURL((url) => url.pathname === '/' + locale + path);
   assert.equal(await page.locator('html').getAttribute('lang'), locale === 'en' ? 'en-GB' : locale);
   const title = page.locator(selector);
   await title.waitFor();
-  assert.equal((await title.innerText()).trim(), draftTitles[locale]);
+  assert.equal((await title.innerText()).trim(), message(locale, 'publisher.library'));
 }
 
 async function exercise(browser, instance, locales) {

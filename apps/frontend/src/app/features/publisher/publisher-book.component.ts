@@ -1,3 +1,4 @@
+import { PlayfulOptionsComponent } from '../../shared/preset-toast/playful-options.component';
 import { PublisherAppearance } from '../../core/publisher-appearance';
 import {
   afterNextRender,
@@ -41,7 +42,14 @@ function errorCode(error: unknown) {
 
 @Component({
   selector: 'app-publisher-book',
-  imports: [FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    PlayfulOptionsComponent,
+    FormsModule,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./publisher-workspace.component.scss', './publisher-book.component.scss'],
   templateUrl: './publisher-book.component.html',
@@ -68,6 +76,7 @@ export class PublisherBookComponent {
   readonly message = signal('');
   readonly secret = signal('');
   readonly timer = signal<number | null | undefined>(undefined);
+  readonly gameOptions = signal<PublisherPreview['gameOptions']>(undefined);
   readonly showPresenterVotes = signal(true);
   readonly showParticipantVotes = signal(true);
   readonly preset = signal<'SERIOUS' | 'PLAYFUL' | undefined>(undefined);
@@ -132,6 +141,7 @@ export class PublisherBookComponent {
     this.order.set([]);
     this.selected.set([]);
     this.timer.set(undefined);
+    this.gameOptions.set(undefined);
     this.preset.set(undefined);
     this.showParticipantVotes.set(true);
     this.showPresenterVotes.set(true);
@@ -232,6 +242,7 @@ export class PublisherBookComponent {
       const retained = options.selection.filter((id) => ids.includes(id));
       const prior = old.adjustments ?? {
         timer: options.timer !== undefined,
+        gameOptions: !!options.gameOptions,
         presentation:
           options.preset !== undefined ||
           !!options.hidePresenterVotes ||
@@ -260,6 +271,8 @@ export class PublisherBookComponent {
     this.selected.set(
       old && rights.selection ? this.selected().filter((id) => ids.includes(id)) : ids,
     );
+    // Keine Spielwerte aus einer veralteten Fassung auf eine neue übertragen.
+    this.gameOptions.set(undefined);
     if (!rights.timer) this.timer.set(undefined);
     if (!rights.presentation) {
       this.preset.set(undefined);
@@ -321,7 +334,10 @@ export class PublisherBookComponent {
         options: {
           selection: this.selection(),
           timer: this.timer(),
-          preset: this.preset(),
+          ...(preview.adjustments.gameOptions &&
+            preview.gameOptions &&
+            this.gameOptions() && { gameOptions: this.gameOptions() }),
+          preset: this.appearance.showPresetSwitcher() ? this.preset() : undefined,
           ...(!this.showPresenterVotes() && { hidePresenterVotes: true as const }),
           ...(!this.showParticipantVotes() && { hideParticipantVotes: true as const }),
         },

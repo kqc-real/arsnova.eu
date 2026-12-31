@@ -5,6 +5,7 @@ import { TRPCError } from '@trpc/server';
 import {
   PublisherPublicationDocumentSchema,
   PublisherBindingSchema,
+  PublisherGameOptionsSchema,
   QuizUploadInputSchema,
   liveObjectiveReferences,
   type PublisherPreviewInput,
@@ -90,8 +91,9 @@ async function publication(tx: Tx, target: Target) {
     order: row.allowOrder,
     timer: row.allowTimer,
     presentation: row.allowPresentation,
+    ...(row.allowGameOptions && { gameOptions: true }),
   };
-  return { quiz, questions, adjustments, revision: record.revision };
+  return { document: parsed.data, quiz, questions, adjustments, revision: record.revision };
 }
 
 export async function previewLaunch(input: PublisherPreviewInput): Promise<PublisherPreview> {
@@ -135,6 +137,12 @@ export async function previewLaunch(input: PublisherPreviewInput): Promise<Publi
       adjustments,
       name: quiz.name,
       preset: 'PLAYFUL',
+      ...(adjustments.gameOptions && {
+        gameOptions: PublisherGameOptionsSchema.strip().parse({
+          ...quiz,
+          teamCount: quiz.teamCount ?? undefined,
+        }),
+      }),
       questions: questions.map((q) => ({
         id: q.sourceQuestionId,
         text: q.text,
@@ -171,6 +179,7 @@ export function preparePublisherUpload(
     (!adjustments.selection && ordered.length !== questions.length) ||
     (!adjustments.order && ordered.some((q, i) => q.sourceQuestionId !== selection[i])) ||
     (!adjustments.timer && timer !== undefined) ||
+    (!adjustments.gameOptions && options.gameOptions !== undefined) ||
     (!adjustments.presentation &&
       (preset !== undefined || options.hidePresenterVotes || options.hideParticipantVotes))
   ) {
@@ -182,6 +191,7 @@ export function preparePublisherUpload(
   );
   const result = QuizUploadInputSchema.safeParse({
     ...quiz,
+    ...options.gameOptions,
     historyScopeId: randomUUID(),
     preset: preset ?? 'PLAYFUL',
     enablePeerInstruction: peerInstruction && (quiz.enablePeerInstruction ?? true),
@@ -244,6 +254,13 @@ export function startProtectedSession(
     const { profile, row } = target;
     const { resumeAfterClose, results, features, reveal, creation } = profile;
     const upload = preparePublisherUpload(source, input.options, features.peerInstruction);
+    if (input.options.gameOptions) {
+      // Eine Freigabe am Buchlink kann Instanzregeln nicht lockern.
+      checkPublisherRules(profile, {
+        ...source.document,
+        quiz: { ...source.quiz, ...input.options.gameOptions },
+      });
+    }
     const binding = PublisherBindingSchema.parse({
       ...target.version,
       workspaceId: row.workspaceId,

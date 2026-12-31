@@ -1,12 +1,27 @@
 # Konsistenzprüfung: Diagramme · Handbuch · Backlog · Code
 
-## Abgleich vom 27. Dezember 2026
+## Abgleich zu Phase 0 vom 29. Dezember 2026
 
-Beide zentralen Diagrammsammlungen enthalten jetzt jeweils **alle 29 Modelle** aus der [Prisma-Tabelle des Produktglossars](../GLOSSAR.md#domänenmodell-postgresql--prisma). Die Diagramme bilden fachliche Ausschnitte ab. Das [Prisma-Schema](../../prisma/schema.prisma) bleibt maßgeblich für alle Felder, Schlüssel und Löschregeln.
+Der [Überblick zu Phase 0](phase-0.md) unterscheidet den integrierten Kern aus #896 und #916, den nachfolgenden Buchfix `26bbbf02` und den Planungsstand aus #918. Die folgenden Quellen bestimmen den jeweiligen Geltungsbereich.
+
+| Sicht                                                 | Maßgebliche Quelle und Prüffrage                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Redaktion und Bestand](diagrams.md#verlagsmodell)    | Die acht `Publisher`-Modelle im [Prisma-Schema](../../prisma/schema.prisma) ergänzen die 29 bisherigen [Glossarmodelle](../GLOSSAR.md#domänenmodell-postgresql--prisma). Sind Mitgliedschaft, Entwurfsrevision, veröffentlichte Fassung und Richtlinie getrennt?                      |
+| [Quizlink](phase-0.md#veröffentlichung-und-quizlink)  | [Server](../../apps/backend/src/lib/publisherPublication.ts) und [Anzeige](../../apps/frontend/src/app/features/publisher/publisher-publication.component.ts) unterscheiden reservierte und sichtbare Adresse. Wann lassen sich Adresse und QR-Code kopieren bzw. drucken?            |
+| [Start und Wiederholung](phase-0.md#unterrichtsstart) | [Vertrag](../../libs/shared-types/src/publisher-start.ts), [Startlogik](../../apps/backend/src/lib/publisherStart.ts) und [Quittung](../../apps/backend/src/lib/freeQuizStart.ts) trennen Vorschau, erneute Prüfung und Wiederholung. Entsteht bei Antwortverlust eine zweite Klasse? |
+| [Ergebnisfrist](phase-0.md#ergebnisse-und-fristen)    | [Ergebnisprüfung](../../apps/backend/src/lib/publisherResults.ts) und [Löschung](../../prisma/migrations/20261228210000_publisher_results/migration.sql) unterscheiden eigene Quiz (`OWN`) von den Verlagsregeln `NONE` und `24H`. Welche Originale schützt ein Hold?                 |
+| [Testverlage](netzwerkplan.md#verlagslabor)           | [Betriebsweg](../implementation/phase-0b/0b.7-zielprobe.md#betriebsweg-für-verlagsläufe) und [Replikate](../operations/PRODUCTION-REPLICAS.md) trennen das Labor und die gesondert freizugebende Instanz.                                                                             |
+| [Westermann](phase-0.md#westermann)                   | [Profil V1 und geplante Optionen](../implementation/phase-0c/0c.0-instanzprofile.md) unterscheiden die heutige gemeinsame Auflösung vom vorgeschlagenen persönlichen Abschluss.                                                                                                       |
+
+**Darstellung.** 126 Mermaid-Blöcke in 23 Markdown-Dateien, davon 65 Fluss-, 33 Sequenz-, acht Zustands-, 16 ER- und vier Klassendiagramme. Mit Mermaid 11.17.2 in Chromium gerendert. Für alle SVGs positive Abmessungen sowie Text und Verknüpfung von `accTitle` und `accDescr` geprüft. Die beiden zentralen Diagrammsammlungen enthalten jeweils die 37 Modelle der erweiterten Glossartabelle. Das ist eine Auswahl aus Prisma.
+
+## Historischer Abgleich vom 27. Dezember 2026
+
+Beide zentralen Diagrammsammlungen enthielten damals jeweils **alle 29 Modelle** aus der [Prisma-Tabelle des Produktglossars](../GLOSSAR.md#domänenmodell-postgresql--prisma). Die Diagramme bilden fachliche Ausschnitte ab. Das [Prisma-Schema](../../prisma/schema.prisma) bleibt maßgeblich für alle Felder, Schlüssel und Löschregeln.
 
 - [Fachliches Domänenmodell](architecture-overview.md#fachliches-domänenmodell) mit deutschen Produktbegriffen, am Beispiel von zwei Quiz in einem Raum.
 - [Drei technische Modelle](diagrams.md#durchlaufmodelle) zu Lernzielen, Teilnahme und Ergebnissen sowie Freischaltung, Fristen und Wiederherstellung. Die [Architekturübersicht](architecture-overview.md#start-lernziele-und-schutz-im-überblick) ordnet die zusätzlichen Tabellen ein.
-- [Sechs Abläufe](../implementation/phase-0a/DURCHLAEUFE.md) von der Bearbeitung bis zur Rücknahme der Freischaltung. Vertrag 1 gilt nur für den isolierten Testbetrieb.
+- [Sechs Abläufe](../implementation/phase-0a/DURCHLAEUFE.md) von der Bearbeitung bis zur Rücknahme der Freischaltung. Der damalige Nachweis für Vertrag 1 bezog sich auf den isolierten Testbetrieb von 0a.
 
 ### Umfang der Prüfung
 

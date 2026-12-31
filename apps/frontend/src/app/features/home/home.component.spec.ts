@@ -558,7 +558,7 @@ describe('HomeComponent', () => {
                     joinTitle: 'Mitmachen',
                     codePrompt: 'Code',
                     teacherTitle: 'Lehrkräfte',
-                    teacherHint: 'Quicklink öffnen',
+                    teacherHint: 'Quizlink öffnen',
                     live: {
                       bothHint: 'Q&A und Blitzlicht im Unterricht',
                       qaHint: 'Q&A im Unterricht',
@@ -607,6 +607,20 @@ describe('HomeComponent', () => {
         if (!qa) home.selectHostPanel('EVENT');
         if (!quickFeedback) home.selectHostPanel('QUICK');
         expect(home.activeHostPanel()).toBeNull();
+        if (!ids.length) {
+          const profile = home.appearance.profile()!;
+          const design = profile.branding.design!;
+          home.appearance.apply({
+            ...profile,
+            branding: {
+              ...profile.branding,
+              design: { ...design, navigation: { ...design.navigation!, presetSwitcher: false } },
+            },
+          });
+          fixture.detectChanges();
+          expect(teacher.querySelector('.home-host-chooser, .home-preset')).toBeNull();
+          expect(teacher.querySelector('a[href*="publisher/login"]')).not.toBeNull();
+        }
         if (ids.length) {
           teacher.querySelector<HTMLButtonElement>('.home-scenario__option')!.click();
           fixture.detectChanges();

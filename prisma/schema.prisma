@@ -1457,6 +1457,7 @@ model PublisherQuiz {
   allowOrder         Boolean                @default(false)
   allowTimer         Boolean                @default(false)
   allowPresentation  Boolean                @default(false)
+  allowGameOptions   Boolean                @default(false)
 
   @@index([workspaceId, id])
 }
@@ -1467,9 +1468,10 @@ enum PublisherLaunchMode {
   TOKEN
 }
 
-/// Nur die Kennung bleibt nach Löschung als unzugeordnete Reservierung bestehen.
+/// Die Adresse bleibt für die ursprüngliche logische Quiz-ID reserviert.
 model PublisherBookLink {
   slug   String         @id @default(uuid()) @db.Uuid
+  reservedSourceQuizId String? @unique @db.Uuid
   quizId String?        @unique @db.Uuid
   quiz   PublisherQuiz? @relation(fields: [quizId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   locale String

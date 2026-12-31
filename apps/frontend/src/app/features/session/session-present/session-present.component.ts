@@ -1,7 +1,6 @@
 import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { consumeClosingReport } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
-import { getInstanceName } from '../../../core/instance-name';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
   isNominalWordCloudTopic,
@@ -303,7 +302,6 @@ type PresenterFreetextWordCloudMode = 'LEXICAL' | 'SEMANTIC';
 })
 export class SessionPresentComponent implements OnInit, OnDestroy {
   readonly appearance = inject(PublisherAppearance);
-  readonly instanceName = getInstanceName();
   protected readonly privateInference = inject(PrivateInferenceService);
   private static readonly META_POLL_MS = 10_000;
   private static readonly LIVE_POLL_MS = 2_000;
