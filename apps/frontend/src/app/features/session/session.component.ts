@@ -8,6 +8,7 @@ import { getAnonymousClientId } from '../../core/anonymous-client-id';
 import type { SessionInfoDTO } from '@arsnova/shared-types';
 import { recordServerTimeSample } from './session-server-clock';
 import { SessionMusicService } from './session-music.service';
+import { ClosingReportStore } from './closing-report';
 import { SessionUnloadWarningService } from './session-unload-warning.service';
 
 /**
@@ -20,7 +21,7 @@ import { SessionUnloadWarningService } from './session-unload-warning.service';
   imports: [MatCard, MatCardContent, MatCardHeader, MatCardTitle, MatIcon, RouterOutlet],
   templateUrl: './session.component.html',
   styleUrl: './session.component.scss',
-  providers: [SessionMusicService, SessionUnloadWarningService],
+  providers: [SessionMusicService, SessionUnloadWarningService, ClosingReportStore],
 })
 export class SessionComponent implements OnInit, OnDestroy {
   session = signal<SessionInfoDTO | null>(null);
@@ -35,6 +36,7 @@ export class SessionComponent implements OnInit, OnDestroy {
 
   private readonly route = inject(ActivatedRoute);
   private readonly sessionMusic = inject(SessionMusicService);
+  private readonly reports = inject(ClosingReportStore);
   private readonly unloadWarning = inject(SessionUnloadWarningService);
   private readonly router = inject(Router);
   private sub: ReturnType<typeof Router.prototype.events.subscribe> | null = null;
@@ -89,5 +91,6 @@ export class SessionComponent implements OnInit, OnDestroy {
         : null;
     this.sessionMusic.keepOnly(liveCode);
     this.unloadWarning.keepOnly(liveCode);
+    this.reports.keepOnly(liveCode);
   }
 }

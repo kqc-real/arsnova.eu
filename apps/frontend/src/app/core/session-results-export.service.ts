@@ -40,7 +40,7 @@ export class SessionResultsExportService {
     this.downloadPdf(pdf);
   }
 
-  private downloadPdf({ contentBase64, fileName, mimeType }: SessionExportPdfOutput): void {
+  downloadPdf({ contentBase64, fileName, mimeType }: SessionExportPdfOutput): void {
     const binary = atob(contentBase64);
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) {

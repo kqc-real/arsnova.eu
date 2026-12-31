@@ -114,9 +114,57 @@
         <source>Gesamtexport herunterladen</source>
         <target>Scarica l’esportazione completa</target>
       </trans-unit>
+      <trans-unit id="publisher.endOnOriginal" datatype="html">
+        <source>Beende die Session auf dem Gerät, auf dem du sie gestartet hast. Dort kannst du die Ergebnisse speichern.</source>
+        <target>Termina la sessione sul dispositivo su cui l’hai avviata. Lì puoi salvare i risultati.</target>
+      </trans-unit>
       <trans-unit id="publisher.onlyAtEnd" datatype="html">
-        <source>Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.</source>
-        <target>Il file CSV è disponibile solo alla fine del quiz. Non potrai recuperarlo in seguito.</target>
+        <source>Nach dem Beenden kannst du die Ergebnisse nur auf der Abschlussseite in diesem Tab herunterladen.</source>
+        <target>Al termine del quiz potrai scaricare i risultati solo dalla pagina finale in questa scheda.</target>
+      </trans-unit>
+      <trans-unit id="publisher.saveResults" datatype="html">
+        <source>Speichere die Ergebnisse, bevor du diese Seite verlässt oder neu lädst.</source>
+        <target>Salva i risultati prima di uscire da questa pagina o di ricaricarla.</target>
+      </trans-unit>
+      <trans-unit id="publisher.planDisabled" datatype="html">
+        <source>Die Lernstandsauswertung war für dieses Quiz ausgeschaltet. Deshalb gibt es keinen Nachbesprechungsplan.</source>
+        <target>La valutazione dell’apprendimento era disattivata per questo quiz. Per questo non c’è un piano per la discussione dei risultati.</target>
+      </trans-unit>
+      <trans-unit id="publisher.planFailed" datatype="html">
+        <source>Der Nachbesprechungsplan konnte nicht erstellt werden. Du kannst die Ergebnisse als CSV speichern.</source>
+        <target>Non è stato possibile creare il piano per la discussione dei risultati. Puoi salvare i risultati in formato CSV.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloadCsv" datatype="html">
+        <source>Ergebnisse als CSV herunterladen</source>
+        <target>Scarica i risultati in CSV</target>
+      </trans-unit>
+      <trans-unit id="publisher.csvStarted" datatype="html">
+        <source>CSV-Download gestartet.</source>
+        <target>Download del file CSV avviato.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloadFailed" datatype="html">
+        <source>Der Download ist fehlgeschlagen. Bitte versuche es noch einmal.</source>
+        <target>Download non riuscito. Riprova.</target>
+      </trans-unit>
+      <trans-unit id="publisher.closeResults" datatype="html">
+        <source>Ergebnisse schließen</source>
+        <target>Chiudi i risultati</target>
+      </trans-unit>
+      <trans-unit id="publisher.leaveResults" datatype="html">
+        <source>Ergebnisse schließen?</source>
+        <target>Chiudere i risultati?</target>
+      </trans-unit>
+      <trans-unit id="publisher.loseResults" datatype="html">
+        <source>Danach kannst du keine Dateien mehr herunterladen. Bereits gespeicherte Dateien bleiben erhalten.</source>
+        <target>Non potrai più scaricare i file. Conserverai quelli che hai già salvato.</target>
+      </trans-unit>
+      <trans-unit id="publisher.preparingResults" datatype="html">
+        <source>Die Ergebnisse werden vorbereitet …</source>
+        <target>Preparazione dei risultati…</target>
+      </trans-unit>
+      <trans-unit id="publisher.noReport" datatype="html">
+        <source>In diesem Tab sind keine Downloads verfügbar. Die Dateien kannst du nur dort speichern, wo du das Quiz beendet hast, solange die Abschlussseite geöffnet bleibt.</source>
+        <target>Non ci sono file da scaricare in questa scheda. Puoi salvarli solo dove hai terminato il quiz, finché la pagina finale resta aperta.</target>
       </trans-unit>
       <trans-unit id="publisher.resultsExpired" datatype="html">
         <source>Die Ergebnisfrist ist abgelaufen.</source>

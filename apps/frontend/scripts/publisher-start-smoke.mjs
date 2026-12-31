@@ -126,7 +126,7 @@ async function historySelection(browser, instance, book) {
 
 async function run(browser, instance) {
   const [first, second] = instance.apps;
-  const book = await publishClassroom(instance);
+  const book = await publishClassroom(instance, { enableLearningDebrief: true });
   const draft = structuredClone(book.draft.document);
   draft.quiz.questions[1].text = '**Regression** $R^2 = r^2$';
   await book.admin.saveQuiz.mutate({
@@ -433,20 +433,36 @@ async function run(browser, instance) {
     { code: exam.code, token: exam.hostToken },
   );
   await tab.goto(first.origin + '/' + locale + '/session/' + exam.code + '/host');
-  const download = book.secret ? tab.waitForEvent('download') : null;
+  const downloads = [];
+  tab.on('download', (file) => downloads.push(file));
   await tab.locator('.session-host__exit-anchor-button--finish-evaluation').press('Enter');
   const label = tab.locator('.session-host__finished-sub');
   await label.waitFor();
   await assertLanguage(tab, locale);
-  if (download) {
-    const csv = readFileSync(await (await download).path(), 'utf8');
+  if (instance.profile.results.laterExport === false) {
+    const plan = tab.locator('app-closing-report-actions .session-host__export-pdf-btn');
+    const spreadsheet = tab.locator('app-closing-report-actions .closing-csv');
+    await plan.waitFor({ timeout: 25000 });
+    assert.equal(downloads.length, 0);
+    assert.ok((await label.innerText()).includes(message(locale, 'publisher.saveResults')));
+    await context.setOffline(true);
+    const save = async (button) => {
+      const file = tab.waitForEvent('download');
+      await button.press('Enter');
+      assert.ok(await button.evaluate((el) => document.activeElement === el));
+      return readFileSync(await (await file).path());
+    };
+    assert.equal((await save(plan)).subarray(0, 5).toString(), '%PDF-');
+    const csv = (await save(spreadsheet)).toString('utf8');
+    assert.equal((await save(spreadsheet)).toString('utf8'), csv);
+    await context.setOffline(false);
     assert.ok(
       csv.includes(exam.quizRunId) &&
         csv.includes(instance.profile.domain) &&
         csv.includes(instance.profile.branding.name),
     );
-    assert.equal(await tab.locator('.session-host__export-actions').count(), 0);
-    assert.ok((await label.innerText()).includes(message(locale, 'publisher.onlyAtEnd')));
+    assert.equal(downloads.length, 3);
+    assert.equal(await tab.locator('.session-host__export-more-btn').count(), 0);
   } else {
     await label.getByText(message(locale, 'publisher.until')).waitFor();
     assert.match(await label.innerText(), /\d{2}:\d{2}/);
@@ -460,7 +476,7 @@ async function run(browser, instance) {
     );
   }
   const check = await new AxeBuilder({ page: tab })
-    .include('.session-host__finished-sub')
+    .include('#host-session-finished-card')
     .analyze();
   assert.deepEqual(
     check.violations.map((v) => v.id),
@@ -484,5 +500,5 @@ await withPublishers(
       await browser.close();
     }
   },
-  { runs: true },
+  { runs: true, results: true },
 );

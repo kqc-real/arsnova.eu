@@ -65,6 +65,8 @@ export async function publisherReportBrand(profile: PublisherPresentation | null
     header: texts?.reportHeader,
     footer: texts?.reportFooter,
     accent: design.report?.accent,
-    logo: design.report?.showLogo ? await reportLogo(profile.branding.logoPath) : undefined,
+    logo: design.report?.showLogo
+      ? await reportLogo(design.report.logoPath ?? profile.branding.logoPath)
+      : undefined,
   };
 }

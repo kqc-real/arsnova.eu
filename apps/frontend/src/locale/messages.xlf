@@ -86,8 +86,44 @@
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
       </trans-unit>
+      <trans-unit id="publisher.endOnOriginal" datatype="html">
+        <source>Beende die Session auf dem Gerät, auf dem du sie gestartet hast. Dort kannst du die Ergebnisse speichern.</source>
+      </trans-unit>
       <trans-unit id="publisher.onlyAtEnd" datatype="html">
-        <source>Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.</source>
+        <source>Nach dem Beenden kannst du die Ergebnisse nur auf der Abschlussseite in diesem Tab herunterladen.</source>
+      </trans-unit>
+      <trans-unit id="publisher.saveResults" datatype="html">
+        <source>Speichere die Ergebnisse, bevor du diese Seite verlässt oder neu lädst.</source>
+      </trans-unit>
+      <trans-unit id="publisher.planDisabled" datatype="html">
+        <source>Die Lernstandsauswertung war für dieses Quiz ausgeschaltet. Deshalb gibt es keinen Nachbesprechungsplan.</source>
+      </trans-unit>
+      <trans-unit id="publisher.planFailed" datatype="html">
+        <source>Der Nachbesprechungsplan konnte nicht erstellt werden. Du kannst die Ergebnisse als CSV speichern.</source>
+      </trans-unit>
+      <trans-unit id="publisher.downloadCsv" datatype="html">
+        <source>Ergebnisse als CSV herunterladen</source>
+      </trans-unit>
+      <trans-unit id="publisher.csvStarted" datatype="html">
+        <source>CSV-Download gestartet.</source>
+      </trans-unit>
+      <trans-unit id="publisher.downloadFailed" datatype="html">
+        <source>Der Download ist fehlgeschlagen. Bitte versuche es noch einmal.</source>
+      </trans-unit>
+      <trans-unit id="publisher.closeResults" datatype="html">
+        <source>Ergebnisse schließen</source>
+      </trans-unit>
+      <trans-unit id="publisher.leaveResults" datatype="html">
+        <source>Ergebnisse schließen?</source>
+      </trans-unit>
+      <trans-unit id="publisher.loseResults" datatype="html">
+        <source>Danach kannst du keine Dateien mehr herunterladen. Bereits gespeicherte Dateien bleiben erhalten.</source>
+      </trans-unit>
+      <trans-unit id="publisher.preparingResults" datatype="html">
+        <source>Die Ergebnisse werden vorbereitet …</source>
+      </trans-unit>
+      <trans-unit id="publisher.noReport" datatype="html">
+        <source>In diesem Tab sind keine Downloads verfügbar. Die Dateien kannst du nur dort speichern, wo du das Quiz beendet hast, solange die Abschlussseite geöffnet bleibt.</source>
       </trans-unit>
       <trans-unit id="publisher.resultsExpired" datatype="html">
         <source>Die Ergebnisfrist ist abgelaufen.</source>

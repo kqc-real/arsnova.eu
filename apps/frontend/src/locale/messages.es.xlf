@@ -114,9 +114,57 @@
         <source>Gesamtexport herunterladen</source>
         <target>Descargar la exportación completa</target>
       </trans-unit>
+      <trans-unit id="publisher.endOnOriginal" datatype="html">
+        <source>Beende die Session auf dem Gerät, auf dem du sie gestartet hast. Dort kannst du die Ergebnisse speichern.</source>
+        <target>Finaliza la sesión en el dispositivo donde la iniciaste. Allí podrás guardar los resultados.</target>
+      </trans-unit>
       <trans-unit id="publisher.onlyAtEnd" datatype="html">
-        <source>Die CSV-Datei gibt es nur beim Abschluss. Ein späterer Abruf ist ausgeschlossen.</source>
-        <target>El archivo CSV solo está disponible al finalizar el cuestionario. No podrás recuperarlo más tarde.</target>
+        <source>Nach dem Beenden kannst du die Ergebnisse nur auf der Abschlussseite in diesem Tab herunterladen.</source>
+        <target>Al terminar el cuestionario, solo podrás descargar los resultados desde la página final de esta pestaña.</target>
+      </trans-unit>
+      <trans-unit id="publisher.saveResults" datatype="html">
+        <source>Speichere die Ergebnisse, bevor du diese Seite verlässt oder neu lädst.</source>
+        <target>Guarda los resultados antes de salir de esta página o de volver a cargarla.</target>
+      </trans-unit>
+      <trans-unit id="publisher.planDisabled" datatype="html">
+        <source>Die Lernstandsauswertung war für dieses Quiz ausgeschaltet. Deshalb gibt es keinen Nachbesprechungsplan.</source>
+        <target>La evaluación del aprendizaje estaba desactivada para este cuestionario. Por eso no hay un plan para la puesta en común.</target>
+      </trans-unit>
+      <trans-unit id="publisher.planFailed" datatype="html">
+        <source>Der Nachbesprechungsplan konnte nicht erstellt werden. Du kannst die Ergebnisse als CSV speichern.</source>
+        <target>No se ha podido crear el plan para la puesta en común. Puedes guardar los resultados en formato CSV.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloadCsv" datatype="html">
+        <source>Ergebnisse als CSV herunterladen</source>
+        <target>Descargar resultados en CSV</target>
+      </trans-unit>
+      <trans-unit id="publisher.csvStarted" datatype="html">
+        <source>CSV-Download gestartet.</source>
+        <target>Se ha iniciado la descarga del CSV.</target>
+      </trans-unit>
+      <trans-unit id="publisher.downloadFailed" datatype="html">
+        <source>Der Download ist fehlgeschlagen. Bitte versuche es noch einmal.</source>
+        <target>La descarga ha fallado. Vuelve a intentarlo.</target>
+      </trans-unit>
+      <trans-unit id="publisher.closeResults" datatype="html">
+        <source>Ergebnisse schließen</source>
+        <target>Cerrar resultados</target>
+      </trans-unit>
+      <trans-unit id="publisher.leaveResults" datatype="html">
+        <source>Ergebnisse schließen?</source>
+        <target>¿Cerrar los resultados?</target>
+      </trans-unit>
+      <trans-unit id="publisher.loseResults" datatype="html">
+        <source>Danach kannst du keine Dateien mehr herunterladen. Bereits gespeicherte Dateien bleiben erhalten.</source>
+        <target>Después ya no podrás descargar archivos. Conservarás los que ya hayas guardado.</target>
+      </trans-unit>
+      <trans-unit id="publisher.preparingResults" datatype="html">
+        <source>Die Ergebnisse werden vorbereitet …</source>
+        <target>Preparando los resultados…</target>
+      </trans-unit>
+      <trans-unit id="publisher.noReport" datatype="html">
+        <source>In diesem Tab sind keine Downloads verfügbar. Die Dateien kannst du nur dort speichern, wo du das Quiz beendet hast, solange die Abschlussseite geöffnet bleibt.</source>
+        <target>No hay descargas disponibles en esta pestaña. Solo puedes guardar los archivos donde terminaste el cuestionario y mientras la página final siga abierta.</target>
       </trans-unit>
       <trans-unit id="publisher.resultsExpired" datatype="html">
         <source>Die Ergebnisfrist ist abgelaufen.</source>

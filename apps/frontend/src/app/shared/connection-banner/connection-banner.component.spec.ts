@@ -1,10 +1,30 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { UpdateBannerSuppressionService } from '../../core/update-banner-suppression.service';
 import { WsConnectionService } from '../../core/ws-connection.service';
 import { ConnectionBannerComponent } from './connection-banner.component';
 
 describe('ConnectionBannerComponent', () => {
+  it('empfiehlt während des einmaligen Abschlussexports kein Neuladen', () => {
+    const ws = {
+      disconnected: signal(true),
+      state: signal('reconnecting'),
+      manualReconnectOffered: signal(false),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: WsConnectionService, useValue: ws }] });
+    const fixture = TestBed.createComponent(ConnectionBannerComponent);
+    const updates = TestBed.inject(UpdateBannerSuppressionService);
+    updates.set('closing-report', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.connection-banner--closing')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Verbindung unterbrochen');
+    expect(fixture.nativeElement.textContent).not.toContain('Lade die Seite neu');
+    updates.set('closing-report', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Lade die Seite neu');
+  });
+
   it('zeigt und sperrt die manuelle Reconnect-Aktion während des Versuchs', async () => {
     const reconnect = vi.fn(async () => undefined);
     const ws = {

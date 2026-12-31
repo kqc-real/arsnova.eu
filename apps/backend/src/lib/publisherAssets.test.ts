@@ -9,20 +9,33 @@ import {
 } from '@arsnova/session-export-report';
 import { publisherAssetDirs, publisherReportBrand, publisherManifest } from './publisherAssets';
 
-it('0c.1 · verwendet dasselbe Profil für Schulbuch, Webmanifest und Bericht', async () => {
-  const p = PublisherProfileV2Schema.parse(
-    JSON.parse(readFileSync('../../deploy/production/profiles/arsnova.click.json', 'utf8')),
+function presentationFor(file = 'arsnova.click.json') {
+  const profile = PublisherProfileV2Schema.parse(
+    JSON.parse(readFileSync('../../deploy/production/profiles/' + file, 'utf8')),
   );
-  const presentation = { ...p, editorialAccess: p.features.editorialAccess };
+  return { ...profile, editorialAccess: profile.features.editorialAccess };
+}
+
+function png(name: string) {
+  const image = readFileSync('assets/instance-branding/publisher-assets/' + name);
+  return 'data:image/png;base64,' + image.toString('base64');
+}
+
+it('0c.1 · verwendet dasselbe Profil für Schulbuch, Webmanifest und Bericht', async () => {
+  const presentation = presentationFor();
   expect(publisherManifest(null, 'de')).toBeNull();
   expect(publisherManifest(presentation, 'en')).toMatchObject({
-    name: p.branding.design?.pwa?.name,
+    name: presentation.branding.design?.pwa?.name,
     start_url: '/en/?homescreen=1',
     id: '/',
   });
   const brand = await publisherReportBrand(presentation, 'de-DE');
-  expect(brand?.logo).toMatch(/^data:image\/png;base64,/);
-  expect(brand?.header).toBe(p.branding.design?.texts?.de?.reportHeader);
+  const westermann = png('westermann-192.png');
+  expect(brand?.logo).toBe(westermann);
+  for (const locale of presentation.locales) {
+    expect((await publisherReportBrand(presentation, locale))?.logo).toBe(westermann);
+  }
+  expect(brand?.header).toBe(presentation.branding.design?.texts?.de?.reportHeader);
   expect(await publisherReportBrand(null, 'de')).toBeUndefined();
   const data = SessionExportDTOSchema.parse(
     JSON.parse(readFileSync('assets/instance-branding/reports/de.json', 'utf8')),
@@ -30,19 +43,22 @@ it('0c.1 · verwendet dasselbe Profil für Schulbuch, Webmanifest und Bericht', 
   const report = buildSessionResultsReportHtml(data, getSessionResultsReportLabelsDe(), { brand });
   expect(report).toContain(brand!.header);
   expect(report).toContain(brand!.footer);
-  expect(report).toContain(brand!.logo);
+  expect(report).toContain(westermann);
+  expect(report).not.toContain(png('buch-192.png'));
   expect(report).toContain('color:' + brand!.accent);
 });
 
+it('verwendet ohne eigenes Berichtslogo das Instanzlogo und beachtet showLogo', async () => {
+  const legacy = presentationFor('rollback/arsnova.click-10.json');
+  expect((await publisherReportBrand(legacy, 'de'))?.logo).toBe(png('buch-192.png'));
+  const current = presentationFor();
+  current.branding.design!.report!.showLogo = false;
+  expect((await publisherReportBrand(current, 'de'))?.logo).toBeUndefined();
+});
+
 it('liest Berichtslogos bis einschließlich 256 KiB und verwirft größere statt sie abzuschneiden', async () => {
-  const profile = PublisherProfileV2Schema.parse(
-    JSON.parse(readFileSync('../../deploy/production/profiles/arsnova.click.json', 'utf8')),
-  );
-  const presentation = {
-    ...profile,
-    editorialAccess: true,
-    branding: { ...profile.branding, logoPath: '/publisher-assets/test-limit.png' },
-  };
+  const presentation = presentationFor();
+  presentation.branding.design!.report!.logoPath = '/publisher-assets/test-limit.png';
   const directory = mkdtempSync(join(tmpdir(), 'arsnova-report-'));
   const file = join(directory, 'test-limit.png');
   publisherAssetDirs.unshift(directory);

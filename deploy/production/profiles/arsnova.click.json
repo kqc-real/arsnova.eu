@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": 10,
+  "version": 11,
   "domain": "arsnova.click",
   "branding": {
     "name": "Westermann",
@@ -178,6 +178,7 @@
       },
       "report": {
         "showLogo": true,
+        "logoPath": "/publisher-assets/westermann-192.png",
         "accent": "#007289"
       },
       "texts": {

@@ -48,6 +48,7 @@ PROFILES = {
     8: "7febc7f51332eedf2cafe524580eae1d1a6c27ad30cd9766d9d0271e742bbe55",
     9: "ef42667d1a026745092c463b405e11d6af196a2faea05ab3520cd9df5a6f9eca",
     10: "0cb43118dcc523556607605551f173fb5b03ff37d121b082884900c09c97ddb1",
+    11: "753bdd18d73b94e7ab0a96ac607ec7a84d488b61369d843987ff7772d16423f0",
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
@@ -799,6 +800,8 @@ def check_brand_assets(profile):
     design = profile["branding"]["design"]
     paths = {design["favicon"], design["pwa"]["icon192"], design["pwa"]["icon512"],
              design["shareImagePath"], *design["homeBrand"].values()}
+    if logo := design.get("report", {}).get("logoPath"):
+        paths.add(logo)
     for path in sorted(paths):
         require(re.fullmatch(r"/publisher-assets/[a-z0-9-]+\.png", path), "Falscher Bildpfad")
         for port in (3000, 13100):
@@ -854,8 +857,9 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if automatic:
         require(target > current and preview["previouslyActivated"] is False,
                 "Keine neue Profilrevision")
-    if max(current, target) <= 10:
-        expected_fields = ["branding", "features"] if 10 in (current, target) else ["branding"]
+    if max(current, target) <= 11:
+        channels_changed = min(current, target) < 10 <= max(current, target)
+        expected_fields = ["branding", "features"] if channels_changed else ["branding"]
         require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
     if action == "profile-preview":
         return
