@@ -66,6 +66,20 @@ it('liefert das PDF nur mit der privaten Antwort und nie im Status', async () =>
   expect(SessionStatusUpdateSchema.parse(reply)).not.toHaveProperty('closingReport');
 });
 
+it('übermittelt die Downloadfrist nur mit der privaten Abschlussantwort', async () => {
+  const downloadUntil = '2027-01-01T10:00:00.000Z';
+  const reply = HostNextQuestionOutputSchema.parse({
+    status: 'FINISHED',
+    currentQuestion: null,
+    ...(await closingReportOutput({}, { ...report, downloadUntil })),
+  });
+  expect(reply.closingReport?.downloadUntil).toBe(downloadUntil);
+  expect(SessionStatusUpdateSchema.parse(reply)).not.toHaveProperty('closingReport');
+  expect(ClosingReportSchema.safeParse({ ...report, downloadUntil: 'invalid' }).success).toBe(
+    false,
+  );
+});
+
 it('rendert weder bei Wiederholung ohne Bericht noch ohne Anforderung oder Lernstandsauswertung', async () => {
   expect(await closingReportOutput({}, undefined, 'de')).toEqual({});
   expect(await closingReportOutput({}, report)).toEqual({ closingReport: report });

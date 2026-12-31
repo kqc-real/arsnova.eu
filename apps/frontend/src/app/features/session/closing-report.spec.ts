@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { it, expect, vi } from 'vitest';
 import { ClosingReportSchema, type SessionInfoDTO } from '@arsnova/shared-types';
 import { closingRows, ClosingReportStore } from './closing-report';
-import { ClosingReportActionsComponent } from './closing-report-actions.component';
+import {
+  ClosingReportActionsComponent,
+  ClosingReportDialogComponent,
+} from './closing-report-actions.component';
 
 const id = '91000000-0000-4000-8000-000000000001';
 const report = ClosingReportSchema.parse({
@@ -131,3 +135,66 @@ it.each([true, false])(
     }
   },
 );
+
+it('verwirft nach 24 Stunden auch offline ohne neuen Snapshot, NONE bleibt im Tab verfügbar', async () => {
+  vi.useFakeTimers();
+  try {
+    TestBed.configureTestingModule({ providers: [ClosingReportStore] });
+    const store = TestBed.inject(ClosingReportStore);
+    const limited = {
+      ...session,
+      publisherResults: { policy: { retention: '24H', laterExport: false }, endsAt: null },
+    } as SessionInfoDTO;
+    const day = 86_400_000;
+    const timed = { ...report, downloadUntil: new Date(Date.now() + day).toISOString() };
+    await store.receive(limited, Promise.resolve({ closingReport: timed }));
+    await vi.advanceTimersByTimeAsync(day - 1);
+    expect(store.forSession(limited)).toBe(timed);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.forSession(limited)).toBeNull();
+    expect(store.expired(limited)).toBe(true);
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    store.clear();
+    await store.receive(session, Promise.resolve({ closingReport: report }));
+    await vi.advanceTimersByTimeAsync(day + 1);
+    expect(store.forSession(session)).toBe(report);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('schließt den Startseitendialog bei Fristende und blockiert beide Downloads schon vor einem verspäteten Timer', () => {
+  vi.useFakeTimers();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  try {
+    const close = vi.fn();
+    const timed = {
+      ...report,
+      downloadUntil: new Date(Date.now() + 1000).toISOString(),
+      pdf: { mimeType: 'application/pdf', fileName: 'bericht.pdf', contentBase64: 'AA==' },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: MAT_DIALOG_DATA, useValue: timed },
+        { provide: MatDialogRef, useValue: { close } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ClosingReportDialogComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(close).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() + 1001);
+    host.querySelector<HTMLButtonElement>('.closing-csv')!.click();
+    host.querySelector<HTMLButtonElement>('.session-host__export-pdf-btn')!.click();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Ergebnisfrist ist abgelaufen');
+    expect(click).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(close).toHaveBeenCalledOnce();
+    fixture.destroy();
+  } finally {
+    click.mockRestore();
+    vi.useRealTimers();
+  }
+});

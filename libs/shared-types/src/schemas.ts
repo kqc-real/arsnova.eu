@@ -6629,6 +6629,8 @@ export type SessionExportPdfOutput = z.infer<typeof SessionExportPdfOutputSchema
 // Nur die Antwort an den abschließenden Host, niemals Statuskanal oder Replay.
 export const ClosingReportSchema = SessionExportDTOSchema.extend({
   enableLearningDebrief: z.boolean(),
+  // Die einmalige Freigabe bei NONE bleibt an den empfangenden Tab gebunden.
+  downloadUntil: z.string().datetime().optional(),
   pdf: SessionExportPdfOutputSchema.optional(),
 });
 export type ClosingReport = z.infer<typeof ClosingReportSchema>;

@@ -38,6 +38,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { podcasts } from '../../core/podcast';
+import { closingReportExpired } from '../session/closing-report';
 import { ClosingReportDialogComponent } from '../session/closing-report-actions.component';
 import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
 import { openVideoDialog, videoDuration } from '../../shared/compass-video/video-dialog.component';
@@ -1167,7 +1168,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       this.hostSessionCtas.update((items) => items.filter((entry) => entry.code !== item.code));
       if (decision === true) {
-        const ended = await this.endHostedSessionFromHome(item.code);
+        const ended = await this.endHostedSessionFromHome(item);
         if (!ended) {
           await this.loadHostSessionCtas();
           this.focusHostSessionCtaControl(item.code, returnToMenuTrigger);
@@ -1224,7 +1225,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  private async endHostedSessionFromHome(code: string): Promise<boolean> {
+  private async endHostedSessionFromHome({
+    code,
+    quizRunId: run,
+  }: HostSessionCta): Promise<boolean> {
     this.claimHostSessionCode('action', code);
     try {
       const capability = getHostBrowserCapability(code);
@@ -1242,12 +1246,17 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         );
         return false;
       }
-      const run = this.hostSessionCtas().find((item) => item.code === code)?.quizRunId;
       const { closingReport } = await trpc.session.end.mutate({
         code,
         ...(run ? { quizRunId: run, closingPdfLocale: this.mediaLocale } : {}),
       });
-      if (closingReport && closingReport.quizRunId === run && closingReport.sessionCode === code) {
+      if (
+        run &&
+        closingReport &&
+        closingReport.quizRunId === run &&
+        closingReport.sessionCode === code &&
+        !closingReportExpired(closingReport)
+      ) {
         await firstValueFrom(
           this.dialog
             .open(ClosingReportDialogComponent, {

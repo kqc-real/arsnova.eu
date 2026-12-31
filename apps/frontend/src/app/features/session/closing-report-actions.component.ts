@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, LOCALE_ID, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, LOCALE_ID, inject, input, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import {
   MAT_DIALOG_DATA,
+  MatDialogRef,
   MatDialogTitle,
   MatDialogContent,
   MatDialogActions,
@@ -13,7 +14,7 @@ import type { ClosingReport } from '@arsnova/shared-types';
 import { formatLocaleCount } from '../../core/locale-number.util';
 import { PublisherAppearance } from '../../core/publisher-appearance';
 import { SessionResultsExportService } from '../../core/session-results-export.service';
-import { downloadClosingCsv } from './closing-report';
+import { closingReportExpired, downloadClosingCsv, onClosingReportExpiry } from './closing-report';
 
 @Component({
   selector: 'app-closing-report-actions',
@@ -116,6 +117,10 @@ export class ClosingReportActionsComponent {
 
   download(format: 'csv' | 'pdf') {
     const report = this.report();
+    if (closingReportExpired(report)) {
+      this.status.set($localize`:@@publisher.resultsExpired:Die Ergebnisfrist ist abgelaufen.`);
+      return;
+    }
     try {
       if (format === 'pdf') {
         if (!report.pdf) return;
@@ -165,4 +170,10 @@ export class ClosingReportActionsComponent {
 })
 export class ClosingReportDialogComponent {
   readonly report = inject<ClosingReport>(MAT_DIALOG_DATA);
+
+  constructor() {
+    const dialog = inject(MatDialogRef<ClosingReportDialogComponent>);
+    const cancel = onClosingReportExpiry(this.report, () => dialog.close());
+    if (cancel) inject(DestroyRef).onDestroy(cancel);
+  }
 }

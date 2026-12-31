@@ -8755,6 +8755,28 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     fixture.destroy();
   });
 
+  it('verweist für einen einmaligen globalen Abschluss auf das ursprüngliche Gerät', async () => {
+    getInfoQueryMock.mockResolvedValue({
+      ...defaultSession,
+      status: 'ACTIVE',
+      quizRunId: '91000000-0000-4000-8000-000000000001',
+      publisherResults: { policy: { retention: 'NONE', laterExport: false }, endsAt: null },
+    });
+    const fixture = setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.isPairedHostClient.set(true);
+    await fixture.componentInstance.onSessionEndAnchorClick();
+    expect(endMutateMock).not.toHaveBeenCalled();
+    expect(TestBed.inject(MatSnackBar).open).toHaveBeenCalledWith(
+      expect.stringContaining('auf dem Gerät'),
+      '',
+      expect.anything(),
+    );
+    expect(fixture.componentInstance.sessionEndPending()).toBe(false);
+    fixture.destroy();
+  });
+
   it('navigiert bei verwaister Session mit Gesamte Session beenden zurück nach Home', async () => {
     getInfoQueryMock.mockResolvedValue({ ...defaultSession, status: 'ACTIVE' });
     endMutateMock.mockRejectedValueOnce(new Error('Session nicht gefunden.'));

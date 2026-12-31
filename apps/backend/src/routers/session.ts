@@ -2402,10 +2402,15 @@ async function closingExport(tx: Prisma.TransactionClient, code: string, quizRun
       quiz: { select: { enableLearningDebrief: true } },
     },
   });
-  if (!run || publisherWindow(run)?.policy.laterExport !== false) return;
+  const window = publisherWindow(run);
+  if (!run || !window || window.policy.laterExport) return;
   const closingReport = await loadFinishedQuizSessionExportData(code, { quizRunId, closing: tx });
   return {
     ...SessionExportDTOSchema.parse(closingReport),
+    ...(window.policy.retention === '24H' && {
+      downloadUntil:
+        window.endsAt ?? new Date(Date.parse(closingReport.finishedAt) + 86_400_000).toISOString(),
+    }),
     enableLearningDebrief: run.quiz.enableLearningDebrief !== false,
   };
 }
@@ -11928,6 +11933,9 @@ const sessionCoreRouter = router({
         const session = await tx.session.findUnique({
           where: { id: identity.id },
           include: {
+            ...(input.quizRunId && {
+              currentRun: { select: { origin: true, publisherBinding: true, endedAt: true } },
+            }),
             quiz: {
               select: {
                 name: true,
@@ -11976,6 +11984,19 @@ const sessionCoreRouter = router({
             expiresAt: session.expiresAt,
             sessionLifecycleRevision: session.sessionLifecycleRevision,
           };
+        }
+
+        // SESSION_END widerruft gekoppelte Tokens vor der einmaligen Auslieferung.
+        // Vor jeder Änderung unter der Laufsperre prüfen, damit der Originalhost abschließen kann.
+        if (
+          input.quizRunId &&
+          publisherWindow(session.currentRun)?.policy.laterExport === false &&
+          !(await isOriginalHostSessionToken(code, ctx.hostToken))
+        ) {
+          throw new TRPCError({
+            code: 'FORBIDDEN',
+            message: 'CLOSING_REPORT_ORIGINAL_HOST_REQUIRED',
+          });
         }
 
         const now = new Date();

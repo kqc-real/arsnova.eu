@@ -114,6 +114,10 @@
         <source>Gesamtexport herunterladen</source>
         <target>Scarica l’esportazione completa</target>
       </trans-unit>
+      <trans-unit id="publisher.endOnOriginal" datatype="html">
+        <source>Beende die Session auf dem Gerät, auf dem du sie gestartet hast. Dort kannst du die Ergebnisse speichern.</source>
+        <target>Termina la sessione sul dispositivo su cui l’hai avviata. Lì puoi salvare i risultati.</target>
+      </trans-unit>
       <trans-unit id="publisher.onlyAtEnd" datatype="html">
         <source>Nach dem Beenden kannst du die Ergebnisse nur auf der Abschlussseite in diesem Tab herunterladen.</source>
         <target>Al termine del quiz potrai scaricare i risultati solo dalla pagina finale in questa scheda.</target>

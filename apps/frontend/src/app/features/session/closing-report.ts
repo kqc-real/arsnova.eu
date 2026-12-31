@@ -7,6 +7,7 @@ import {
 } from '../../core/update-banner-suppression.service';
 import { localeIdToSupported } from '../../core/locale-from-path';
 import { quizRunCsvRows, quizRunReportLabels, type SessionExportDTO } from '@arsnova/shared-types';
+import { getSkewAdjustedNow } from './session-server-clock';
 import { buildSessionResultsCsvFilename } from '../../core/export-filename.util';
 
 function cell(text: string) {
@@ -75,6 +76,24 @@ export function closingOptions(session: SessionInfoDTO | null, locale: string) {
   };
 }
 
+export function closingReportExpired(report: ClosingReport): boolean {
+  return !!report.downloadUntil && Date.parse(report.downloadUntil) <= getSkewAdjustedNow();
+}
+
+// Die Frist gilt auch offline, nach einem fehlgeschlagenen Snapshot und bei gedrosselten Timern.
+export function onClosingReportExpiry(report: ClosingReport, expire: () => void) {
+  if (!report.downloadUntil) return;
+  const deadline = Date.parse(report.downloadUntil);
+  let timer: ReturnType<typeof setTimeout>;
+  const check = () => {
+    const remaining = deadline - getSkewAdjustedNow();
+    if (remaining <= 0) expire();
+    else timer = setTimeout(check, Math.min(remaining, 86_400_000));
+  };
+  check();
+  return () => clearTimeout(timer);
+}
+
 // Instanz pro Session-Shell, damit die Rückkehr aus der Präsentation im
 // selben Tab funktioniert. Kein Bericht im Sessionstatus oder Web Storage.
 @Injectable()
@@ -83,6 +102,12 @@ export class ClosingReportStore {
   private readonly pendingRun = signal<string | null>(null);
   private readonly destroyRef = inject(DestroyRef);
   private generation = 0;
+  private cancelExpiry?: () => void;
+  private readonly expiredRun = signal<string | null>(null);
+
+  expired(session: SessionInfoDTO | null): boolean {
+    return !!session?.quizRunId && this.expiredRun() === session.quizRunId;
+  }
 
   constructor() {
     bindUpdateBannerSuppression(
@@ -107,6 +132,9 @@ export class ClosingReportStore {
   }
 
   clear() {
+    this.cancelExpiry?.();
+    this.cancelExpiry = undefined;
+    this.expiredRun.set(null);
     this.generation++;
     this.report.set(null);
     this.pendingRun.set(null);
@@ -131,6 +159,7 @@ export class ClosingReportStore {
   forSession(session: SessionInfoDTO | null) {
     const report = this.report();
     return report &&
+      !closingReportExpired(report) &&
       report.sessionId === session?.id &&
       report.quizRunId === session.quizRunId &&
       session.publisherResults?.policy.laterExport === false
@@ -181,7 +210,12 @@ export class ClosingReportStore {
         closingReport.quizRunId === session.quizRunId &&
         session.publisherResults?.policy.laterExport === false
       ) {
+        this.cancelExpiry?.();
         this.report.set(closingReport);
+        this.cancelExpiry = onClosingReportExpiry(closingReport, () => {
+          this.clear();
+          this.expiredRun.set(session.quizRunId ?? null);
+        });
       }
       return status;
     } finally {

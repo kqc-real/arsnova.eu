@@ -5049,7 +5049,7 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       const results = this.session()?.publisherResults;
       this.publisherResultsExpired.set(false);
       if (!results || this.effectiveStatus() !== 'FINISHED') return;
-      if (results.policy.retention === 'NONE') {
+      if (results.policy.retention === 'NONE' || this.reports.expired(this.session())) {
         this.publisherResultsExpired.set(true);
         return;
       }
@@ -9318,6 +9318,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
     return (await firstValueFrom(dialog.afterClosed())) === true;
   }
 
+  private explainOriginalHostRequired(): void {
+    this.snackBar.open(
+      $localize`:@@publisher.endOnOriginal:Beende die Session auf dem Gerät, auf dem du sie gestartet hast. Dort kannst du die Ergebnisse speichern.`,
+      '',
+      { duration: 9000 },
+    );
+  }
+
   private async confirmSessionEnd(
     onCancelUserGesture?: () => void,
     canShowQuizResults = false,
@@ -9325,6 +9333,14 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       ? this.document.activeElement
       : null,
   ): Promise<boolean> {
+    if (
+      this.isPairedHostClient() &&
+      this.effectiveStatus() !== 'FINISHED' &&
+      this.session()?.publisherResults?.policy.laterExport === false
+    ) {
+      this.explainOriginalHostRequired();
+      return false;
+    }
     const participants = this.participantsPayload()?.participantCount ?? 0;
     const shouldWarnAboutBonusCodes = await this.shouldWarnAboutBonusCodesOnLeave();
 
@@ -18204,6 +18220,10 @@ export class SessionHostComponent implements OnInit, OnDestroy {
       }
     } catch (error) {
       if (!isCurrent()) return;
+      if (error instanceof Error && error.message === 'CLOSING_REPORT_ORIGINAL_HOST_REQUIRED') {
+        this.explainOriginalHostRequired();
+        return;
+      }
       if (this.isSessionNotFoundError(error) || isHostAccessRevokedError(error)) {
         if (isHostAccessRevokedError(error)) this.markHostAccessRevoked();
         await this.navigateHomeAfterSessionUnavailable();

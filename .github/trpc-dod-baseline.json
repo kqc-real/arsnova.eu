@@ -819,7 +819,7 @@
     },
     "session.end": {
       "kind": "mutation",
-      "fingerprint": "sha256:94ea1df72ac7cd4e4cac261d7bf85a656f86df193536263e82f70da8f0128a75",
+      "fingerprint": "sha256:bf8cabfe0092846a41c6f2b9ba3203eb330f0031fbbffdd1dfb595582bd3897e",
       "missing": []
     },
     "session.enterQuizRun": {

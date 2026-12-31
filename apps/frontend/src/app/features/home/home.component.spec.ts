@@ -2802,6 +2802,58 @@ describe('HomeComponent', () => {
       restoreDefaultSessionGetInfo(vi.mocked(trpc.session.getInfo.query));
     });
 
+    it('behält beim Entfernen des Schnellzugangs die Lauf-ID und öffnet den zugehörigen Bericht', async () => {
+      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de' });
+      const { trpc } = await import('../../core/trpc.client');
+      const { ClosingReportDialogComponent } =
+        await import('../session/closing-report-actions.component');
+      const quizRunId = '91000000-0000-4000-8000-000000000001';
+      const closingReport = {
+        quizRunId,
+        sessionId: quizRunId,
+        sessionCode: 'ABC123',
+        quizName: 'Live',
+        finishedAt: finishedHostSession().endedAt,
+        participantCount: 1,
+        teamMode: false,
+        questionProgressAvailable: true,
+        totalQuestionCount: 1,
+        conductedQuestionCount: 1,
+        skippedQuestionCount: 0,
+        questions: [],
+        enableLearningDebrief: true,
+        origin: 'PUBLISHER' as const,
+        publisher: { name: 'Schule', domain: 'schule.test' },
+      };
+      seedHostCapability();
+      vi.mocked(trpc.session.getInfo.query).mockResolvedValue({
+        ...hostSessionGetInfo('ABC123', true),
+        quizRunId,
+      });
+      mockTrpcRequest(trpc.session.end.mutate).mockResolvedValueOnce({
+        ...finishedHostSession(),
+        closingReport,
+      });
+      const fixture = createHomeFixture();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await vi.waitUntil(() => fixture.componentInstance.hostSessionCtas().length > 0);
+      const item = fixture.componentInstance.hostSessionCtas()[0]!;
+      expect(item.quizRunId).toBe(quizRunId);
+      matDialogMock.open.mockImplementationOnce(() => ({ afterClosed: () => of(true) }));
+      await fixture.componentInstance.removeHostSessionCta(item);
+      expect(trpc.session.end.mutate).toHaveBeenCalledWith({
+        code: 'ABC123',
+        quizRunId,
+        closingPdfLocale: 'de',
+      });
+      expect(matDialogMock.open).toHaveBeenCalledWith(
+        ClosingReportDialogComponent,
+        expect.objectContaining({ data: closingReport }),
+      );
+      restoreDefaultSessionGetInfo(vi.mocked(trpc.session.getInfo.query));
+    });
+
     it('blockiert parallele Host-CTA-Löschungen bis session.end abgeschlossen ist', async () => {
       const { trpc } = await import('../../core/trpc.client');
       seedHostCapability();
