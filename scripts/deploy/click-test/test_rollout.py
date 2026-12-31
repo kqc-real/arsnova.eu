@@ -141,7 +141,11 @@ class PlanTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
             with patch.object(r, "command", return_value=raw.decode().strip()) as command:
                 self.assertEqual(r.verified_profile(TARGET, version), json.loads(raw))
-                command.assert_called_once_with("git", "show", f"{TARGET.sha}:{path}", cwd=r.ORIGINAL)
+                command.assert_called_with("git", "show", f"{TARGET.sha}:{path}", cwd=r.ORIGINAL)
+            if version in (9, 10):
+                with patch.object(r, "command", side_effect=["", raw.decode().strip()]) as command:
+                    self.assertEqual(r.verified_profile(TARGET, version), json.loads(raw))
+                    command.assert_called_with("git", "show", f"{TARGET.sha}:{r.PROFILES[11][0]}", cwd=r.ORIGINAL)
             with patch.object(r, "command", return_value="{}"), self.assertRaises(RuntimeError):
                 r.verified_profile(TARGET, version)
         with self.assertRaises(RuntimeError):
@@ -191,17 +195,29 @@ class PlanTest(unittest.TestCase):
         with patch.object(r, "command", side_effect=["200 image/png", "200 text/html"]), self.assertRaises(RuntimeError):
             r.check_brand_assets(profile)
 
+    def test_report_logo_on_both_replicas(self):
+        profile = json.loads((Path(__file__).resolve().parents[3] / r.PROFILES[11][0]).read_bytes())
+        report = profile["branding"]["design"]["report"]
+        self.assertEqual(report["logoPath"], "/publisher-assets/westermann-192.png")
+        report["logoPath"] = "/publisher-assets/report.png"
+        with patch.object(r, "command", return_value="200 image/png") as command:
+            r.check_brand_assets(profile)
+            urls = {c.args[-1] for c in command.call_args_list}
+            for port in (3000, 13100):
+                self.assertIn(f"http://127.0.0.1:{port}/publisher-assets/report.png", urls)
+
     def test_quiz_only_preview_and_return(self):
-        self.assertIn("version IN (2, 8, 9, 10)", r.IDLE_SQL)
-        for current, target in [(9, 10), (10, 9)]:
+        self.assertIn("version IN (2, 8, 9, 10, 11)", r.IDLE_SQL)
+        for current, target in [(9, 10), (10, 9), (9, 11), (11, 9), (10, 11), (11, 10)]:
             profile, preview = profile_change()
             profile["version"] = preview["proposedVersion"] = target
             preview["activeVersion"] = current
-            preview["changes"].append({"field": "features"})
+            if 9 in (current, target):
+                preview["changes"].append({"field": "features"})
             with patch.object(r, "profile_request", return_value=preview):
                 r.switch_profile("profile-preview", TARGET, {"app-a": "a"}, profile, "edge", b"")
                 for bad in ("startProtection", "quizRules", "results"):
-                    preview["changes"][1]["field"] = bad
+                    preview["changes"][-1]["field"] = bad
                     with self.assertRaises(RuntimeError):
                         r.switch_profile("profile-preview", TARGET, {"app-a": "a"}, profile, "edge", b"")
 
@@ -434,6 +450,9 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
             response = responses[10][1].replace(wrong, wrong.replace("false", "true") if "false" in wrong else wrong.replace("true", "false"))
             with patch.object(r, "command", side_effect=[health, response, html] * 3), patch.object(r, "transport_probe"), self.assertRaises(RuntimeError):
                 r.public(TARGET)
+        wrong_logo = responses[11][1].replace("westermann-192.png", "buch-192.png")
+        with patch.object(r, "command", side_effect=[health, wrong_logo, html] * 3), self.assertRaisesRegex(RuntimeError, "PDF-Logo"):
+            r.public(TARGET)
         trio = [health, profile, html]
         with (
             patch.object(r, "command", side_effect=trio * 3),

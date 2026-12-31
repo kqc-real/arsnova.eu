@@ -254,7 +254,11 @@ it('begrenzt Erscheinungsbilder auf vollständige lokale, typisierte Angaben in 
   ).toBe(true);
   expect(PublisherProfileSchema.safeParse(make({ poweredByArsnova: false })).success).toBe(true);
   expect(PublisherProfileSchema.safeParse(make({ poweredByArsnova: 'true' })).success).toBe(false);
+  const report = { showLogo: true, accent: '#007289', logoPath: '/publisher-assets/report.png' };
+  expect(PublisherProfileSchema.safeParse(make({ report })).success).toBe(true);
   for (const design of [
+    { report: { ...report, logoPath: 'https://example.test/report.png' } },
+    { report: { ...report, logoPath: '/publisher-assets/../report.png' } },
     { shareImagePath: 'https://example.test/brand.png' },
     { seo: { de: copy } },
     { seo: { ...seo, nl: copy } },

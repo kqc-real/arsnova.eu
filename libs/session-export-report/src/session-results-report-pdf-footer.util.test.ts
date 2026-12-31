@@ -87,3 +87,10 @@ it('hält Verlagskopf und -fuß im Textkontext und wahrt getaggte Berichte', () 
   expect(cover).not.toContain('arsnova.eu');
   expect(cover).toContain('&lt;Buch&gt;');
 });
+
+it('gibt dem lokalen Berichtslogo den maskierten Verlagsnamen als Alternativtext', () => {
+  const logo = 'data:image/png;base64,AA==';
+  const cover = renderCoverBrandHtml('arsnova.click', { name: 'Schule & Verlag', logo });
+  expect(cover).toContain(`src="${logo}"`);
+  expect(cover).toContain('alt="Schule &amp; Verlag"');
+});

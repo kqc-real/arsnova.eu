@@ -347,7 +347,9 @@ Der [Quizstart](../diagrams/phase-0.md#unterrichtsstart) setzt Vertrag 1 voraus.
 | `24H` und `laterExport=false`  | Berechtigte Ergebnisansicht bis zur Frist. Export nur beim Abschluss.                  | Ab 24 Stunden Zugriff sperren. Löschziel spätestens 25 Stunden nach Laufende. |
 | `24H` und `laterExport=true`   | Auch späterer Host-Export bis zur Frist. Vor Auslieferung erneut prüfen.               | Dieselben Fristen wie bei `24H` ohne späteren Export.                         |
 
-**Verlorene Antwort.** Beim einmaligen Abschlussexport fehlt nach Antwortverlust oder automatischem Ende ohne empfangende Lehrkraft die Datei. Die Startquittung stellt keinen Bericht wieder her. Ein erneut speicherbarer [lokaler Bericht](../implementation/phase-0c/0c.0-instanzprofile.md#lokaler-abschluss) ist für 0c vorgeschlagen.
+**Einmalige Abschlussantwort.** Bei `laterExport=false` bietet der empfangende Tab [PDF und CSV](session-export-pdf.md#verlagsquiz-ohne-späteren-export) einzeln zum Download an. Die Lehrkraft kann die Dateien dort auch offline erneut speichern. Schließt sie das Quiz in der Präsentation ab, stehen die Downloads in der Host-Ansicht desselben Tabs bereit. Die App hält den Bericht nur im Arbeitsspeicher. Beim Verlassen der Session, beim Neuladen, bei erkanntem Zugriffsverlust, beim Laufwechsel oder mit Ablauf der 24-Stunden-Frist entfällt diese Möglichkeit. Bereits gespeicherte Dateien bleiben erhalten.
+
+Geht die Antwort verloren oder endet die Session automatisch ohne empfangende Lehrkraft, liegt kein Bericht vor. Die Startquittung stellt ihn nicht wieder her.
 
 **Löschung.** Die [Bereinigung](../../prisma/migrations/20261228210000_publisher_results/migration.sql) entfernt bei Fälligkeit die Verlagsprojektion auch unter Hold. Nur die erfassten Originaldaten bleiben geschützt. Nach Löschung der Ergebnisse einschließlich Stimmen, Laufteilnahmen, Codes und Bewertungen bleibt der Lauf mit `PURGED` als Abschlussnachweis bestehen. Eine erneute Vergabe ist ausgeschlossen. Für Verlagsdaten entfällt die separate 90-Tage-Ablage. Raumteilnahme, offene Kanäle und Vorlage haben eigene Lebenszyklen.
 

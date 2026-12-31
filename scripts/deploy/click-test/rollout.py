@@ -48,8 +48,10 @@ PROFILES = {
         "7febc7f51332eedf2cafe524580eae1d1a6c27ad30cd9766d9d0271e742bbe55"),
     9: ("deploy/production/profiles/rollback/arsnova.click-9.json",
         "ef42667d1a026745092c463b405e11d6af196a2faea05ab3520cd9df5a6f9eca"),
-    10: ("deploy/production/profiles/arsnova.click.json",
+    10: ("deploy/production/profiles/rollback/arsnova.click-10.json",
          "0cb43118dcc523556607605551f173fb5b03ff37d121b082884900c09c97ddb1"),
+    11: ("deploy/production/profiles/arsnova.click.json",
+         "753bdd18d73b94e7ab0a96ac607ec7a84d488b61369d843987ff7772d16423f0"),
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
@@ -410,7 +412,7 @@ END
 FROM "QuizRunControl", connected
 WHERE id=1 AND enabled AND current_database()='arsnova_staging'
  AND replicas=ARRAY['arsnova-publisher-v1:1','arsnova-publisher-v1:2']
- AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, 8, 9, 10));
+ AND EXISTS (SELECT FROM "PublisherProfile" WHERE "activeSlot" IS TRUE AND version IN (2, 8, 9, 10, 11));
 COMMIT;
 """
 
@@ -593,13 +595,13 @@ def public(release):
             ((profile["version"] == 2 and profile["branding"]["name"] == "Westermann (Test)")
              or (profile["version"] in PROFILES and profile["branding"]["name"] == "Westermann"
                  and profile.get("appearance") == "SCHOOLBOOK"
-                 and profile.get("liveChannels") == {"qa": profile["version"] != 10,
-                                                 "quickFeedback": profile["version"] != 10}))
+                 and profile.get("liveChannels") == {"qa": profile["version"] < 10,
+                                                 "quickFeedback": profile["version"] < 10}))
             and profile["creation"] == "EDITORIAL"
             and profile["editorialAccess"] is True,
             "Falsches Testprofil",
         )
-        if profile["version"] in (9, 10):
+        if profile["version"] in (9, 10, 11):
             branding = profile["branding"]
             design = branding["design"]
             require(branding["primaryColor"] == "#007289"
@@ -609,11 +611,15 @@ def public(release):
                         "light": "/publisher-assets/westermann-grau.png",
                         "dark": "/publisher-assets/westermann-weiss.png",
                     }, "Falsche Testmarke")
-            if profile["version"] == 10:
+            if profile["version"] in (10, 11):
                 require(design["navigation"] == {
                     "channels": ["CLASSROOM"], "productInfo": False, "feedback": False,
                     "announcements": False, "presetSwitcher": False, "themeSwitcher": True,
                 }, "Unerwartete Quiznavigation")
+            if profile["version"] == 11:
+                require(design["report"]["showLogo"] is True
+                        and design["report"]["logoPath"] == "/publisher-assets/westermann-192.png",
+                        "Falsches PDF-Logo")
         profiles.add(profile["version"])
         html = get("/de/publisher/login")
         build = re.search(r'name="arsnova-pwa-build" content="([a-f0-9]{64})"', html)
@@ -780,12 +786,13 @@ def start_gateway(edge, release):
     return public(release)
 
 
-def verified_profile(release, revision, legacy=False):
+def verified_profile(release, revision):
     require(revision in PROFILES, "Unbekannte Markenrevision")
     path, digest = PROFILES[revision]
-    if legacy and revision == 9:
-        # Im vorigen App-Stand lag die identische Revision 9 noch im Hauptpfad.
-        path = PROFILES[10][0]
+    # Im Vorgänger liegt die identische Revision ggf. noch am Hauptpfad.
+    # Auch in diesem Fall wird ausschließlich der freigegebene Inhalt akzeptiert.
+    if revision != 11 and not command("git", "ls-tree", release.sha, "--", path, cwd=ORIGINAL):
+        path = PROFILES[11][0]
     data = command("git", "show", f"{release.sha}:{path}", cwd=ORIGINAL)
     require(hashlib.sha256((data + "\n").encode()).hexdigest() == digest,
             "Abweichende Profilvorlage")
@@ -799,6 +806,8 @@ def check_brand_assets(profile):
     design = profile["branding"]["design"]
     paths = {design["favicon"], design["pwa"]["icon192"], design["pwa"]["icon512"],
              design["shareImagePath"], *design["homeBrand"].values()}
+    if logo := design.get("report", {}).get("logoPath"):
+        paths.add(logo)
     for path in sorted(paths):
         require(re.fullmatch(r"/publisher-assets/[a-z0-9-]+\.png", path), "Falscher Bildpfad")
         for port in (3000, 13100):
@@ -836,7 +845,8 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if current == target:
         require(not fields and public(release) == target, "Aktive Revision weicht ab")
         return
-    expected_fields = ["branding", "features"] if 10 in (current, target) else ["branding"]
+    channels_changed = min(current, target) < 10 <= max(current, target)
+    expected_fields = ["branding", "features"] if channels_changed else ["branding"]
     require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
     if action == "profile-preview":
         return
@@ -863,13 +873,13 @@ def operate_profile(action):
             and command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == QUIZ_TREE,
             "Profilauftrag nur auf dem ausgelieferten Stand")
     revision = os.environ.get("PROFILE_REVISION")
-    require(revision in ("8", "9", "10"), "Keine freigegebene Zielrevision")
+    require(revision in ("8", "9", "10", "11"), "Keine freigegebene Zielrevision")
     profile = verified_profile(source, int(revision))
     check_config(source.image)
     ids = services(source)
     require(quiz_stage(ids["postgres"]) == RESTORE, "Zielschema fehlt")
     require(public(source) in PROFILES, "Unbekannte Ausgangsrevision")
-    if profile["version"] in (9, 10):
+    if profile["version"] in (9, 10, 11):
         check_brand_assets(profile)
     require(read_env() == raw and fixed_files() == edge, "Testziel geändert")
     switch_profile(action, source, ids, profile, edge, raw)
@@ -892,10 +902,10 @@ def operate(action):
     ids = services(source)
     profile_version = public(source)
     require(extended or profile_version == 2, "Vor Rückkehr zum Altstand Profil 2 wiederherstellen")
-    if profile_version in (9, 10) and source != target:
+    if profile_version in (9, 10, 11) and source != target:
         # Der Vorgänger kann das neue strikte Profil nicht einlesen.
         # Vor dem App-Rollback zuerst die alte Markenrevision aktivieren.
-        verified_profile(target, profile_version, legacy=extended == PROTECTION)
+        verified_profile(target, profile_version)
     if extended:
         stage = quiz_stage(ids["postgres"])
         if stage < extended:

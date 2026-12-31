@@ -135,7 +135,13 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
     assert.deepEqual(profile.resumeAfterClose, { teacher: !click, participant: !click });
     assert.deepEqual(profile.locales, APP_LOCALES);
     if (click) {
-      assert.equal(profile.version, 10);
+      assert.equal(profile.version, 11);
+      const quizOnly = JSON.parse(
+        readFileSync(new URL('./rollback/arsnova.click-10.json', source), 'utf8'),
+      );
+      assert.equal(quizOnly.version, 10);
+      quizOnly.branding.design.report.logoPath = '/publisher-assets/westermann-192.png';
+      assert.deepEqual(profile, { ...quizOnly, version: 11 });
       assert.equal(profile.branding.name, 'Westermann');
       const prior = JSON.parse(
         readFileSync(new URL('./rollback/arsnova.click-9.json', source), 'utf8'),
@@ -222,7 +228,7 @@ test('0c.0 · Einsatzprofile erlauben alle Schutzarten, trennen Erstellung, Mark
       );
       assert.ok(
         Buffer.byteLength(
-          JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 9 }),
+          JSON.stringify({ operation: 'activate', profile, expectedActiveVersion: 10 }),
         ) < 16384,
       );
       assert.equal(profile.quizRules.switches.showLeaderboard.value, true);

@@ -1,5 +1,5 @@
 import { PublisherAppearance } from '../../../core/publisher-appearance';
-import { consumeClosingReport } from '../closing-report';
+import { ClosingReportStore, closingOptions } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
@@ -309,6 +309,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly presentationState = inject(SessionPresentationState);
   private readonly sessionMusic = inject(SessionMusicService);
+  private readonly reports = inject(ClosingReportStore);
   private readonly unloadWarning = inject(SessionUnloadWarningService);
   private readonly sound = inject(SoundService);
   private readonly musicReady = signal(false);
@@ -886,9 +887,14 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       return;
     }
     await this.runQuizAction(async () => {
-      const result = await trpc.session.nextQuestion.mutate(
-        { ...runRequest(this.session()), code: this.sessionCode },
-        { signal: AbortSignal.timeout(10000) },
+      const session = this.session();
+      const options = closingOptions(session, this.localeId);
+      const result = await this.reports.receive(
+        session,
+        trpc.session.nextQuestion.mutate(
+          { ...runRequest(session), ...options.input, code: this.sessionCode },
+          { signal: AbortSignal.timeout(options.timeout) },
+        ),
       );
       this.adoptPresenterStatus(result);
       void this.refreshHostQuestion();
@@ -1101,9 +1107,19 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
 
     await this.runQuizAction(async () => {
-      const result = await trpc.session.skipQuestion.mutate(
-        { ...runRequest(this.session()), code: this.sessionCode, questionId: question.questionId },
-        { signal: AbortSignal.timeout(10000) },
+      const session = this.session();
+      const options = closingOptions(session, this.localeId);
+      const result = await this.reports.receive(
+        session,
+        trpc.session.skipQuestion.mutate(
+          {
+            ...runRequest(session),
+            ...options.input,
+            code: this.sessionCode,
+            questionId: question.questionId,
+          },
+          { signal: AbortSignal.timeout(options.timeout) },
+        ),
       );
       this.adoptPresenterStatus(result);
       void this.refreshHostQuestion();
@@ -1158,15 +1174,21 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     }
     const status = this.session()?.status;
     await this.runQuizAction(async () => {
-      const result = await trpc.session.nextQuestion.mutate(
-        {
-          ...runRequest(this.session()),
-          code: this.sessionCode,
-          ...(status === 'RESULTS' || status === 'DISCUSSION'
-            ? { skipCurrentResultQuestion: true }
-            : {}),
-        },
-        { signal: AbortSignal.timeout(10000) },
+      const session = this.session();
+      const options = closingOptions(session, this.localeId);
+      const result = await this.reports.receive(
+        session,
+        trpc.session.nextQuestion.mutate(
+          {
+            ...runRequest(session),
+            ...options.input,
+            code: this.sessionCode,
+            ...(status === 'RESULTS' || status === 'DISCUSSION'
+              ? { skipCurrentResultQuestion: true }
+              : {}),
+          },
+          { signal: AbortSignal.timeout(options.timeout) },
+        ),
       );
       this.adoptPresenterStatus(result);
       void this.refreshHostQuestion();
@@ -1399,14 +1421,8 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
     afterNextRender(focus, { injector: this.injector });
   }
 
-  private adoptPresenterStatus(response: SessionStatusUpdate): void {
-    const update = consumeClosingReport(
-      this.document,
-      this.localeId,
-      response,
-      this.appearance.texts(),
-    );
-    if (!acceptsRun(this.session(), update)) return;
+  private adoptPresenterStatus(update: SessionStatusUpdate): void {
+    if (this.destroyRef.destroyed || !acceptsRun(this.session(), update)) return;
     if (update.serverTime) {
       recordServerTimeSample(update.serverTime, Date.now());
     }
@@ -3255,6 +3271,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
   private applyPresenterSession(next: SessionInfoDTO): void {
     const previous = this.session();
     this.session.set(next);
+    this.reports.keepForSession(next);
     if (previous?.quizRunId === next.quizRunId && previous?.id === next.id) return;
     this.resetPresenterLeaderboards(this.presenterLeaderboardScope());
     this.presentHostQuestionRefreshEpoch++;
@@ -3325,6 +3342,7 @@ export class SessionPresentComponent implements OnInit, OnDestroy {
       }
       this.snapshotRefreshFailed.set(false);
       this.sessionMusic.stop(this.sessionCode);
+      this.reports.clear();
       this.session.set(null);
       this.showHomeCta.set(true);
       this.presenterInfo.set(localizeKnownServerError(error, sessionNotFoundUiMessage()));

@@ -38,7 +38,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { podcasts } from '../../core/podcast';
-import { consumeClosingReport } from '../session/closing-report';
+import { ClosingReportDialogComponent } from '../session/closing-report-actions.component';
 import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
 import { openVideoDialog, videoDuration } from '../../shared/compass-video/video-dialog.component';
 import { productVideoFor } from './product-video';
@@ -1243,8 +1243,23 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         return false;
       }
       const run = this.hostSessionCtas().find((item) => item.code === code)?.quizRunId;
-      const result = await trpc.session.end.mutate({ code, ...(run ? { quizRunId: run } : {}) });
-      consumeClosingReport(this.document, this.localeId, result, this.appearance.texts());
+      const { closingReport } = await trpc.session.end.mutate({
+        code,
+        ...(run ? { quizRunId: run, closingPdfLocale: this.mediaLocale } : {}),
+      });
+      if (closingReport && closingReport.quizRunId === run && closingReport.sessionCode === code) {
+        await firstValueFrom(
+          this.dialog
+            .open(ClosingReportDialogComponent, {
+              data: closingReport,
+              disableClose: true,
+              restoreFocus: false,
+              width: 'min(36rem, calc(100vw - 1.5rem))',
+              autoFocus: 'first-tabbable',
+            })
+            .afterClosed(),
+        );
+      }
       return true;
     } catch (error: unknown) {
       this.snackBar.open(

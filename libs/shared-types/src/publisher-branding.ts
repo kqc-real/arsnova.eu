@@ -155,6 +155,7 @@ export const PublisherDesignSchema = z.strictObject({
   report: z
     .strictObject({
       showLogo: z.boolean(),
+      logoPath: image.optional(),
       accent: color.refine((v) => publisherContrast(v, '#ffffff') >= 4.5),
     })
     .optional(),

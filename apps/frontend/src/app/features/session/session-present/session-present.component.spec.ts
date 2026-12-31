@@ -3,6 +3,7 @@ import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { LOCALE_ID } from '@angular/core';
 import { SessionMusicService } from '../session-music.service';
+import { ClosingReportStore } from '../closing-report';
 import { SessionUnloadWarningService } from '../session-unload-warning.service';
 import { getSkewAdjustedNow, resetServerClockSkew } from '../session-server-clock';
 import { SoundService } from '../../../core/sound.service';
@@ -307,6 +308,7 @@ describe('SessionPresentComponent', () => {
         { provide: LOCALE_ID, useValue: 'de' },
         SessionMusicService,
         SessionUnloadWarningService,
+        ClosingReportStore,
         provideRouter([]),
         {
           provide: MatDialog,

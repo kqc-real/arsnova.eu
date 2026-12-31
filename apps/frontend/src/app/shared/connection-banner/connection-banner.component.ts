@@ -5,6 +5,7 @@
 import { Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { UpdateBannerSuppressionService } from '../../core/update-banner-suppression.service';
 import { WsConnectionService } from '../../core/ws-connection.service';
 
 @Component({
@@ -13,7 +14,12 @@ import { WsConnectionService } from '../../core/ws-connection.service';
   imports: [MatIcon, MatButton],
   template: `
     @if (ws.disconnected()) {
-      <div class="connection-banner" role="alert" aria-live="assertive">
+      <div
+        class="connection-banner"
+        [class.connection-banner--closing]="updates.closingReportActive()"
+        role="alert"
+        aria-live="assertive"
+      >
         <mat-icon>wifi_off</mat-icon>
         <div class="connection-banner__copy">
           <span>{{ bannerStatusText() }}</span>
@@ -37,7 +43,7 @@ import { WsConnectionService } from '../../core/ws-connection.service';
                 Verbindung konnte noch nicht hergestellt werden.
               </span>
             }
-          } @else {
+          } @else if (!updates.closingReportActive()) {
             <span class="connection-banner__hint">{{ bannerReloadHint() }}</span>
           }
         </div>
@@ -67,6 +73,9 @@ import { WsConnectionService } from '../../core/ws-connection.service';
         animation: connection-banner-enter 300ms cubic-bezier(0.4, 0, 0.2, 1);
       }
     }
+    .connection-banner--closing {
+      position: static;
+    }
     .connection-banner__copy {
       display: flex;
       flex-direction: column;
@@ -94,6 +103,7 @@ import { WsConnectionService } from '../../core/ws-connection.service';
   `,
 })
 export class ConnectionBannerComponent {
+  protected readonly updates = inject(UpdateBannerSuppressionService);
   protected readonly ws = inject(WsConnectionService);
 
   protected bannerStatusText(): string {

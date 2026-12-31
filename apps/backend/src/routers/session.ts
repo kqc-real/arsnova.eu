@@ -12,6 +12,7 @@ import {
   relativeFeedback,
   relativeProjection,
 } from '../lib/voteVisibility';
+import { closingReportOutput } from '../lib/closingReport';
 import { publisherWindow, reportIdentity, assertPublisherWindow } from '../lib/publisherResults';
 import { verifyResultDelivery } from '../trpc';
 import { historySelection, historyPage, historyToken, accessible } from '../lib/quizRunHistory';
@@ -50,6 +51,7 @@ import {
   ChangeSessionExpirationInputSchema,
   ConfigureSessionParticipationInputSchema,
   HostEndOutputSchema,
+  EndSessionInputSchema,
   HostNextQuestionOutputSchema,
   GetCurrentQuestionForStudentInputSchema,
   GetPresenterQuizResultInputSchema,
@@ -2390,14 +2392,22 @@ function buildMcScOptionDistribution(
 }
 
 async function closingExport(tx: Prisma.TransactionClient, code: string, quizRunId?: string) {
-  if (!quizRunId) return {};
+  if (!quizRunId) return;
   const run = await tx.quizRun.findUnique({
     where: { id: quizRunId },
-    select: { origin: true, publisherBinding: true, endedAt: true },
+    select: {
+      origin: true,
+      publisherBinding: true,
+      endedAt: true,
+      quiz: { select: { enableLearningDebrief: true } },
+    },
   });
-  if (publisherWindow(run)?.policy.laterExport !== false) return {};
+  if (!run || publisherWindow(run)?.policy.laterExport !== false) return;
   const closingReport = await loadFinishedQuizSessionExportData(code, { quizRunId, closing: tx });
-  return { closingReport: SessionExportDTOSchema.parse(closingReport) };
+  return {
+    ...SessionExportDTOSchema.parse(closingReport),
+    enableLearningDebrief: run.quiz.enableLearningDebrief !== false,
+  };
 }
 
 async function loadFinishedQuizSessionExportData(
@@ -9443,7 +9453,7 @@ const sessionCoreRouter = router({
   nextQuestion: hostProcedure
     .input(NextQuestionInputSchema)
     .output(HostNextQuestionOutputSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const code = input.code.toUpperCase();
       const skipCurrentResultQuestion = input.skipCurrentResultQuestion === true;
       const identity = await prisma.session.findUnique({
@@ -9563,8 +9573,8 @@ const sessionCoreRouter = router({
             finished: true as const,
             sessionId: session.id,
             currentQuestionIdToClear: currentQuestionId,
+            closingReport: await closingExport(tx, code, input.quizRunId),
             update: {
-              ...(await closingExport(tx, code, input.quizRunId)),
               status: 'FINISHED' as const,
               currentQuestion: null,
               currentRound: 1,
@@ -9634,7 +9644,11 @@ const sessionCoreRouter = router({
       }
       invalidateSessionStatusCachesForCode(code);
       void recordSessionTransitionActivity();
-      return { ...outcome.update, ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}) };
+      return {
+        ...outcome.update,
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
+        ...(await closingReportOutput(ctx, outcome.closingReport, input.closingPdfLocale)),
+      };
     }),
 
   prevQuestion: hostProcedure
@@ -9926,7 +9940,7 @@ const sessionCoreRouter = router({
   skipQuestion: hostProcedure
     .input(SkipQuestionInputSchema)
     .output(HostSkipQuestionOutputSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const code = input.code.toUpperCase();
       const identity = await prisma.session.findUnique({
         where: { code },
@@ -10042,8 +10056,8 @@ const sessionCoreRouter = router({
             skippedQuestionId: currentQuestion.id,
             questionSkippedAt: now.toISOString(),
             currentQuestionIdToClear: currentQuestion.id,
+            closingReport: await closingExport(tx, code, input.quizRunId),
             update: {
-              ...(await closingExport(tx, code, input.quizRunId)),
               status: 'FINISHED' as const,
               currentQuestion: null,
               currentRound: 1,
@@ -10124,7 +10138,11 @@ const sessionCoreRouter = router({
         invalidateSessionStatusCachesForCode(code);
         void recordSessionTransitionActivity();
       }
-      return { ...outcome.update, ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}) };
+      return {
+        ...outcome.update,
+        ...(input.quizRunId ? { quizRunId: input.quizRunId } : {}),
+        ...(await closingReportOutput(ctx, outcome.closingReport, input.closingPdfLocale)),
+      };
     }),
 
   /** Ergebnis anzeigen (Story 2.3). Nur bei ACTIVE. */
@@ -11892,9 +11910,9 @@ const sessionCoreRouter = router({
 
   /** Session manuell und idempotent beenden. Setzt FINISHED/endedAt und generiert Bonus-Codes. */
   end: hostProcedure
-    .input(GetSessionInfoInputSchema)
+    .input(EndSessionInputSchema)
     .output(HostEndOutputSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const code = input.code.toUpperCase();
       const identity = await prisma.session.findUnique({
         where: { code },
@@ -11988,7 +12006,7 @@ const sessionCoreRouter = router({
         if (!input.quizRunId) await generateBonusTokens(session, tx);
         await enqueueProductFeedbackInviteJob(session.id, tx);
         return {
-          ...(await closingExport(tx, code, input.quizRunId)),
+          closingReport: await closingExport(tx, code, input.quizRunId),
           transitioned: true as const,
           channelsClosed: true as const,
           endedAt: lifecycle.endedAt,
@@ -12018,8 +12036,7 @@ const sessionCoreRouter = router({
         currentQuestion: null,
         currentRound: 1,
         finishProjection: 'leaderboard' as const,
-        ...(outcome.transitioned &&
-          outcome.closingReport && { closingReport: outcome.closingReport }),
+        ...(await closingReportOutput(ctx, outcome.closingReport, input.closingPdfLocale)),
         endedAt: canonicalEndedAt.toISOString(),
         hostEnded: true,
         expiresAt: outcome.expiresAt.toISOString(),
