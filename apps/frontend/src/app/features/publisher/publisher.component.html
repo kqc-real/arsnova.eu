@@ -96,19 +96,21 @@
         </button>
       </form>
     } @else {
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@publisher.workspace">Arbeitsbereich</mat-label>
-        <select
-          matNativeControl
-          [value]="selected()"
-          [disabled]="pending()"
-          (change)="selectWorkspace($any($event.target).value)"
-        >
-          @for (item of user.workspaces; track item.workspaceId) {
-            <option [value]="item.workspaceId">{{ item.name }}</option>
-          }
-        </select>
-      </mat-form-field>
+      @if (user.editorialMode !== 'SIMPLE' || user.workspaces.length > 1) {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@publisher.workspace">Arbeitsbereich</mat-label>
+          <select
+            matNativeControl
+            [value]="selected()"
+            [disabled]="pending()"
+            (change)="selectWorkspace($any($event.target).value)"
+          >
+            @for (item of user.workspaces; track item.workspaceId) {
+              <option [value]="item.workspaceId">{{ item.name }}</option>
+            }
+          </select>
+        </mat-form-field>
+      }
       @if (workspace(); as current) {
         <p role="status">{{ roles[current.role] }}</p>
         <a

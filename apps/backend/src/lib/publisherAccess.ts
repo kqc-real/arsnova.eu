@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
   publisherActions,
+  simpleEditorial,
   PublisherRightsSchema,
   type PublisherAction,
   type PublisherHandover,
@@ -32,7 +33,9 @@ export async function publisherIdentity(ctx: PublisherContext): Promise<Publishe
     select: { workspaceId: true, workspace: { select: { name: true } }, role: true, grants: true },
     orderBy: { workspace: { name: 'asc' } },
   });
-  if (!memberships.length) forbidden();
+  const simple = simpleEditorial(ctx.profile);
+  const visible = memberships.filter((row) => !simple || row.role !== 'READER');
+  if (!visible.length) forbidden();
   return {
     accountId: ctx.account.id,
     displayName: ctx.account.displayName,
@@ -43,11 +46,12 @@ export async function publisherIdentity(ctx: PublisherContext): Promise<Publishe
       quizRules: ctx.profile.quizRules,
     }),
     expiresAt: ctx.expiresAt,
-    workspaces: memberships.map((row) => ({
+    ...(simple && { editorialMode: 'SIMPLE' as const }),
+    workspaces: visible.map((row) => ({
       workspaceId: row.workspaceId,
       name: row.workspace.name,
-      role: row.role,
-      actions: publisherActions(rights(row)),
+      role: simple ? 'EDITOR' : row.role,
+      actions: publisherActions(rights(row), ctx.profile),
     })),
   };
 }
@@ -67,9 +71,17 @@ export async function requirePublisherAction(
     where: { ...scope(ctx), workspaceId },
   });
   if (!membership) forbidden();
-  const allowed = publisherActions(rights(membership));
+  const allowed = publisherActions(rights(membership), profile);
   const required = typeof action === 'string' ? [action] : action;
   if (!required.every((item) => allowed.includes(item))) forbidden();
+}
+
+export function publisherQuizScope(ctx: PublisherContext, workspaceId: string, id: string) {
+  return {
+    workspaceId,
+    id,
+    ...(simpleEditorial(ctx.profile) && { createdByAccountId: ctx.account.id }),
+  };
 }
 
 export async function ensurePublisherAdmin(tx: Prisma.TransactionClient, workspaceId: string) {

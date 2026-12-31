@@ -2,6 +2,46 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en-GB" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="simple.save" datatype="html">
+        <source>Quiz speichern</source>
+        <target>Save quiz</target>
+      </trans-unit>
+      <trans-unit id="simple.explain" datatype="html">
+        <source>Mit dem Quizlink starten Lehrkräfte die gespeicherte Fassung. Laufende Klassen bleiben unverändert.</source>
+        <target>Teachers use the quiz link to start the saved version. Classes in progress are unaffected.</target>
+      </trans-unit>
+      <trans-unit id="simple.access" datatype="html">
+        <source>Zugriff für Lehrkräfte</source>
+        <target>Teacher access</target>
+      </trans-unit>
+      <trans-unit id="simple.keep" datatype="html">
+        <source>Bisherigen Schutz beibehalten</source>
+        <target>Keep current protection</target>
+      </trans-unit>
+      <trans-unit id="simple.draft" datatype="html">
+        <source>Nur Entwurf speichern</source>
+        <target>Save draft only</target>
+      </trans-unit>
+      <trans-unit id="simple.release" datatype="html">
+        <source>Speichern und Quizlink erhalten</source>
+        <target>Save and get quiz link</target>
+      </trans-unit>
+      <trans-unit id="simple.incomplete" datatype="html">
+        <source>Für einen Quizlink brauchst du mindestens eine aktive Frage.</source>
+        <target>You need at least one active question to get a quiz link.</target>
+      </trans-unit>
+      <trans-unit id="simple.mine" datatype="html">
+        <source>Meine Quizze</source>
+        <target>My quizzes</target>
+      </trans-unit>
+      <trans-unit id="simple.all" datatype="html">
+        <source>Alle Quizze</source>
+        <target>All quizzes</target>
+      </trans-unit>
+      <trans-unit id="simple.copy" datatype="html">
+        <source>Quizlink kopieren</source>
+        <target>Copy quiz link</target>
+      </trans-unit>
       <trans-unit id="demo.back" datatype="html">
         <source>Zurück zur Demo</source>
         <target>Back to the demo</target>

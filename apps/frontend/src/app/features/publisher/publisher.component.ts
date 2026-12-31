@@ -21,7 +21,7 @@ import type {
 } from '@arsnova/shared-types';
 import { trpc } from '../../core/trpc.client';
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { localizePath } from '../../core/locale-router';
 import {
   publisherToken,
@@ -38,6 +38,7 @@ import {
   styleUrl: './publisher.component.scss',
 })
 export class PublisherComponent {
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly destroy = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
@@ -181,6 +182,9 @@ export class PublisherComponent {
           );
           this.focusAfterRender();
         }, remaining);
+        if (input && identity.editorialMode === 'SIMPLE' && identity.workspaces.length === 1) {
+          await this.router.navigateByUrl(this.quizCommands(), { replaceUrl: true });
+        }
       },
       $localize`:@@publisher.loginFailed:Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten oder versuche es später erneut.`,
     );

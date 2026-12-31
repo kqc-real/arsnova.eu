@@ -354,7 +354,7 @@
     },
     "publisher.exportWorkspace": {
       "kind": "query",
-      "fingerprint": "sha256:ad3a84eae2c02092b823bbbfa8a419f9693905d3046b980a58116b1760a7cb35",
+      "fingerprint": "sha256:7d697ac22e71d393653f248908b726d9de51f68a37e1b7eb26d835ab0ed4a3cd",
       "missing": []
     },
     "publisher.getLaunchInfo": {

@@ -3,6 +3,7 @@ import { Prisma, type PublisherLaunchMode } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
   PublisherProfileSchema,
+  simpleEditorial,
   PublisherProtectionSchema,
   PublisherPublicationDocumentSchema,
   publisherQuizConflicts,
@@ -42,7 +43,7 @@ function matchesInstance(profile: PublisherProfile) {
   return primary === 'https://' + profile.domain || primary === 'https://' + profile.domain + '/';
 }
 
-async function configuredProfile(db: Prisma.TransactionClient) {
+export async function configuredProfile(db: Prisma.TransactionClient) {
   const row = await db.publisherProfile.findUnique({ where: { activeSlot: true } });
   if (!row) return null;
   const parsed = PublisherProfileSchema.safeParse(row.configuration);
@@ -94,6 +95,7 @@ export async function publisherPresentation(
     locales,
     creation,
     editorialAccess: features.editorialAccess,
+    editorialMode: simpleEditorial(profile) ? 'SIMPLE' : 'ADVANCED',
     ...(publisherDemoMode(profile) && { demoMode: publisherDemoMode(profile) }),
     ...(profile.schemaVersion === 2 && {
       liveChannels: publisherLiveChannels(profile),
@@ -307,6 +309,15 @@ export async function activatePublisherProfile(
       (previous?.version ?? null) !== expectedActiveVersion
     )
       throw new Error('Active profile changed');
+    // SIMPLE kann ohne Bereichsverwaltung eingerichtet werden. Beim Rückweg
+    // müssen alle Bereiche wieder eine aktive Verwaltung besitzen.
+    if (!simpleEditorial(profile) && (previous === null || simpleEditorial(previous))) {
+      const unmanaged = await tx.publisherWorkspace.findFirst({
+        where: { memberships: { none: { role: 'ADMIN', account: { active: true } } } },
+        select: { id: true },
+      });
+      if (unmanaged) throw new Error('Active publisher administrator required');
+    }
     const affected = affectedPolicies(previous, profile);
     const automatic = operation === 'activateIfLinksUnchanged';
     if (operation !== 'activate') {

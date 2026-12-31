@@ -37,6 +37,7 @@ export interface QuizDraftSnapshot {
 
 export type QuizSaveResult =
   | { status: 'saved'; quizId: string; revision: number; afterSave?: () => void }
+  | { status: 'cancelled' }
   | { status: 'conflict' | 'denied' | 'error' | 'invalid' | 'uncertain' };
 
 export interface QuizWorkspaceAdapter {
@@ -48,6 +49,7 @@ export interface QuizWorkspaceAdapter {
 export type QuizWorkspaceDraft = {
   editor: QuizDraftEditor;
   policySummary?: string;
+  simpleAddress?: () => string | null;
   ruleNotice?: () => string;
   readOnly?: boolean;
   editorial?: boolean;
@@ -186,6 +188,8 @@ export class QuizWorkspaceFacade {
   readonly dirty = this.modified.asReadonly();
   readonly previewEditing = signal(false);
   readonly status = this.state.asReadonly();
+  readonly simple = computed(() => !!this.current()?.simpleAddress);
+  readonly quizAddress = computed(() => this.current()?.simpleAddress?.() ?? null);
   readonly policySummary = computed(() => this.current()?.policySummary);
   readonly ruleNotice = computed(() => this.current()?.ruleNotice?.());
   readonly readOnly = computed(() => !!this.current()?.readOnly);
@@ -394,7 +398,7 @@ export class QuizWorkspaceFacade {
       this.status() === 'conflict'
     )
       return false;
-    if ('local' in draft || !this.dirty()) return true;
+    if ('local' in draft || (!this.dirty() && !draft.simpleAddress)) return true;
     return this.persist(draft);
   }
 
@@ -423,6 +427,10 @@ export class QuizWorkspaceFacade {
         revision !== this.revision
       )
         return false;
+      if (result.status === 'cancelled') {
+        this.state.set('ready');
+        return false;
+      }
       if (result.status === 'denied') throw new QuizAccessDenied();
       if (result.status !== 'saved') {
         this.state.set(result.status);

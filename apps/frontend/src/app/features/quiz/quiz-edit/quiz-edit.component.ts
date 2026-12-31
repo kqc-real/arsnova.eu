@@ -18,6 +18,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { resolveLocalizedAppUrl } from '../../../core/locale-router';
+import { QuizLinkComponent } from '../quiz-link.component';
 import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
 import { UpdateBannerSuppressionService } from '../../../core/update-banner-suppression.service';
@@ -365,6 +366,7 @@ type QuizMetadataComparable = {
   providers: [QuizWorkspaceFacade],
   standalone: true,
   imports: [
+    QuizLinkComponent,
     CompassVideoComponent,
     RouterLink,
     RouterOutlet,
@@ -2615,26 +2617,46 @@ export class QuizEditComponent implements OnDestroy {
     return !persist || this.persistDraft(true);
   }
 
+  private focusAfterEditorialSave(saved: boolean) {
+    afterNextRender(
+      () => {
+        if (
+          this.document.activeElement !== this.document.body ||
+          this.workspace.status() !== 'ready'
+        )
+          return;
+        const host = this.host.nativeElement;
+        const target =
+          (saved ? host.querySelector<HTMLElement>('app-quiz-link button') : null) ??
+          host.querySelector<HTMLElement>('.quiz-edit__bottom-actions-save');
+        if (
+          target?.isConnected &&
+          !target.closest('[inert],[hidden]') &&
+          target.getClientRects().length
+        ) {
+          target.scrollIntoView?.({ block: 'center' });
+          target.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
   private persistDraft(showConfirmation: boolean): boolean | Promise<boolean> {
     const result = this.workspace.save();
     if (result instanceof Promise)
       return result.then((ok) => {
-        if (!ok) return false;
+        if (!ok) {
+          if (this.workspace.simple() && this.workspace.status() === 'ready')
+            this.focusAfterEditorialSave(false);
+          return false;
+        }
         this.syncUpdateBannerSuppression();
         if (this.workspace.editorial()) {
           this.snackBar.open($localize`:@@publisher.saved:Quiz gespeichert.`, '', {
             duration: 4000,
           });
-          afterNextRender(
-            () => {
-              const save = this.host.nativeElement.querySelector<HTMLElement>(
-                '.quiz-edit__bottom-actions-save',
-              );
-              if (save?.isConnected && this.document.activeElement === this.document.body)
-                save.focus();
-            },
-            { injector: this.injector },
-          );
+          this.focusAfterEditorialSave(true);
         }
         return !this.hasFormChanges();
       });

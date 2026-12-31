@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { PublisherSimpleSaveComponent } from './publisher-simple-save.component';
 import { By } from '@angular/platform-browser';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSelectHarness } from '@angular/material/select/testing';
@@ -17,6 +19,7 @@ import {
   PublisherActionSchema,
   PublisherCreateQuizSchema,
   PublisherWorkspaceExportSchema,
+  PublisherWorkspaceFileSchema,
   QuizExportV2Schema,
 } from '@arsnova/shared-types';
 import { changePublisherSession, forgetPublisherSession } from '../../core/publisher-session';
@@ -214,6 +217,74 @@ describe('0b.3 · Verlagsadapter', () => {
         expect(api.createQuiz.mutate.mock.calls[0][0].document.quiz.questions).toHaveLength(13);
     },
   );
+
+  it('zeigt nur eigene Quizlinks und erlaubt die Freigabe eines unveränderten Imports', async () => {
+    const rule = { allowed: ['PASSWORD', 'OPEN'], default: 'PASSWORD' };
+    const protection = { choice: null, blocked: false, rule };
+    const address = 'https://a.example.test/de/publisher/book/' + id;
+    api.whoami.query.mockResolvedValue({
+      ...identity(),
+      editorialMode: 'SIMPLE',
+      protectionRule: rule,
+    });
+    await session.connect(a);
+    api.listQuizzes.query.mockResolvedValue({
+      items: [{ ...row, address, name: 'Ein Quiz', questionCount: 1, publishedRevision: 4 }],
+      total: 1,
+      nextCursor: null,
+    });
+    const fixture = TestBed.createComponent(PublisherLibraryComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.ready()).toBe(true));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Meine Quizze');
+    expect(fixture.nativeElement.querySelector('app-quiz-link')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href*="release"]')).toBeNull();
+    api.getQuiz.query.mockResolvedValue({
+      ...row,
+      simple: { address: null, policyRevision: 1 },
+      startProtection: protection,
+    });
+    await workspace.open(id);
+    const dialog = TestBed.inject(MatDialog);
+    const open = vi.spyOn(dialog, 'open');
+    const cancel = workspace.save();
+    expect(workspace.busy()).toBe(true);
+    dialog.closeAll();
+    expect(await cancel).toBe(false);
+    expect(api.saveQuiz.mutate).not.toHaveBeenCalled();
+    expect(workspace.status()).toBe('ready');
+    api.saveQuiz.mutate.mockResolvedValue({
+      ...row,
+      revision: 5,
+      simple: { address, policyRevision: 2 },
+      startProtection: protection,
+    });
+    const saving = workspace.save();
+    const ref = dialog.openDialogs[0]!;
+    expect(open).toHaveBeenCalledWith(
+      PublisherSimpleSaveComponent,
+      expect.objectContaining({ data: expect.objectContaining({ active: false }) }),
+    );
+    ref.componentInstance.secret.set('zu kurz');
+    ref.componentInstance.save();
+    expect(ref.componentInstance.invalid()).toBe(true);
+    ref.componentInstance.choose('OPEN');
+    ref.componentInstance.save();
+    expect(await saving).toBe(true);
+    expect(api.saveQuiz.mutate.mock.calls[0][0].release).toMatchObject({
+      expectedProfileVersion: 2,
+      expectedPolicyRevision: 1,
+      protection: { mode: 'NONE' },
+    });
+    expect(workspace.quizAddress()).toBe(address);
+    const next = workspace.save();
+    expect(dialog.openDialogs[0]!.componentInstance.mode()).toBe('KEEP');
+    dialog.openDialogs[0]!.close(null);
+    api.saveQuiz.mutate.mockResolvedValue({ ...row, revision: 6 });
+    expect(await next).toBe(true);
+    expect(api.saveQuiz.mutate.mock.calls[1][0]).not.toHaveProperty('release');
+  });
 
   it('prüft das Gesamt-Recht getrennt und verwirft die Antwort bei Wechsel', async () => {
     api.listQuizzes.query.mockResolvedValue({ items: [], total: 0, nextCursor: null });
@@ -658,6 +729,26 @@ describe('0b.3 · Verlagsadapter', () => {
       restorations: [...backup.restorations, ...second.restorations],
     });
   }
+
+  it('teilt den SIMPLE-Kontoexport in importierbare Dateien ohne Verlauf und Linkfreigabe', async () => {
+    const file = { ...oldExport, documents: pair().documents };
+    const bytes = new TextEncoder().encode(JSON.stringify(file)).length;
+    expect(workspaceDownloads(file, bytes)).toHaveLength(1);
+    const parts = workspaceDownloads(file, bytes - 1);
+    expect(parts).toHaveLength(2);
+    for (const [index, part] of parts.entries()) {
+      const text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsText(part.blob);
+      });
+      expect(PublisherWorkspaceFileSchema.parse(JSON.parse(text))).toEqual({
+        ...file,
+        documents: [file.documents[index]],
+      });
+    }
+  });
 
   it('teilt nur zwischen vollständigen Quizzen und zählt UTF-8-Bytes einschließlich beider Kommas', async () => {
     const file = pair();

@@ -1,3 +1,6 @@
+@if (!previewRouteActive() && !workspace.busy() && workspace.quizAddress(); as address) {
+  <app-quiz-link [address]="address" [showAddress]="true" />
+}
 @if (workspace.policySummary(); as summary) {
   <p class="policy-summary">{{ summary }}</p>
 }
@@ -2314,7 +2317,7 @@
           (click)="saveAll()"
           [disabled]="!!workspace.local && !hasPendingChanges()"
           [attr.aria-disabled]="
-            !hasPendingChanges() ||
+            (!hasPendingChanges() && !workspace.simple()) ||
             workspace.status() === 'saving' ||
             workspace.status() === 'conflict' ||
             workspace.status() === 'uncertain'

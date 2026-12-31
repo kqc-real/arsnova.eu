@@ -1,7 +1,15 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
+import {
+  PublisherSimpleSaveComponent,
+  type SimpleChoice,
+  type SimpleSaveData,
+} from './publisher-simple-save.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   PublisherDraftSchema,
+  type PublisherSimpleRelease,
   publisherQuizConflicts,
   PublisherGetQuizSchema,
   type PublisherListQuizzes,
@@ -16,7 +24,7 @@ import {
 } from '../../core/publisher-session';
 import { trpc } from '../../core/trpc.client';
 import { protectionSummary, ruleConflict } from './publisher-policy';
-import { MemoryQuizDraft } from '../quiz/data/quiz-store.service';
+import { generateUuid, MemoryQuizDraft } from '../quiz/data/quiz-store.service';
 import {
   QuizAccessDenied,
   type QuizWorkspaceAdapter,
@@ -55,6 +63,7 @@ export function revoked(error: unknown) {
 export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
   readonly editorial = true;
   readonly libraryFilters = signal(defaultLibraryFilters);
+  private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
@@ -140,7 +149,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
     return { signal, context: { publisherToken: scope.token } };
   }
 
-  async load(id: string, signal: AbortSignal): Promise<QuizWorkspaceDraft> {
+  async load(id: string, loadSignal: AbortSignal): Promise<QuizWorkspaceDraft> {
     const scope = this.scope();
     if (!scope) throw new QuizAccessDenied();
     const target = { workspaceId: scope.workspace.workspaceId, quizId: id };
@@ -148,7 +157,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
     const canEdit = scope.workspace.actions.includes('EDIT');
     if (!PublisherGetQuizSchema.safeParse(target).success || (!canEdit && create))
       throw new QuizAccessDenied();
-    const options = this.options(scope, signal);
+    const options = this.options(scope, loadSignal);
     try {
       const row = create ? null : await trpc.publisher.getQuiz.query(target, options);
       this.check(scope, options.signal);
@@ -158,7 +167,10 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
       const editor = new MemoryQuizDraft(id, row?.document);
       const rules = scope.identity.quizRules;
       const rule = scope.identity.protectionRule;
-      const protection = row?.startProtection ?? (rule && { rule, choice: null, blocked: false });
+      const simple = scope.identity.editorialMode === 'SIMPLE';
+      const link = signal(row?.simple?.address ?? null);
+      let policyRevision = row?.simple?.policyRevision ?? null;
+      let protection = row?.startProtection ?? (rule && { rule, choice: null, blocked: false });
       if (create && rules) {
         const defaults = Object.fromEntries(
           Object.entries(rules.switches ?? {}).map(([name, setting]) => [
@@ -179,7 +191,8 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
         revision: row?.revision ?? 0,
         readOnly,
         editorial: true,
-        policySummary: protection ? protectionSummary(protection) : undefined,
+        ...(simple && { simpleAddress: link.asReadonly() }),
+        policySummary: !simple && protection ? protectionSummary(protection) : undefined,
         ruleNotice: () => {
           if (!rules) return '';
           const quiz = editor.getQuizById(id);
@@ -193,7 +206,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
         save: async (snapshot, abort): Promise<QuizSaveResult> => {
           if (readOnly || snapshot.quiz.id !== id) return { status: 'denied' };
           if (create && submitted) return { status: 'uncertain' };
-          const action = this.options(scope, abort);
+          this.check(scope, abort);
           let document;
           try {
             document = PublisherDraftSchema.parse(
@@ -204,14 +217,54 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
           }
           try {
             if (publisherQuizConflicts(document.quiz, rules).length) return { status: 'invalid' };
+            let release: PublisherSimpleRelease | undefined;
+            if (simple) {
+              if (!protection || (!create && policyRevision === null)) throw new QuizAccessDenied();
+              const close = AbortSignal.any([abort, scope.lifetime]);
+              const ref = this.dialog.open<
+                PublisherSimpleSaveComponent,
+                SimpleSaveData,
+                SimpleChoice
+              >(PublisherSimpleSaveComponent, {
+                data: {
+                  status: protection,
+                  active: !!link(),
+                  publishable: document.quiz.questions.some((q) => q.enabled !== false),
+                },
+                width: '30rem',
+                maxWidth: '95vw',
+                autoFocus: 'first-tabbable',
+                restoreFocus: false,
+              });
+              const dismiss = () => ref.close();
+              close.addEventListener('abort', dismiss, { once: true });
+              const choice = await firstValueFrom(ref.afterClosed()).finally(() =>
+                close.removeEventListener('abort', dismiss),
+              );
+              this.check(scope, abort);
+              if (choice === undefined) return { status: 'cancelled' };
+              if (choice)
+                release = {
+                  requestId: generateUuid(),
+                  expectedProfileVersion: scope.identity.profileVersion,
+                  expectedPolicyRevision: policyRevision,
+                  protection: choice,
+                };
+            }
+            const action = this.options(scope, abort);
             submitted = true;
             const saved = create
               ? await trpc.publisher.createQuiz.mutate(
-                  { workspaceId: target.workspaceId, document },
+                  { workspaceId: target.workspaceId, document, ...(release && { release }) },
                   action,
                 )
               : await trpc.publisher.saveQuiz.mutate(
-                  { ...target, document, expectedRevision: snapshot.revision },
+                  {
+                    ...target,
+                    document,
+                    expectedRevision: snapshot.revision,
+                    ...(release && { release }),
+                  },
                   action,
                 );
             this.check(scope, action.signal);
@@ -225,6 +278,13 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
                   saved.document.quiz.sourceQuizId !== document.quiz.sourceQuizId)
             )
               throw new QuizAccessDenied();
+            if (release) {
+              if (!saved.simple?.address || !saved.startProtection)
+                throw new Error('Missing quiz link');
+              link.set(saved.simple.address);
+              policyRevision = saved.simple.policyRevision;
+              protection = saved.startProtection;
+            }
             return {
               status: 'saved',
               quizId: id,

@@ -64,6 +64,10 @@ Das [Redaktionsbackend](../apps/backend/src/routers/publisher.ts) ist Teil von `
 3. In einer dauerhaft eingerichteten Instanz prüft der Betrieb das Profil per `preview`, aktiviert die geprüfte Revision und richtet Konten über den [Betriebsauftrag](implementation/phase-0b/0b.1-zugang-und-labor.md#profil-und-konten-im-isolierten-betrieb) ein. Die Redaktion hat keine öffentliche Registrierung. Passwörter gehören weder in Profil-JSON noch ins Repository.
 4. Eine berechtigte Person meldet sich unter `/de/publisher/login` an und wählt den Arbeitsbereich. Das Backend prüft eine persönliche Redaktionssitzung und die aktuelle Mitgliedschaft. Das allgemeine `ADMIN_SECRET` und der Quizlink gewähren keinen Redaktionszugang.
 
+**Einfache Redaktion.** [Westermann 14](implementation/phase-0c/0c.1a-einfache-redaktion.md) setzt `editorialMode` auf `SIMPLE`. Für persönliche Konten bei `provision` die Rolle `EDITOR` ohne Zusatzrechte wählen. Bei genau einem Bereich öffnet sich die eigene Quizliste direkt. Schutz und Quizlink lassen sich beim Speichern einrichten. Die technische Kontenverwaltung bleibt beim Betrieb. Vor dem Wechsel zu ADVANCED alle Mitgliedschaften und eine aktive Bereichsverwaltung je Bereich prüfen.
+
+**Erweiterte Redaktion.** Ohne Angabe oder mit `editorialMode: "ADVANCED"` gelten die bisherigen Rollen und Einzelrechte.
+
 | Rolle oder Recht          | Befugnis im Arbeitsbereich                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
 | `READER`                  | Inhalte lesen                                                                             |

@@ -919,6 +919,91 @@ async function browserCheck(browser, instance, lesson, school) {
   console.log(instance.profile.domain, 'OK · Browser, 5 Sprachen, 320 bis 1200 px');
 }
 
+export async function checkSimpleUI(instance, login) {
+  const browser = await chromium.launch();
+  try {
+    for (const [index, locale] of instance.profile.locales.entries()) {
+      const width = [1200, 600, 320, 840, 360][index];
+      const page = await browser.newPage({
+        serviceWorkers: 'block',
+        reducedMotion: 'reduce',
+        viewport: { width, height: 900 },
+      });
+      page.setDefaultTimeout(12000);
+      const origin = 'https://a.example.test';
+      await page.addInitScript(
+        (theme) => localStorage.setItem('home-theme', theme),
+        index % 2 ? 'dark' : 'light',
+      );
+      await page.routeWebSocket('**/*', (ws) => ws.close());
+      await page.route('**/*', async (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        const response = await route.fetch({
+          url: instance.apps[index % 2].origin + url.pathname + url.search,
+          maxRedirects: 0,
+        });
+        return route.fulfill({ response });
+      });
+      try {
+        await page.goto(origin + '/' + locale + '/publisher/login');
+        await page.locator('app-publisher [name=username]').fill(login.username);
+        const password = page.locator('app-publisher [name=password]');
+        await password.fill(login.password);
+        await password.press('Enter');
+        const library = page.locator('app-publisher-library');
+        await library.locator('app-quiz-link').waitFor();
+        assert.equal(await library.locator('a[href$="/release"]').count(), 0);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await library.locator('.entry a').first().press('Enter');
+        const save = page.locator('.quiz-edit__bottom-actions-save');
+        await save.press('Enter');
+        const dialog = page.locator('app-publisher-simple-save');
+        const select = dialog.locator('select');
+        await select.waitFor();
+        assert.equal(await select.inputValue(), 'KEEP');
+        await select.selectOption('TOKEN');
+        const confirm = dialog.locator('mat-dialog-actions button').last();
+        await confirm.click();
+        assert.equal(
+          await dialog.locator('input').evaluate((input) => document.activeElement === input),
+          true,
+        );
+        assert.ok(
+          await dialog
+            .locator('mat-dialog-content')
+            .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        );
+        await select.selectOption('KEEP');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() =>
+          document.activeElement?.classList.contains('quiz-edit__bottom-actions-save'),
+        );
+        await save.press('Enter');
+        await select.waitFor();
+        await confirm.click();
+        await page.waitForFunction(() =>
+          document.activeElement?.matches('app-quiz-edit app-quiz-link button'),
+        );
+        const link = page.locator('app-quiz-edit app-quiz-link');
+        await link.locator('button').press('Enter');
+        await link.locator('[role=status]:not(:empty)').waitFor();
+        assert.match(await link.locator('.address').innerText(), /^https:\/\/arsnova\.click\//);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      } finally {
+        await page.unrouteAll({ behavior: 'wait' });
+        await page.close();
+      }
+    }
+    console.log(
+      'OK · SIMPLE, Anmeldung, Tastatur, Abbruch, Speichern und Quizlink in fünf Sprachen bei 320 bis 1200 px',
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
 export async function checkProfileUI(click, eu, lesson, free) {
   const browser = await chromium.launch();
   try {

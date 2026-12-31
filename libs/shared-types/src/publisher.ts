@@ -91,8 +91,10 @@ const operatorTexts = z.partialRecord(
 // Die Betreiberfreigabe gilt auch im Raum, unabhängig von der Menüauswahl.
 const liveChannels = z.strictObject({ qa: z.boolean(), quickFeedback: z.boolean() });
 export type PublisherLiveChannels = z.infer<typeof liveChannels>;
+const editorialMode = z.enum(['ADVANCED', 'SIMPLE']);
 export const PublisherProfileV2Schema = PublisherProfileV1Schema.extend({
   schemaVersion: z.literal(2),
+  editorialMode: editorialMode.optional(),
   branding: PublisherProfileV1Schema.shape.branding.extend({
     design: PublisherDesignSchema.optional(),
   }),
@@ -104,6 +106,12 @@ export const PublisherProfileV2Schema = PublisherProfileV1Schema.extend({
   operatorTexts: operatorTexts.optional(),
   appearance: z.enum(['STANDARD', 'SCHOOLBOOK']).optional(),
 })
+  .refine(
+    (p) =>
+      p.editorialMode !== 'SIMPLE' ||
+      (p.templateExport === 'ACCOUNT' && p.creation === 'EDITORIAL'),
+    { path: ['editorialMode'] },
+  )
   .refine(
     (p) =>
       !p.branding.design?.texts || p.locales.every((locale) => p.branding.design?.texts?.[locale]),
@@ -156,6 +164,10 @@ export const PublisherProfileSchema = z.discriminatedUnion('schemaVersion', [
 ]);
 export type PublisherProfile = z.infer<typeof PublisherProfileSchema>;
 
+export function simpleEditorial(profile: PublisherProfile) {
+  return profile.schemaVersion === 2 && profile.editorialMode === 'SIMPLE';
+}
+
 export function publisherLiveChannels(profile: PublisherProfile | null): PublisherLiveChannels {
   const features = profile?.schemaVersion === 2 ? profile.features : undefined;
   return { qa: features?.qa ?? true, quickFeedback: features?.quickFeedback ?? true };
@@ -197,6 +209,8 @@ export const PublisherPresentationSchema = PublisherProfileV1Schema.pick({
   .extend({
     branding: PublisherProfileV2Schema.shape.branding,
     editorialAccess: z.boolean(),
+    // Bisherige Server melden nur die Profilrevision. Der Modus verrät keine Kontorechte.
+    editorialMode: editorialMode.optional(),
     liveChannels: liveChannels.optional(),
     demoMode: z.enum(['PREVIEW', 'LIVE']).optional(),
     operatorTexts: operatorTexts.optional(),
@@ -258,7 +272,14 @@ export const PublisherRightsSchema = z
 export type PublisherRights = z.infer<typeof PublisherRightsSchema>;
 
 /** M10. Gilt erst nach der serverseitigen Prüfung der aktiven Mitgliedschaft. */
-export function publisherActions(rights: PublisherRights): PublisherAction[] {
+export function publisherActions(
+  rights: PublisherRights,
+  profile?: PublisherProfile,
+): PublisherAction[] {
+  // Bestehende Lesezugänge erhalten bei einem Profilwechsel niemals Schreibrechte.
+  if (profile && simpleEditorial(profile)) {
+    return rights.role === 'READER' ? [] : ['VIEW', 'EDIT', 'EXPORT_QUIZ', 'EXPORT_WORKSPACE'];
+  }
   switch (rights.role) {
     case 'ADMIN':
       return [...PublisherActionSchema.options];
@@ -304,6 +325,7 @@ export const PublisherWhoAmISchema = z.strictObject({
   displayName: label,
   publisher: label,
   profileVersion: z.int().positive(),
+  editorialMode: editorialMode.optional(),
   quizRules: PublisherQuizRulesSchema.optional(),
   protectionRule: PublisherProtectionRuleSchema.optional(),
   expiresAt: z.iso.datetime(),

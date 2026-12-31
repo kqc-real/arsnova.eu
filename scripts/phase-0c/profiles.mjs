@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { checkProfileUI } from '../../apps/frontend/scripts/publisher-profiles-smoke.mjs';
+import {
+  checkProfileUI,
+  checkSimpleUI,
+} from '../../apps/frontend/scripts/publisher-profiles-smoke.mjs';
 import { KINDERGARTEN_ANIMALS, PublisherProfileV2Schema } from '@arsnova/shared-types';
 import { enter, member, next, reject } from '../phase-0a/run-helpers.mjs';
 import { withPublishers } from '../phase-0b/publishers.mjs';
@@ -76,6 +79,116 @@ async function testClassroomDemo(click, eu, lesson) {
   });
   console.log(
     'OK · Öffentliche Demo, parallele Wiederholung, zweite App, Teilnahme und Abstimmung',
+  );
+}
+
+async function simpleEditorial(instance, lesson) {
+  const [a, b] = instance.apps;
+  const profile = profileFor('arsnova.click');
+  const { workspaceId } = lesson.target;
+  const reader = instance.provision(19, 'READER');
+  const previous = b.api((await a.api().login.mutate(reader.login)).token);
+  activate(instance, profile, 0);
+  for (const app of instance.apps)
+    assert.equal((await app.api().presentation.query()).editorialMode, 'SIMPLE');
+  await reject(previous.whoami.query(), 'FORBIDDEN');
+  await reject(previous.listQuizzes.query({ workspaceId }), 'FORBIDDEN');
+  await reject(b.api().login.mutate(reader.login), 'UNAUTHORIZED');
+  const { login } = instance.provision(18, 'EDITOR');
+  const token = (await a.api().login.mutate(login)).token;
+  const editor = b.api(token);
+  const team = { workspaceId };
+  assert.equal((await editor.whoami.query()).editorialMode, 'SIMPLE');
+  assert.equal((await editor.listQuizzes.query(team)).total, 0);
+  await reject(editor.getQuiz.query(lesson.target), 'NOT_FOUND');
+  await reject(editor.exportQuiz.query({ ...lesson.target, expectedRevision: 1 }), 'NOT_FOUND');
+  await reject(lesson.admin.members.query(team), 'FORBIDDEN');
+  await reject(lesson.state(), 'FORBIDDEN');
+  const before = await lesson.preview();
+  assert.equal(before.adjustments.selection, false);
+  const document = lesson.draft.document;
+  const saved = await editor.createQuiz.mutate({ ...team, document });
+  const target = { ...team, quizId: saved.quizId };
+  const get = () => a.api(token).getQuiz.query(target);
+  const draft = await get();
+  assert.equal(draft.simple.address, null);
+  const release = {
+    expectedProfileVersion: profile.version,
+    expectedPolicyRevision: draft.simple.policyRevision,
+    requestId: randomUUID(),
+    protection: { mode: 'PASSWORD', secret: randomUUID() },
+  };
+  const input = { ...target, document: saved.document, expectedRevision: 1, release };
+  await reject(lesson.admin.saveQuiz.mutate(input), 'NOT_FOUND');
+  const inactive = structuredClone(input);
+  inactive.document.quiz.questions.forEach((q) => (q.enabled = false));
+  await reject(editor.saveQuiz.mutate(inactive), 'BAD_REQUEST');
+  assert.equal((await get()).revision, 1);
+  const result = await editor.saveQuiz.mutate(input);
+  await reject(a.api(token).saveQuiz.mutate(input), 'CONFLICT');
+  const { address, policyRevision } = result.simple;
+  const slug = new URL(address).pathname.split('/').at(-1);
+  assert.equal((await a.api(token).listQuizzes.query(team)).items[0].address, address);
+  await a.api().previewLaunch.mutate({ slug, secret: release.protection.secret });
+  const update = {
+    ...input,
+    expectedRevision: 2,
+    release: {
+      ...release,
+      requestId: randomUUID(),
+      expectedPolicyRevision: policyRevision,
+      protection: { mode: 'KEEP' },
+    },
+  };
+  const kept = await editor.saveQuiz.mutate(update);
+  assert.equal(kept.simple.address, address);
+  await a.api().previewLaunch.mutate({ slug, secret: release.protection.secret });
+  const newSecret = randomUUID();
+  const changed = await a.api(token).saveQuiz.mutate({
+    ...update,
+    expectedRevision: kept.revision,
+    release: {
+      ...release,
+      requestId: randomUUID(),
+      expectedPolicyRevision: kept.simple.policyRevision,
+      protection: { mode: 'TOKEN', secret: newSecret },
+    },
+  });
+  assert.equal(changed.simple.address, address);
+  await reject(
+    b.api().previewLaunch.mutate({ slug, secret: release.protection.secret }),
+    'UNAUTHORIZED',
+  );
+  await b.api().previewLaunch.mutate({ slug, secret: newSecret });
+  const exported = await editor.exportWorkspace.query(team);
+  assert.equal(exported.documents.length, 1);
+  assert.equal('restorations' in exported, false);
+  assert.ok(!JSON.stringify(exported).includes(newSecret));
+  await checkSimpleUI(instance, login);
+  await b.api().previewLaunch.mutate({ slug, secret: newSecret });
+  activate(instance, instance.profile, 0);
+  await a.api().previewLaunch.mutate({ slug, secret: newSecret });
+  assert.equal((await lesson.state()).address, lesson.address);
+  for (const app of instance.apps)
+    assert.equal((await app.api().presentation.query()).editorialMode, 'ADVANCED');
+  assert.equal((await previous.whoami.query()).workspaces[0].role, 'READER');
+  await lesson.preview();
+  await reject(editor.saveQuiz.mutate(update), 'FORBIDDEN');
+  // Nach der Rückkehr greift wieder M10. Nur die Verwaltung darf den zusätzlichen
+  // Token-Link vor der unabhängigen Prüfung des Instanzstandards sperren.
+  const row = await lesson.admin.listPublications.query(target);
+  const disable = {
+    ...target,
+    expectedProfileVersion: row.profileVersion,
+    expectedPolicyRevision: row.policyRevision,
+    expectedPublishedVersionId: row.publishedVersionId,
+    enabled: false,
+  };
+  await reject(editor.setLinkEnabled.mutate(disable), 'FORBIDDEN');
+  await lesson.admin.setLinkEnabled.mutate(disable);
+  assert.equal((await lesson.admin.listPublications.query(target)).linkEnabled, false);
+  console.log(
+    'OK · SIMPLE 14, zwei Redaktionskonten, Lesezugang, Startschutz, atomare Speicherung und Rückkehr zu ADVANCED',
   );
 }
 
@@ -154,7 +267,7 @@ async function protection(instance, lesson) {
   const binding = lesson.binding(room);
   const open = {
     ...instance.profile,
-    version: instance.profile.version + 1,
+    version: instance.profile.version + 100,
     startProtection: { ...instance.profile.startProtection, default: 'OPEN' },
   };
   activate(instance, open, 1);
@@ -351,6 +464,9 @@ await withPublishers(
     console.log(
       'OK · Westermann 13 → 12 → 11 → 10 → 9 → 10 → 11 → 12 → 13 mit unverändertem Quizlink und Passwort',
     );
+    await simpleEditorial(click, lesson);
+    for (const app of eu.apps)
+      assert.equal((await app.api().presentation.query()).editorialMode, 'ADVANCED');
     await protection(click, lesson);
     await channelAccess(click);
     assert.equal((await free.state()).linkEnabled, true);
@@ -368,5 +484,5 @@ await withPublishers(
     await testClassroomDemo(click, eu, lesson);
     await checkProfileUI(click, eu, lesson, free);
   },
-  { runs: true, profiles: { a: profileFor('arsnova.click'), b: profileFor('arsnova.eu') } },
+  { runs: true, profiles: { a: profileFor('arsnova.click', 13), b: profileFor('arsnova.eu') } },
 );

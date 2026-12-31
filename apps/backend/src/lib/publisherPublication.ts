@@ -2,17 +2,18 @@ import type { Prisma, PublisherQuiz } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 import {
   PublisherPublicationDocumentSchema,
+  simpleEditorial,
   publisherLaunchMode,
   type PublisherArchiveQuiz,
   type PublisherDeleteQuiz,
   type PublisherGetQuiz,
   type PublisherLaunchPolicy,
   type PublisherLinkEnabled,
-  type PublisherProfile,
   type PublisherPublication,
   type PublisherPublishQuiz,
   type PublisherRepublishVersion,
 } from '@arsnova/shared-types';
+import { bookAddress, policyFields, ready } from './publisherLink';
 import { requirePublisherAction } from './publisherAccess';
 import { hashPublisherPassword, type PublisherContext } from './publisherAuth';
 import { runReplica } from './quizRuns';
@@ -47,26 +48,9 @@ function receipt(
 ): PublisherPublication {
   return { ...row, publishedAt: row.publishedAt.toISOString() };
 }
-const policyFields = {
-  launchOverride: true,
-  launchAccessMode: true,
-  launchSecretHash: true,
-  policyRevision: true,
-  linkEnabled: true,
-  archivedAt: true,
-  publishedVersionId: true,
-} satisfies Prisma.PublisherQuizSelect;
-type Policy = Pick<PublisherQuiz, keyof typeof policyFields>;
-function ready(row: Policy, profile: PublisherProfile) {
-  return (
-    !protectionStatus(profile, row.launchOverride).blocked &&
-    row.launchAccessMode === effectiveMode(profile, row.launchOverride) &&
-    (row.launchAccessMode === 'NONE' ? row.launchSecretHash === null : !!row.launchSecretHash)
-  );
-}
-
 export function listPublications(ctx: PublisherContext, input: PublisherGetQuiz) {
   return publisherContent(async (tx) => {
+    if (simpleEditorial(ctx.profile)) throw new TRPCError({ code: 'FORBIDDEN' });
     await requirePublisherAction(tx, ctx, input.workspaceId, 'VIEW');
     const row = await tx.publisherQuiz.findFirst({
       where: identity(input),
@@ -92,10 +76,7 @@ export function listPublications(ctx: PublisherContext, input: PublisherGetQuiz)
       archived: !!row.archivedAt,
       publishedVersionId: row.publishedVersionId,
       history: row.publications.map(receipt),
-      address:
-        row.publishedVersionId && link
-          ? 'https://' + link.domain + '/' + link.locale + '/publisher/book/' + link.slug
-          : null,
+      address: row.publishedVersionId && link ? bookAddress(link) : null,
       linkEnabled: row.linkEnabled,
       policyRevision: row.policyRevision,
       profileVersion: ctx.profile.version,
@@ -344,7 +325,16 @@ export async function resolveLaunchTarget(tx: Prisma.TransactionClient, slug: st
   if (!row?.publishedVersionId || row.archivedAt || !row.linkEnabled || !ready(row, profile))
     return null;
   return {
-    row,
+    row: simpleEditorial(profile)
+      ? {
+          ...row,
+          allowSelection: false,
+          allowOrder: false,
+          allowTimer: false,
+          allowPresentation: false,
+          allowGameOptions: false,
+        }
+      : row,
     profile,
     version: {
       publishedVersionId: row.publishedVersionId,
