@@ -102,7 +102,6 @@
 .preset-toast--playful .preset-toast__head {
   align-items: center;
   min-height: clamp(7.5rem, 28vw, 10rem);
-  padding-left: 0;
   background: color-mix(in srgb, var(--mat-sys-primary) 22%, var(--mat-sys-surface-container));
 }
 
@@ -117,7 +116,6 @@
   align-self: center;
   flex-shrink: 0;
   height: clamp(7.5rem, 28vw, 12.5rem);
-  margin-left: 1rem;
   padding: 0.25rem;
   border-radius: var(--mat-sys-corner-small);
 }

@@ -630,6 +630,7 @@ async function browserCheck(browser, instance, lesson, school) {
           await settings.press('Enter');
           const dialog = page.locator('.preset-toast');
           await dialog.waitFor();
+          await page.waitForFunction(() => document.activeElement?.matches('.preset-toast__close'));
           assert.equal(
             await dialog.locator('.preset-toast__switch-preset, input[type=file]').count(),
             0,
@@ -667,7 +668,12 @@ async function browserCheck(browser, instance, lesson, school) {
           else {
             const before = await first.getAttribute('aria-pressed');
             await first.press('Space');
-            assert.notEqual(await first.getAttribute('aria-pressed'), before);
+            await dialog
+              .locator(
+                `button.preset-toast__chip[aria-pressed="${before === 'true' ? 'false' : 'true'}"]`,
+              )
+              .and(first)
+              .waitFor();
             await dialog.locator('.preset-toast__actions button').last().click();
           }
           await dialog.waitFor({ state: 'hidden' });
