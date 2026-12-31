@@ -134,8 +134,104 @@ def deployed(raw):
     return validate_release(versions[0], image)
 
 
-def compose(*args, **kwargs):
+def video_manifest(release):
+    # Der normale Checkout bleibt auf dem alten Stand. Nur den Ziel-Commit lesen.
+    raw = command("git", "show", f"{release.sha}:deploy/videos.json", cwd=ORIGINAL)
+    manifest = json.loads(raw)
+    require(isinstance(manifest, dict) and manifest, "Leeres Videomanifest")
+    for name, digest in manifest.items():
+        require(re.fullmatch(r"[a-z-]+/[a-z0-9-]+-v[1-9][0-9]*\.mp4", name)
+                and re.fullmatch("[a-f0-9]{64}", digest), "Ungültiges Videomanifest")
+    return manifest
+
+
+def video_directory(manifest):
+    key = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+    directory = PRIVATE / ("videos-" + key)
+    require(directory.resolve() == directory, "Unerwarteter Videopfad")
+    return directory
+
+
+def check_video_copy(directory, manifest):
+    # Auch bei unverändertem Image nur den freigegebenen Bestand akzeptieren.
+    require(directory == video_directory(manifest), "Falsche Videokopie")
+    expected = {directory / name for name in manifest}
+    expected.update({file.parent for file in expected})
+    require(set(directory.rglob("*")) == expected, "Unvollständiger oder fremder Videobestand")
+    for name, digest in manifest.items():
+        dest = directory / name
+        require(dest.resolve() == dest and dest.is_file()
+                and hashlib.sha256(dest.read_bytes()).hexdigest() == digest,
+                f"Testkopie beschädigt: {name}")
+
+
+def prepare_videos(manifest):
+    # Nur die freigegebenen MP4s kopieren. Der Test erhält keinen Mount des Originalarchivs.
+    archive = ORIGINAL.parent / "arsnova-videos"
+    directory = video_directory(manifest)
+    if not directory.exists():
+        with tempfile.TemporaryDirectory(dir=PRIVATE) as tmp:
+            stage = Path(tmp) / "videos"
+            for name, digest in manifest.items():
+                source = archive / name
+                require(source.resolve() == source and source.is_file(), f"Video fehlt: {name}")
+                data = source.read_bytes()
+                require(hashlib.sha256(data).hexdigest() == digest, f"Falsches Video: {name}")
+                dest = stage / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+                dest.chmod(0o644)
+                dest.parent.chmod(0o755)
+            stage.chmod(0o755)
+            stage.rename(directory)
+    else:
+        check_video_copy(directory, manifest)
+    return directory
+
+
+def video_mount(ids):
+    sources = []
+    for app in APPS:
+        mounts = [m for m in inspect(ids[app], "Mounts") if m["Destination"] == "/app/videos"]
+        if not mounts:
+            sources.append(None)
+            continue
+        mount = mounts[0]
+        source = Path(mount["Source"])
+        require(len(mounts) == 1 and mount["Type"] == "bind" and not mount["RW"]
+                and source.parent == PRIVATE and re.fullmatch("videos-[a-f0-9]{64}", source.name)
+                and source.resolve() == source and source.is_dir(), "Unerwarteter Video-Mount")
+        sources.append(source)
+    require(sources[0] == sources[1], "Abweichende Videobestände")
+    return sources[0]
+
+
+def check_videos(ids, manifest):
+    # Auch die von jedem Replikat gemeldete Gesamtlänge muss zur geprüften MP4 passen.
+    directory = video_directory(manifest)
+    sizes = {name: (directory / name).stat().st_size for name in manifest}
+    probe = r"""
+      for (const [name, size] of Object.entries(JSON.parse(process.argv[1]))) {
+        const response = await fetch('http://127.0.0.1:3000/de/assets/videos/' + name,
+          {headers:{Range:'bytes=0-15'},signal:AbortSignal.timeout(3000),redirect:'error'});
+        if (size <= 16 || response.status !== 206 || response.headers.get('content-type') !== 'video/mp4'
+            || response.headers.get('content-range') !== 'bytes 0-15/' + size
+            || (await response.arrayBuffer()).byteLength !== 16) process.exit(1);
+      }
+    """
+    for app in APPS:
+        command("docker", "exec", ids[app], "node", "--input-type=module", "-e", probe,
+                json.dumps(sizes, sort_keys=True))
+
+
+def compose(*args, videos=None, **kwargs):
     files = [arg for path in FILES for arg in ("-f", path)]
+    if videos is not None:
+        # Die drei gepinnten Compose-Dateien bleiben unverändert.
+        mount = {"type": "bind", "source": str(videos), "target": "/app/videos",
+                 "read_only": True, "bind": {"create_host_path": False}}
+        files.extend(("-f", "-"))
+        kwargs["stdin"] = json.dumps({"services": {app: {"volumes": [mount]} for app in APPS}})
     return command(
         "docker",
         "compose",
@@ -195,8 +291,8 @@ def isolated(service, cid):
         require(a and b and a.isdisjoint(b), f"{service} nicht getrennt")
 
 
-def check_config(image):
-    config = json.loads(compose("config", "--format", "json", image=image))
+def check_config(image, videos=None):
+    config = json.loads(compose("config", "--format", "json", image=image, videos=videos))
     require(
         config["name"] == PROJECT and config["networks"]["default"]["internal"],
         "Testnetz",
@@ -222,6 +318,11 @@ def check_config(image):
                     "Fremder Pfad",
                 )
         if name in APPS:
+            if videos is not None:
+                mounts = [m for m in service.get("volumes", []) if m["target"] == "/app/videos"]
+                require(len(mounts) == 1 and mounts[0]["type"] == "bind"
+                        and mounts[0]["source"] == str(videos) and mounts[0]["read_only"],
+                        "Videokopie nicht schreibgeschützt eingebunden")
             env = service["environment"]
             require(
                 service["entrypoint"] == ["node", "apps/backend/dist/index.js"]
@@ -581,7 +682,7 @@ def persist(expected, replacement):
             path.unlink(missing_ok=True)
 
 
-def replace_services(release, previous):
+def replace_services(release, previous, videos=None):
     compose(
         "up",
         "-d",
@@ -593,6 +694,7 @@ def replace_services(release, previous):
         "120",
         *CHANGE,
         image=release.image,
+        videos=videos,
         timeout=180,
     )
     current = services(release)
@@ -608,7 +710,8 @@ def close_idle_gateway(edge, ids, raw):
     require(read_env() == raw and fixed_files() == edge, "Konfiguration geändert")
 
 
-def transition(source, target, edge, ids, raw, extended):
+def transition(source, target, edge, ids, raw, extended, videos, manifest):
+    previous_videos = video_mount(ids)
     replacement = change_env(raw, source, target)
     require(
         read_env() == raw and fixed_files() == edge and services(source) == ids, "Ausgangslage geändert"
@@ -620,13 +723,16 @@ def transition(source, target, edge, ids, raw, extended):
         if extended:
             migrate_quiz(ids["postgres"], target.image)
         recovery = "restore"
-        current = replace_services(target, ids)
+        current = replace_services(target, ids, videos)
         # Sobald neue Nutzer sichtbar sind oder die Zuordnung unklar wird,
         # keine weiteren Container automatisch ersetzen.
         recovery = "stop"
         idle(current)
         require(fixed_files() == edge, "Sperre oder Testzugang geändert")
         recovery = "restore"
+        require(video_mount(current) == videos, "Videokopie fehlt")
+        if videos is not None:
+            check_videos(current, manifest)
         persist(raw, replacement)
     except BaseException:
         require(
@@ -634,7 +740,7 @@ def transition(source, target, edge, ids, raw, extended):
             "Manuelle Prüfung erforderlich, Testzugang geschlossen lassen",
         )
         if recovery == "restore":
-            restored = replace_services(source, ids)
+            restored = replace_services(source, ids, previous_videos)
             idle(restored)
         start_gateway(edge, source)
         raise
@@ -769,8 +875,14 @@ def operate(action):
         if action == "activate":
             command("docker", "pull", "--platform", "linux/amd64", target.image, timeout=600)
         local_image(target)
-        check_config(target.image)
-        transition(source, target, edge, ids, raw, extended)
+        manifest = video_manifest(target) if extended else {}
+        videos = prepare_videos(manifest) if manifest else None
+        check_config(target.image, videos)
+        transition(source, target, edge, ids, raw, extended, videos, manifest)
+    elif extended:
+        manifest = video_manifest(target)
+        check_video_copy(video_mount(ids), manifest)
+        check_videos(ids, manifest)
     print("OK", action, target.sha, target.image)
 
 

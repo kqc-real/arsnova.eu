@@ -19,6 +19,18 @@ Für den Erstbestand von 40 Filmen nutzt der [Release-Runner](../../scripts/depl
 
 Bei jedem Serverabgleich sichert der Runner auch die aktuellen Untertitel und Poster aus dem Checkout. Bei Korrekturen aktualisiert er diese Kopien atomar. Das Image liefert seine eigenen Begleitdateien vorrangig aus. Nach einem Versionswechsel stehen ältere Dateien über das Archiv weiter zur Verfügung.
 
+## Öffentlicher Redaktionstest auf arsnova.click
+
+Der isolierte Testbetrieb aus #916 verwendet zwei eigene App-Replikate. Seine festgelegten Compose-Dateien binden das reguläre Videoarchiv bewusst nicht ein. Ein erfolgreicher Upload alleine bestätigt daher noch keine Wiedergabe im Test.
+
+Beim App-Wechsel mit dem erweiterten Instanzprofil liest der [CI-Runner](../../scripts/deploy/click-test/rollout.py) das Videomanifest aus dem Ziel-Commit. Vor dem Schließen des Zugangs kopiert er ausschließlich die freigegebenen MP4s aus dem Serverarchiv in einen eigenen Bestand unter `.private/videos-<Manifest-Prüfsumme>` im Testprojekt. Er prüft die SHA-256-Werte und verwendet dieselbe Kopie bei unverändertem Manifest erneut. Fehlende oder beschädigte Dateien stoppen den Wechsel vor der Unterbrechung. WebVTT und Poster kommen weiter aus dem App-Image.
+
+Nur `app-a` und `app-b` erhalten die Kopie unter `/app/videos` schreibgeschützt. Vor der Freigabe und bei der nachfolgenden Prüfung fordert der Runner auf jedem Replikat von jeder MP4 die ersten 16 Bytes an. Er erwartet HTTP 206, `video/mp4` und einen Bytebereich mit der exakten Gesamtlänge der geprüften Datei. Schlägt die Prüfung vor dem Öffnen fehl, gilt der vorhandene Rückweg zum vorigen Image mit seiner bisherigen Einbindung. Nach dem Öffnen erfolgt kein automatischer Wechsel. Die vorherigen Kopien bleiben für Rücknahmen im Testprojekt. Pro geändertem Manifest ist Platz für eine weitere vollständige Kopie einzuplanen.
+
+Bei `verify` und beim erneuten `activate` auf demselben Stand prüft der Runner vor den HTTP-Abrufen den eingebundenen Pfad, den vollständigen Dateibestand und alle SHA-256-Werte gegen das Zielmanifest. Diese Prüfung liest nur die vorhandene Testkopie. Fehlende, vertauschte oder beschädigte Bestände führen zum Abbruch.
+
+Die Vertragstests laufen mit `python3 -B scripts/deploy/click-test/test_rollout.py`. Nach einem Wechsel auch die öffentliche URL wie unten beschrieben prüfen.
+
 ## Einmal pro Checkout
 
 Python 3, npm, Git und SSH müssen verfügbar sein. Für jeden aktiven Server einen SSH-Alias einrichten und den Hostschlüssel prüfen. Die Anmeldung muss ohne Passwortabfrage funktionieren. Der SSH-Benutzer braucht auf dem Ziel Python 3 und Schreibrechte in `/home/deploy/arsnova-videos/`. Fehlt das Verzeichnis, muss er es anlegen dürfen. Die [Serverinstallation](../deployment-debian-root-server.md#videoarchiv) bindet es schreibgeschützt in die App ein.

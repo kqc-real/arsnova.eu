@@ -485,6 +485,7 @@ jobs:
         run: |
           python3 scripts/videos.py --check
           python3 -B scripts/test_videos.py
+          python3 -B scripts/deploy/click-test/test_rollout.py
           test -z "$(git ls-files 'apps/frontend/src/assets/videos/*.mp4')"
 
       - name: TypeScript compile – frontend

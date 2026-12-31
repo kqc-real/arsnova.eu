@@ -515,6 +515,79 @@ describe('AppComponent', () => {
     fixture.destroy();
   });
 
+  it('verwendet die Wortmarke in der Redaktion und behält die Logos für Buch und Unterricht', async () => {
+    configureAppTestBed();
+    const fixture = TestBed.createComponent(AppComponent);
+    const component = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    const originalTheme = component.themePreset.theme();
+    const url = vi.spyOn(router, 'url', 'get');
+    const go = (path: string) => {
+      url.mockReturnValue(path);
+      (
+        component as unknown as SpecAccess<AppComponent, { updateRouteFlags: () => void }>
+      ).updateRouteFlags();
+      fixture.detectChanges();
+    };
+    const host = fixture.nativeElement as HTMLElement;
+    const brand = () => host.querySelector('.top-toolbar__home-brand');
+    try {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      component.appearance.apply({
+        version: 9,
+        locales: ['de'],
+        creation: 'EDITORIAL',
+        editorialAccess: true,
+        branding: {
+          name: 'Beispiel',
+          logoKey: 'demo',
+          primaryColor: '#006a65',
+          logoPath: '/publisher-assets/buch.png',
+          design: {
+            homeBrand: { light: '/publisher-assets/grau.png', dark: '/publisher-assets/weiss.png' },
+          },
+        },
+      });
+      component.themePreset.setTheme('light');
+      for (const path of [
+        '/de/publisher/login?next=1',
+        '/publisher/quiz/a',
+        '/it/publisher/quiz/a/b',
+        '/es/publisher/quiz/a/b/preview',
+        '/fr/publisher/quiz/a/b/release',
+      ]) {
+        go(path);
+        expect(brand()?.getAttribute('src')).toBe('/publisher-assets/grau.png');
+        expect(brand()?.getAttribute('alt')).toBe('Beispiel');
+        expect(host.querySelector('.top-toolbar__brand-icon')).toBeNull();
+        expect(component.isHomeRoute()).toBe(false);
+      }
+      component.themePreset.setTheme('dark');
+      fixture.detectChanges();
+      expect(brand()?.getAttribute('src')).toBe('/publisher-assets/weiss.png');
+      for (const path of [
+        '/de/publisher/book/abc',
+        '/en/session/ABC123/vote',
+        '/quiz',
+        '/publisher/quiz-extra',
+      ]) {
+        go(path);
+        expect(brand()).toBeNull();
+        expect(host.querySelector('.top-toolbar__brand-icon')?.getAttribute('src')).toBe(
+          '/publisher-assets/buch.png',
+        );
+      }
+      go('/de/');
+      expect(brand()?.getAttribute('src')).toBe('/publisher-assets/weiss.png');
+    } finally {
+      url.mockRestore();
+      component.appearance.apply(null);
+      component.themePreset.setTheme(originalTheme);
+      fixture.destroy();
+    }
+  });
+
   it('setzt Toolbar, Footer und Skip-Link auf Content-Overlay-Routen inert', () => {
     window.history.pushState({}, '', '/help');
     configureAppTestBed();
