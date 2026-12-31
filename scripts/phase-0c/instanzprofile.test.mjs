@@ -129,7 +129,28 @@ test('arsnova.click · Vorlage für die automatische Aktivierung ist gültig', (
     profile,
   });
   assert.equal(profile.domain, 'arsnova.click');
-  assert.ok(profile.version >= 11);
+  const previous = JSON.parse(
+    readFileSync(
+      new URL('../../deploy/production/profiles/rollback/arsnova.click-11.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const demo = JSON.parse(
+    readFileSync(
+      new URL('../../deploy/production/profiles/rollback/arsnova.click-12.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.deepEqual(demo, { ...previous, version: 12, classroomDemo: true });
+  for (const locale of APP_LOCALES) {
+    const copy = demo.branding.design.texts[locale];
+    assert.deepEqual(
+      copy.links.map((link) => link.url),
+      ['https://www.westermann.de/'],
+    );
+    delete copy.links;
+  }
+  assert.deepEqual(profile, { ...demo, version: 13 });
   assert.equal(profile.creation, 'EDITORIAL');
   assert.equal(profile.features.editorialAccess, true);
   assert.equal(profile.appearance, 'SCHOOLBOOK');

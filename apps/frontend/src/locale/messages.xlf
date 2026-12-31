@@ -2,6 +2,114 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="demo.back" datatype="html">
+        <source>Zurück zur Demo</source>
+      </trans-unit>
+      <trans-unit id="demo.book" datatype="html">
+        <source>Wie funktioniert ein Unterrichtsquiz?</source>
+      </trans-unit>
+      <trans-unit id="demo.confidence" datatype="html">
+        <source>Wie wird die Antwortsicherheit ausgewertet?</source>
+      </trans-unit>
+      <trans-unit id="demo.copy" datatype="html">
+        <source>Als eigenen Entwurf übernehmen</source>
+      </trans-unit>
+      <trans-unit id="demo.copyFailed" datatype="html">
+        <source>Markiere und kopiere den Link direkt.</source>
+      </trans-unit>
+      <trans-unit id="demo.copyLink" datatype="html">
+        <source>Demolink kopieren</source>
+      </trans-unit>
+      <trans-unit id="demo.correct" datatype="html">
+        <source>Richtige Antwort</source>
+      </trans-unit>
+      <trans-unit id="demo.cube" datatype="html">
+        <source>Frage 6 · Der Zauberwürfel</source>
+      </trans-unit>
+      <trans-unit id="demo.cubeConfident" datatype="html">
+        <source>24 wählten 22. Alle 24 waren sich ihrer falschen Antwort sehr sicher.</source>
+      </trans-unit>
+      <trans-unit id="demo.cubeCorrect" datatype="html">
+        <source>3 von 30 wählten die richtige Antwort 26.</source>
+      </trans-unit>
+      <trans-unit id="demo.cubeExplain" datatype="html">
+        <source>Die hohe Sicherheit ist ein Hinweis auf eine mögliche Fehlvorstellung. Frag nach, wie die Klasse gezählt hat.</source>
+      </trans-unit>
+      <trans-unit id="demo.cubePrompt" datatype="html">
+        <source>Lass die Klasse die Steine nach ihrer Position sortieren. Acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine ergeben zusammen 26.</source>
+      </trans-unit>
+      <trans-unit id="demo.cubeQuestion" datatype="html">
+        <source>Wie viele Einzelwürfel sind bei einem 3×3-Zauberwürfel von außen sichtbar?</source>
+      </trans-unit>
+      <trans-unit id="demo.denied" datatype="html">
+        <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>
+      </trans-unit>
+      <trans-unit id="demo.design" datatype="html">
+        <source>Fragen gestalten</source>
+      </trans-unit>
+      <trans-unit id="demo.downloadQr" datatype="html">
+        <source>QR-Code herunterladen</source>
+      </trans-unit>
+      <trans-unit id="demo.editorHint" datatype="html">
+        <source>Erkunde die Musterlösungen und Einstellungen. Mit Bearbeitungsrecht kannst du die Demo in der Quizübersicht als eigenen Entwurf übernehmen.</source>
+      </trans-unit>
+      <trans-unit id="demo.explore" datatype="html">
+        <source>Quiz entdecken</source>
+      </trans-unit>
+      <trans-unit id="demo.inactive" datatype="html">
+        <source>Auf dieser Instanz ist der Probelauf zurzeit gesperrt.</source>
+      </trans-unit>
+      <trans-unit id="demo.inspect" datatype="html">
+        <source>Im Editor ansehen</source>
+      </trans-unit>
+      <trans-unit id="demo.lead" datatype="html">
+        <source>Entdecke 13 Fragen in zehn Formaten. Sieh dir an, wie aus den Antworten einer Klasse ein Plan für die nächste Stunde entsteht.</source>
+      </trans-unit>
+      <trans-unit id="demo.markup" datatype="html">
+        <source>Fragetext mit Markdown und Formeln</source>
+      </trans-unit>
+      <trans-unit id="demo.open" datatype="html">
+        <source>Demo-Quiz und Nachbesprechungsplan</source>
+      </trans-unit>
+      <trans-unit id="demo.pdf" datatype="html">
+        <source>Beispielplan (PDF)</source>
+      </trans-unit>
+      <trans-unit id="demo.preview" datatype="html">
+        <source>Quizvorschau öffnen</source>
+      </trans-unit>
+      <trans-unit id="demo.previewHint" datatype="html">
+        <source>Blättere durch das Team-Quiz mit Bildern, Formeln, Zuordnungen und einer Wortwolke.</source>
+      </trans-unit>
+      <trans-unit id="demo.prompt" datatype="html">
+        <source>Impuls für die nächste Stunde</source>
+      </trans-unit>
+      <trans-unit id="demo.readOnly" datatype="html">
+        <source>Schreibgeschütztes Beispiel. Öffne eine Frage, um die Antworten, Musterlösungen und Einstellungen zu sehen.</source>
+      </trans-unit>
+      <trans-unit id="demo.report" datatype="html">
+        <source>Auswertung verstehen</source>
+      </trans-unit>
+      <trans-unit id="demo.reportHint" datatype="html">
+        <source>Der Beispiel-Nachbesprechungsplan zeigt die Ergebnisse einer fiktiven Klasse mit 30 Lernenden.</source>
+      </trans-unit>
+      <trans-unit id="demo.share" datatype="html">
+        <source>Demo im Verlagsportal oder in einer Fortbildung teilen</source>
+      </trans-unit>
+      <trans-unit id="demo.start" datatype="html">
+        <source>Probelauf starten</source>
+      </trans-unit>
+      <trans-unit id="demo.title" datatype="html">
+        <source>Unterrichtsquiz kennenlernen</source>
+      </trans-unit>
+      <trans-unit id="demo.trialHint" datatype="html">
+        <source>Starte einen eigenen Probelauf. Scanne dann den QR-Code im Warteraum mit einem zweiten Gerät, um selbst zu antworten.</source>
+      </trans-unit>
+      <trans-unit id="demo.try" datatype="html">
+        <source>Selbst ausprobieren</source>
+      </trans-unit>
+      <trans-unit id="demo.uncertain" datatype="html">
+        <source>Der Probelauf konnte nicht geöffnet werden. Wiederhole denselben Versuch.</source>
+      </trans-unit>
       <trans-unit id="publisher.restoreTooLarge" datatype="html">
         <source>Dieses Quiz lässt sich nicht wiederherstellen. Mit Verlauf überschreitet es die Grenze von 30 Millionen UTF-16-Codeeinheiten.</source>
       </trans-unit>
@@ -79,9 +187,6 @@
       </trans-unit>
       <trans-unit id="school.teacher" datatype="html">
         <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
-      </trans-unit>
-      <trans-unit id="school.test" datatype="html">
-        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
       </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
@@ -845,14 +950,11 @@
       <trans-unit id="compassVideo.transcript" datatype="html">
         <source>Transkript</source>
       </trans-unit>
-      <trans-unit id="click.title" datatype="html">
-        <source>Du bist auf dem Testserver</source>
+      <trans-unit id="click.teaching" datatype="html">
+        <source>Unterricht auf</source>
       </trans-unit>
-      <trans-unit id="click.copy" datatype="html">
-        <source>Für Kurse und Veranstaltungen nutze bitte arsnova.eu. Um deine Quizze mitzunehmen, exportiere sie hier und importiere sie dort.</source>
-      </trans-unit>
-      <trans-unit id="click.link" datatype="html">
-        <source>Zur Hauptseite arsnova.eu</source>
+      <trans-unit id="click.testHint" datatype="html">
+        <source>Du bist auf dem Testserver. Für den Unterricht zu arsnova.eu wechseln.</source>
       </trans-unit>
       <trans-unit id="app.staging" datatype="html">
         <source>Testumgebung</source>

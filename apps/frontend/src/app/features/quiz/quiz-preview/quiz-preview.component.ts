@@ -167,7 +167,11 @@ export class QuizPreviewComponent implements OnDestroy {
   private confirmDiscardInFlight: Promise<boolean> | null = null;
 
   get id(): string {
-    return this.route.parent?.snapshot.paramMap.get('id') ?? '';
+    return (
+      this.route.parent?.snapshot.paramMap.get('id') ??
+      this.route.parent?.snapshot.data?.['demoId'] ??
+      ''
+    );
   }
   readonly currentIndex = signal(0);
   readonly inlineEditMode = this.workspace.previewEditing;

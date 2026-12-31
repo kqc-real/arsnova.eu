@@ -2601,7 +2601,7 @@
 }
 
 .school-teacher {
-  max-inline-size: 34rem;
+  inline-size: min(100%, 34rem);
   margin-inline: auto;
   text-align: center;
   font: var(--mat-sys-body-medium);
@@ -2614,7 +2614,7 @@
   }
 
   .home-scenario__option,
-  > a {
+  .school-teacher__actions > a {
     @include mat.button-overrides(
       (
         outlined-label-text-color: var(--mat-sys-on-primary-container),
@@ -2644,17 +2644,41 @@
 
   > p {
     margin: 0 0 0.75rem;
+    text-wrap: balance;
   }
 
   .school-teacher__hint {
-    text-wrap: balance;
     max-inline-size: 52ch;
     margin-inline: auto;
   }
 
-  > a {
-    min-block-size: 44px;
-    height: auto;
-    padding-block: 0.5rem;
+  .school-teacher__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 0.75rem;
+    max-inline-size: 24rem;
+    margin-inline: auto;
+
+    @media (min-width: 600px) {
+      max-inline-size: none;
+      justify-content: center;
+      grid-template-columns: minmax(0, auto);
+
+      &:has(> :nth-child(2)) {
+        grid-template-columns: repeat(2, minmax(0, auto));
+      }
+    }
+
+    > a {
+      min-inline-size: 0;
+      min-block-size: 3rem;
+      height: auto;
+      padding-block: 0.625rem;
+      white-space: normal;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+      line-height: 1.4;
+    }
   }
 }

@@ -49,6 +49,8 @@ PROFILES = {
     9: "ef42667d1a026745092c463b405e11d6af196a2faea05ab3520cd9df5a6f9eca",
     10: "0cb43118dcc523556607605551f173fb5b03ff37d121b082884900c09c97ddb1",
     11: "753bdd18d73b94e7ab0a96ac607ec7a84d488b61369d843987ff7772d16423f0",
+    12: "433ceeaef7b163108275eadf6b9162f95af2749ae1e3fb2422755e18f6cc2ee6",
+    13: "977537a2723ae15ccbed08c8d0579998e71adcf614618c2cb8b42aeec4cc7a8e",
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
@@ -857,9 +859,14 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if automatic:
         require(target > current and preview["previouslyActivated"] is False,
                 "Keine neue Profilrevision")
-    if max(current, target) <= 11:
-        channels_changed = min(current, target) < 10 <= max(current, target)
-        expected_fields = ["branding", "features"] if channels_changed else ["branding"]
+    if max(current, target) <= 13:
+        # 11 ergänzt das Berichtslogo, 12 die Demo, 13 entfernt den Portallink.
+        low, high = sorted((current, target))
+        expected_fields = ["branding"] if low < 11 or high == 13 else []
+        if low < 12 <= high:
+            expected_fields.append("classroomDemo")
+        if low < 10 <= high:
+            expected_fields.append("features")
         require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
     if action == "profile-preview":
         return

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PublisherDemoStartSchema,
   PublisherPreviewInputSchema,
   PublisherPreviewSchema,
   PublisherStartInputSchema,
@@ -71,4 +72,23 @@ describe('Unterrichtsstart', () => {
       PublisherPreviewSchema.safeParse({ ...preview, questions: [{ ...q, answers: [] }] }).success,
     ).toBe(false);
   });
+});
+
+it('akzeptiert für die Demo nur Sprache, Profilstand, Zeitzone und zwei getrennte Versuchskennungen', () => {
+  const input = {
+    operationId: crypto.randomUUID(),
+    retryProof: crypto.randomUUID(),
+    locale: 'de',
+    timeZone: 'UTC',
+    profileVersion: 12,
+  };
+  expect(PublisherDemoStartSchema.parse(input)).toEqual(input);
+  for (const extra of [
+    { slug: crypto.randomUUID() },
+    { questions: [] },
+    { locale: '../de' },
+    { retryProof: input.operationId },
+  ]) {
+    expect(PublisherDemoStartSchema.safeParse({ ...input, ...extra }).success).toBe(false);
+  }
 });

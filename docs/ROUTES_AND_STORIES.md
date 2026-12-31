@@ -122,6 +122,8 @@ Technische Ablauf- und Betriebsdetails (Login, Token, Delete/Export, Troubleshoo
 
 Die [Verlagsrouten](../apps/frontend/src/app/features/publisher/publisher.routes.ts) sind relativ zum Sprachpräfix angegeben. `/publisher/quiz` leitet zur Anmeldung weiter. Der [Server](../apps/backend/src/routers/publisher.ts) prüft Profil, Konto, Mitgliedschaft und Aktion im Arbeitsbereich. Der Quizlink hat einen eigenen Zugang für Lehrkräfte.
 
+Die optionalen [Demorouten](../apps/frontend/src/app/features/publisher/demo/demo.routes.ts) sind bei freigeschalteter Unterrichtsdemo öffentlich. `/demo` zeigt alle vier Einstiege mit Link und QR-Code. `?section=report` führt zum Beispielplan, `?section=cube` zum Unterrichtsimpuls. `/demo/editor` zeigt das mitgelieferte Quiz schreibgeschützt, `/demo/editor/preview` die Vorschau. Ohne Demo führt der Aufruf zur Startseite. Nur der ausdrückliche Probelauf startet eine Klasse.
+
 | Route                                      | Story         | Funktion                                                                                                                      |
 | ------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `/publisher/login`                         | 11.1          | Persönliche Anmeldung bei freigeschalteter Redaktion, auch über »Zur Redaktion« im Adminbereich.                              |

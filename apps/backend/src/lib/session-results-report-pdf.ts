@@ -35,6 +35,8 @@ export interface BuildSessionResultsPdfOptions {
   localeId?: string;
   instanceName?: InstanceName;
   usePublisherBrand?: boolean;
+  /** Validated offline profile for the bundled classroom example. */
+  demoBrand?: Awaited<ReturnType<typeof loadReportBrand>>;
   /** `visual` (Standard) oder `pdfUa`. */
   profile?: SessionResultsPdfProfile;
   /** Redaktionelle Hinweise im öffentlichen Beispielbericht anzeigen. */
@@ -226,7 +228,8 @@ export async function buildSessionResultsPdf(
   const profile: SessionResultsPdfProfile = options.profile ?? 'visual';
   const labels = getSessionResultsReportLabelsForLocale(localeId);
   // The static demo generator must stay independent of the runtime database.
-  const brand = options.usePublisherBrand ? await loadReportBrand(localeId) : undefined;
+  const brand =
+    options.demoBrand ?? (options.usePublisherBrand ? await loadReportBrand(localeId) : undefined);
   let html = buildSessionResultsReportHtml(data, labels, {
     brand,
     localeId,

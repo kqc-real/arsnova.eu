@@ -17,6 +17,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { resolveLocalizedAppUrl } from '../../../core/locale-router';
 import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { LocaleSwitchGuardService } from '../../../core/locale-switch-guard.service';
 import { UpdateBannerSuppressionService } from '../../../core/update-banner-suppression.service';
@@ -437,7 +438,7 @@ export class QuizEditComponent implements OnDestroy {
   private lastSyncedMetadataJson: string | null = null;
   private lastSyncedQuestionId: string | null = null;
   private lastSyncedQuestionJson: string | null = null;
-  private readonly previewRouteActive = toSignal(
+  readonly previewRouteActive = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       map(() => this.isPreviewActive()),
@@ -446,8 +447,11 @@ export class QuizEditComponent implements OnDestroy {
     { initialValue: this.isPreviewActive() },
   );
 
+  readonly demoUrl = resolveLocalizedAppUrl('/demo');
+  readonly demoId: string | undefined = this.route.snapshot.data?.['demoId'];
+
   get id(): string {
-    return this.route.snapshot.paramMap.get('id') ?? '';
+    return this.route.snapshot.paramMap.get('id') ?? this.demoId ?? '';
   }
   /** Synchron zu MotifImageUrlSchema / maxlength im Metadaten-Formular. */
   readonly motifImageUrlMaxLength = MOTIF_IMAGE_URL_MAX_LENGTH;
@@ -821,7 +825,7 @@ export class QuizEditComponent implements OnDestroy {
   constructor() {
     this.workspace.join(this.id);
     this.updateBannerSuppressionEvents.add(
-      this.route.paramMap?.subscribe((params) => this.workspace.join(params.get('id') ?? '')),
+      this.route.paramMap?.subscribe((params) => this.workspace.join(params.get('id') ?? this.id)),
     );
     const quiz = this.quiz();
     if (quiz) {

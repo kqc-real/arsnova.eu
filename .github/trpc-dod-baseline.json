@@ -427,6 +427,11 @@
       "fingerprint": "sha256:9e415b42bf08e4b2023e60c30b500b62b60c4d40b3fe4ec84a12759898f49b5d",
       "missing": []
     },
+    "publisher.startDemo": {
+      "kind": "mutation",
+      "fingerprint": "sha256:08c203b88ae47f9bc0fb57cbd5c7f588651c2e91af92812f8708916446dfb445",
+      "missing": []
+    },
     "publisher.startProtectedSession": {
       "kind": "mutation",
       "fingerprint": "sha256:768a2d831a5f7de36a41c6ca2802fee3955ca47402e74df209556991c2bcf18e",

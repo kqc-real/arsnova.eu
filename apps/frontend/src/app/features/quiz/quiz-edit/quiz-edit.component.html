@@ -35,11 +35,79 @@
       Erneut versuchen
     </button>
   }
-} @else if (isPreviewActive()) {
+} @else if (previewRouteActive()) {
   @if (workspace.editorial()) {
     <div [attr.inert]="workspace.busy() ? '' : null"><router-outlet /></div>
   } @else {
     <router-outlet />
+  }
+} @else if (workspace.readOnly() && demoId) {
+  @if (quiz(); as example) {
+    <section class="demo-editor l-stack l-stack--md" appMarkdownImageLightbox>
+      <a matButton="text" [routerLink]="['../']" i18n="@@demo.back">Zurück zur Demo</a>
+      <h1>{{ example.name }}</h1>
+      <p i18n="@@demo.readOnly">
+        Schreibgeschütztes Beispiel. Öffne eine Frage, um die Antworten, Musterlösungen und
+        Einstellungen zu sehen.
+      </p>
+      <div class="l-cluster">
+        <a matButton="tonal" [routerLink]="['preview']" i18n="@@quiz.previewSaveAndOpen"
+          >Vorschau</a
+        >
+        <a
+          matButton="text"
+          [routerLink]="['../']"
+          [queryParams]="{ section: 'report' }"
+          i18n="@@quizList.demoSessionResultsPdf"
+          >Beispiel-Nachbesprechungsplan</a
+        >
+      </div>
+      <details>
+        <summary i18n="@@quizSettings.sectionTitle">Einstellungen</summary>
+        <ul>
+          <li>
+            <span i18n="@@lesson.timer">Zeit pro Frage</span> ·
+            {{ example.settings.defaultTimer }} s
+          </li>
+          @if (example.settings.teamMode) {
+            <li>{{ example.settings.teamNames?.join(' · ') }}</li>
+          }
+          @if (example.settings.showLeaderboard) {
+            <li i18n>Rangliste anzeigen</li>
+          }
+          @if (example.settings.enableLearningDebrief) {
+            <li i18n="@@quizSettings.enableLearningDebrief">
+              Lernstandsauswertung und Nachbesprechungsplan erstellen
+            </li>
+          }
+        </ul>
+      </details>
+      @for (question of questions(); track question.id) {
+        <details class="quiz-edit-question">
+          <summary>
+            <span i18n="@@quiz.edit.questionListPosition">Frage {{ question.order + 1 }}</span>
+            · {{ questionTypeLabel(question.type) }}
+          </summary>
+          <div class="quiz-edit-question__body">
+            <p class="quiz-edit-question__meta">
+              {{ difficultyLabel(question.difficulty) }} · {{ questionTimerDisplay(question) }}
+            </p>
+            <ng-container *ngTemplateOutlet="questionDetails; context: { $implicit: question }" />
+            @if (question.type === 'NUMERIC_ESTIMATE') {
+              <p>
+                <span i18n="@@demo.correct">Richtige Antwort</span> ·
+                {{ question.numericReferenceValue }} ({{ question.numericIntervalLeft }} –
+                {{ question.numericIntervalRight }})
+              </p>
+            }
+            <details>
+              <summary i18n="@@demo.markup">Fragetext mit Markdown und Formeln</summary>
+              <pre>{{ question.text }}</pre>
+            </details>
+          </div>
+        </details>
+      }
+    </section>
   }
 } @else if (workspace.readOnly()) {
   <a mat-button [routerLink]="['preview']" i18n="@@quiz.previewSaveAndOpen">Vorschau</a>
@@ -294,6 +362,16 @@
                 i18n="@@quizSettings.enableLearningDebrief"
                 >Lernstandsauswertung und Nachbesprechungsplan erstellen</mat-checkbox
               >
+              @if (workspace.editorial() && appearance.profile()?.demoMode) {
+                <a
+                  matButton="text"
+                  [href]="demoUrl + '?section=report'"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  i18n="@@quizList.demoSessionResultsPdf"
+                  >Beispiel-Nachbesprechungsplan</a
+                >
+              }
               <mat-checkbox
                 formControlName="enablePeerInstruction"
                 i18n="@@quizSettings.enablePeerInstruction"
@@ -804,6 +882,16 @@
               [label]="infoLandingConfidenceLabel"
               [dense]="true"
             />
+            @if (workspace.editorial() && appearance.profile()?.demoMode) {
+              <a
+                matButton="text"
+                [href]="demoUrl + '?section=cube'"
+                target="_blank"
+                rel="noopener noreferrer"
+                i18n="@@demo.confidence"
+                >Wie wird die Antwortsicherheit ausgewertet?</a
+              >
+            }
             <app-compass-video context="editor" topic="confidence" />
             <mat-slide-toggle
               formControlName="confidenceEnabled"
@@ -2104,189 +2192,9 @@
                       <ng-container *ngTemplateOutlet="questionEditorFormTpl" />
                     </div>
                   } @else if (isQuestionExpanded(question.id)) {
-                    <div
-                      class="quiz-edit-question__text markdown-body"
-                      [innerHTML]="renderMarkdown(question.text)"
-                    ></div>
-
-                    @if (question.type === 'FREETEXT') {
-                      <p
-                        class="quiz-edit-question__text quiz-edit-question__text--hint"
-                        i18n="@@quiz.freeTextWordCloudHint"
-                      >
-                        Das Publikum antwortet frei. Die Antworten erscheinen als Wortwolke.
-                      </p>
-                    } @else if (question.type === 'SHORT_TEXT') {
-                      <p
-                        class="quiz-edit-question__text quiz-edit-question__text--hint"
-                        i18n="@@quizEdit.shortTextQuestionHint"
-                      >
-                        Kurzantwort mit automatischem Abgleich mit den Musterlösungen
-                      </p>
-                      <p class="quiz-edit-form__fieldset-hint">
-                        {{ shortTextConfigSummary(question) }}
-                      </p>
-                      <ul
-                        class="quiz-edit-question__answers quiz-edit-question__answers--short-text"
-                      >
-                        @for (answer of question.answers; track answer.id) {
-                          <li>
-                            <span
-                              class="quiz-edit-question__answer-text markdown-body"
-                              [innerHTML]="renderAnswerMarkdown(answer.text)"
-                            ></span>
-                          </li>
-                        }
-                      </ul>
-                    } @else if (question.type === 'RATING') {
-                      <div class="quiz-edit-question__rating">
-                        @for (
-                          step of ratingSteps(question.ratingMin ?? 1, question.ratingMax ?? 5);
-                          track step;
-                          let first = $first;
-                          let last = $last
-                        ) {
-                          <div class="quiz-edit-question__rating-cell">
-                            <span class="quiz-edit-question__rating-step">{{ step }}</span>
-                            @if (first && question.ratingLabelMin) {
-                              <span
-                                class="quiz-edit-question__rating-label quiz-edit-question__rating-label--min"
-                              >
-                                <mat-icon
-                                  class="quiz-edit-question__rating-label-icon"
-                                  aria-hidden="true"
-                                  >first_page</mat-icon
-                                >
-                                {{ question.ratingLabelMin }}
-                              </span>
-                            }
-                            @if (last && question.ratingLabelMax) {
-                              <span
-                                class="quiz-edit-question__rating-label quiz-edit-question__rating-label--max"
-                              >
-                                {{ question.ratingLabelMax }}
-                                <mat-icon
-                                  class="quiz-edit-question__rating-label-icon"
-                                  aria-hidden="true"
-                                  >last_page</mat-icon
-                                >
-                              </span>
-                            }
-                          </div>
-                        }
-                      </div>
-                    } @else if (question.type === 'MATCHING') {
-                      <p class="quiz-edit-form__fieldset-hint">
-                        {{ matchingConfigSummary(question) }}
-                      </p>
-                      <ul class="quiz-edit-question__answers">
-                        @for (pair of question.matchingPairs ?? []; track $index) {
-                          <li>
-                            <span class="quiz-edit-question__answer-text"
-                              >{{ pair.left }} → {{ pair.right }}</span
-                            >
-                          </li>
-                        }
-                      </ul>
-                    } @else if (question.type === 'ORDERING') {
-                      <p class="quiz-edit-form__fieldset-hint">
-                        {{ orderingConfigSummary(question) }}
-                      </p>
-                      <ol class="quiz-edit-question__answers">
-                        @for (item of question.orderingItems ?? []; track item.id) {
-                          <li>
-                            <span class="quiz-edit-question__answer-text">{{ item.text }}</span>
-                          </li>
-                        }
-                      </ol>
-                    } @else if (question.type === 'CATEGORIZATION') {
-                      <p class="quiz-edit-form__fieldset-hint">
-                        {{ categorizationConfigSummary(question) }}
-                      </p>
-                      <ul class="quiz-edit-question__answers">
-                        @for (item of question.categorizationItems ?? []; track $index) {
-                          <li>
-                            <span class="quiz-edit-question__answer-text">
-                              {{ item.text }} →
-                              {{
-                                categoryNameForId(item.correctCategoryId, question.categories ?? [])
-                              }}
-                            </span>
-                          </li>
-                        }
-                      </ul>
-                    } @else {
-                      <ul class="quiz-edit-question__answers">
-                        @for (answer of question.answers; track answer.id) {
-                          <li>
-                            @if (questionTypeHasCorrectAnswers(question.type)) {
-                              <mat-icon
-                                class="quiz-edit-question__answer-icon"
-                                [class.quiz-edit-question__answer-icon--correct]="answer.isCorrect"
-                                aria-hidden="true"
-                              >
-                                {{
-                                  question.type === 'SINGLE_CHOICE'
-                                    ? answer.isCorrect
-                                      ? 'radio_button_checked'
-                                      : 'radio_button_unchecked'
-                                    : answer.isCorrect
-                                      ? 'check_box'
-                                      : 'check_box_outline_blank'
-                                }}
-                              </mat-icon>
-                            }
-                            <span
-                              class="quiz-edit-question__answer-text markdown-body"
-                              [innerHTML]="renderAnswerMarkdown(answer.text)"
-                            ></span>
-                          </li>
-                        }
-                      </ul>
-                    }
-
-                    @if (
-                      question.confidenceEnabled && questionTypeSupportsConfidence(question.type)
-                    ) {
-                      <p
-                        class="quiz-edit-question__text quiz-edit-question__text--hint"
-                        i18n="@@quizEdit.confidenceQuestionListHint"
-                      >
-                        Selbsteinschätzung wird nach der Antwort abgefragt
-                      </p>
-                      <div
-                        class="quiz-edit-question__confidence-scale quiz-edit-question__rating--confidence"
-                      >
-                        <div class="quiz-edit-question__confidence-labels" aria-hidden="true">
-                          <span
-                            class="quiz-edit-question__rating-label quiz-edit-question__rating-label--min"
-                          >
-                            <mat-icon
-                              class="quiz-edit-question__rating-label-icon"
-                              aria-hidden="true"
-                              >first_page</mat-icon
-                            >
-                            {{ confidenceLabelForQuestion(question, 'low') }}
-                          </span>
-                          <span
-                            class="quiz-edit-question__rating-label quiz-edit-question__rating-label--max"
-                          >
-                            {{ confidenceLabelForQuestion(question, 'high') }}
-                            <mat-icon
-                              class="quiz-edit-question__rating-label-icon"
-                              aria-hidden="true"
-                              >last_page</mat-icon
-                            >
-                          </span>
-                        </div>
-                        <div class="quiz-edit-question__confidence-buttons" aria-hidden="true">
-                          @for (step of confidenceSteps(); track step) {
-                            <span class="quiz-edit-question__rating-step">{{ step }}</span>
-                          }
-                        </div>
-                      </div>
-                    }
-
+                    <ng-container
+                      *ngTemplateOutlet="questionDetails; context: { $implicit: question }"
+                    />
                     <div class="quiz-edit-question__actions">
                       <button mat-button type="button" (click)="editQuestion(question.id)">
                         <mat-icon>edit</mat-icon>
@@ -2451,3 +2359,168 @@
     </mat-card-content>
   </mat-card>
 }
+
+<ng-template #questionDetails let-question>
+  <div
+    class="quiz-edit-question__text markdown-body"
+    [innerHTML]="renderMarkdown(question.text)"
+  ></div>
+
+  @if (question.type === 'FREETEXT') {
+    <p
+      class="quiz-edit-question__text quiz-edit-question__text--hint"
+      i18n="@@quiz.freeTextWordCloudHint"
+    >
+      Das Publikum antwortet frei. Die Antworten erscheinen als Wortwolke.
+    </p>
+  } @else if (question.type === 'SHORT_TEXT') {
+    <p
+      class="quiz-edit-question__text quiz-edit-question__text--hint"
+      i18n="@@quizEdit.shortTextQuestionHint"
+    >
+      Kurzantwort mit automatischem Abgleich mit den Musterlösungen
+    </p>
+    <p class="quiz-edit-form__fieldset-hint">
+      {{ shortTextConfigSummary(question) }}
+    </p>
+    <ul class="quiz-edit-question__answers quiz-edit-question__answers--short-text">
+      @for (answer of question.answers; track answer.id) {
+        <li>
+          @if (answer.isCorrect && questionTypeHasCorrectAnswers(question.type)) {
+            <span class="sr-only" i18n="@@demo.correct">Richtige Antwort</span>
+          }
+          <span
+            class="quiz-edit-question__answer-text markdown-body"
+            [innerHTML]="renderAnswerMarkdown(answer.text)"
+          ></span>
+        </li>
+      }
+    </ul>
+  } @else if (question.type === 'RATING') {
+    <div class="quiz-edit-question__rating">
+      @for (
+        step of ratingSteps(question.ratingMin ?? 1, question.ratingMax ?? 5);
+        track step;
+        let first = $first;
+        let last = $last
+      ) {
+        <div class="quiz-edit-question__rating-cell">
+          <span class="quiz-edit-question__rating-step">{{ step }}</span>
+          @if (first && question.ratingLabelMin) {
+            <span class="quiz-edit-question__rating-label quiz-edit-question__rating-label--min">
+              <mat-icon class="quiz-edit-question__rating-label-icon" aria-hidden="true"
+                >first_page</mat-icon
+              >
+              {{ question.ratingLabelMin }}
+            </span>
+          }
+          @if (last && question.ratingLabelMax) {
+            <span class="quiz-edit-question__rating-label quiz-edit-question__rating-label--max">
+              {{ question.ratingLabelMax }}
+              <mat-icon class="quiz-edit-question__rating-label-icon" aria-hidden="true"
+                >last_page</mat-icon
+              >
+            </span>
+          }
+        </div>
+      }
+    </div>
+  } @else if (question.type === 'MATCHING') {
+    <p class="quiz-edit-form__fieldset-hint">
+      {{ matchingConfigSummary(question) }}
+    </p>
+    <ul class="quiz-edit-question__answers">
+      @for (pair of question.matchingPairs ?? []; track $index) {
+        <li>
+          <span class="quiz-edit-question__answer-text">{{ pair.left }} → {{ pair.right }}</span>
+        </li>
+      }
+    </ul>
+  } @else if (question.type === 'ORDERING') {
+    <p class="quiz-edit-form__fieldset-hint">
+      {{ orderingConfigSummary(question) }}
+    </p>
+    <ol class="quiz-edit-question__answers">
+      @for (item of question.orderingItems ?? []; track item.id) {
+        <li>
+          <span class="quiz-edit-question__answer-text">{{ item.text }}</span>
+        </li>
+      }
+    </ol>
+  } @else if (question.type === 'CATEGORIZATION') {
+    <p class="quiz-edit-form__fieldset-hint">
+      {{ categorizationConfigSummary(question) }}
+    </p>
+    <ul class="quiz-edit-question__answers">
+      @for (item of question.categorizationItems ?? []; track $index) {
+        <li>
+          <span class="quiz-edit-question__answer-text">
+            {{ item.text }} →
+            {{ categoryNameForId(item.correctCategoryId, question.categories ?? []) }}
+          </span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <ul class="quiz-edit-question__answers">
+      @for (answer of question.answers; track answer.id) {
+        <li>
+          @if (questionTypeHasCorrectAnswers(question.type)) {
+            <mat-icon
+              class="quiz-edit-question__answer-icon"
+              [class.quiz-edit-question__answer-icon--correct]="answer.isCorrect"
+              aria-hidden="true"
+            >
+              {{
+                question.type === 'SINGLE_CHOICE'
+                  ? answer.isCorrect
+                    ? 'radio_button_checked'
+                    : 'radio_button_unchecked'
+                  : answer.isCorrect
+                    ? 'check_box'
+                    : 'check_box_outline_blank'
+              }}
+            </mat-icon>
+          }
+          @if (answer.isCorrect && questionTypeHasCorrectAnswers(question.type)) {
+            <span class="sr-only" i18n="@@demo.correct">Richtige Antwort</span>
+          }
+          <span
+            class="quiz-edit-question__answer-text markdown-body"
+            [innerHTML]="renderAnswerMarkdown(answer.text)"
+          ></span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (question.confidenceEnabled && questionTypeSupportsConfidence(question.type)) {
+    <p
+      class="quiz-edit-question__text quiz-edit-question__text--hint"
+      i18n="@@quizEdit.confidenceQuestionListHint"
+    >
+      Selbsteinschätzung wird nach der Antwort abgefragt
+    </p>
+    <div class="quiz-edit-question__confidence-scale quiz-edit-question__rating--confidence">
+      <div class="quiz-edit-question__confidence-labels" aria-hidden="true">
+        <span class="quiz-edit-question__rating-label quiz-edit-question__rating-label--min">
+          <mat-icon class="quiz-edit-question__rating-label-icon" aria-hidden="true"
+            >first_page</mat-icon
+          >
+          {{ confidenceLabelForQuestion(question, 'low') }}
+        </span>
+        <span class="quiz-edit-question__rating-label quiz-edit-question__rating-label--max">
+          {{ confidenceLabelForQuestion(question, 'high') }}
+          <mat-icon class="quiz-edit-question__rating-label-icon" aria-hidden="true"
+            >last_page</mat-icon
+          >
+        </span>
+      </div>
+      <div class="quiz-edit-question__confidence-buttons" aria-hidden="true">
+        @for (step of confidenceSteps(); track step) {
+          <span class="quiz-edit-question__rating-step">{{ step }}</span>
+        }
+      </div>
+    </div>
+  }
+</ng-template>

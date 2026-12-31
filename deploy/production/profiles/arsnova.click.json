@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": 11,
+  "version": 13,
   "domain": "arsnova.click",
   "branding": {
     "name": "Westermann",
@@ -202,13 +202,7 @@
           "welcome": "Live mit deiner Klasse",
           "editorialNote": "Prüfe den Startschutz, bevor du den Quizlink freigibst.",
           "reportHeader": "Westermann · Unterrichtsquiz",
-          "reportFooter": "Testausgabe · Nur für den Unterricht",
-          "links": [
-            {
-              "label": "Zum Verlagsportal",
-              "url": "https://www.westermann.de/"
-            }
-          ]
+          "reportFooter": "Testausgabe · Nur für den Unterricht"
         },
         "en": {
           "learner": {
@@ -230,13 +224,7 @@
           "welcome": "Live with your class",
           "editorialNote": "Check launch protection before enabling the quiz link.",
           "reportHeader": "Westermann · Classroom quiz",
-          "reportFooter": "Test edition · For classroom use only",
-          "links": [
-            {
-              "label": "Publisher’s portal",
-              "url": "https://www.westermann.de/"
-            }
-          ]
+          "reportFooter": "Test edition · For classroom use only"
         },
         "fr": {
           "learner": {
@@ -258,13 +246,7 @@
           "welcome": "En direct avec ta classe",
           "editorialNote": "Vérifie la protection du lancement avant d’activer le lien du quiz.",
           "reportHeader": "Westermann · Quiz en classe",
-          "reportFooter": "Édition de test · Usage en classe uniquement",
-          "links": [
-            {
-              "label": "Portail de l’éditeur",
-              "url": "https://www.westermann.de/"
-            }
-          ]
+          "reportFooter": "Édition de test · Usage en classe uniquement"
         },
         "es": {
           "learner": {
@@ -286,13 +268,7 @@
           "welcome": "En directo con tu clase",
           "editorialNote": "Comprueba la protección de inicio antes de activar el enlace del cuestionario.",
           "reportHeader": "Westermann · Quiz en clase",
-          "reportFooter": "Edición de prueba · Solo para uso en clase",
-          "links": [
-            {
-              "label": "Portal de la editorial",
-              "url": "https://www.westermann.de/"
-            }
-          ]
+          "reportFooter": "Edición de prueba · Solo para uso en clase"
         },
         "it": {
           "learner": {
@@ -314,13 +290,7 @@
           "welcome": "In diretta con la tua classe",
           "editorialNote": "Controlla la protezione di avvio prima di attivare il link del quiz.",
           "reportHeader": "Westermann · Quiz in classe",
-          "reportFooter": "Edizione di prova · Solo per uso didattico",
-          "links": [
-            {
-              "label": "Portale dell’editore",
-              "url": "https://www.westermann.de/"
-            }
-          ]
+          "reportFooter": "Edizione di prova · Solo per uso didattico"
         }
       }
     }
@@ -369,5 +339,6 @@
       }
     }
   },
+  "classroomDemo": true,
   "appearance": "SCHOOLBOOK"
 }

@@ -132,6 +132,10 @@ Vor Tests und Backend-Build muss `@arsnova/session-export-report` gebaut sein (`
 
 ## Demo-PDF erzeugen
 
+Für die [Unterrichtsdemo auf arsnova.click](../implementation/phase-0c/arsnova.click.md#vier-einstiege-ins-demo-quiz) erstellt der Image-Build aus den [fiktiven Ergebnissen](../../apps/backend/assets/instance-branding/reports) und dem [Westermann-Profil](../../deploy/production/profiles/arsnova.click.json) je Sprache zwei Dateien. Unter `/instance-assets/demo/demo-session-results-30.de.pdf` liegt die deutsche Standardfassung, unter `/instance-assets/demo/demo-session-results-30.de-pdfua.pdf` die Fassung für PDF/UA-1. Beide verwenden das Beispiel mit 30 Lernenden. Der Abschlussbericht eines eigenen Probelaufs entsteht separat.
+
+### Dateien für die Quizsammlung
+
 Backend und PostgreSQL müssen laufen. Fachbegriffe: [`session-export-pdf-i18n-glossary.md`](session-export-pdf-i18n-glossary.md).
 
 ```bash

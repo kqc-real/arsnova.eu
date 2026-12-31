@@ -17,6 +17,20 @@ import {
 
 const markdown = new Marked();
 
+/** Only for the built-in showcase. Publisher documents require absolute HTTPS image URLs. */
+export function publisherDemoDocument(payload: unknown, domain: string) {
+  const document = QuizImportSchema.parse(payload);
+  const base = 'https://' + domain;
+  const quiz = document.quiz;
+  if (quiz.motifImageUrl?.startsWith('/assets/demo/'))
+    quiz.motifImageUrl = base + quiz.motifImageUrl;
+  for (const q of quiz.questions)
+    q.text = q.text.replaceAll('](/assets/demo/', '](' + base + '/assets/demo/');
+  quiz.description = quiz.description?.replaceAll('arsnova.eu', domain);
+  quiz.enableLearningDebrief = true;
+  return document;
+}
+
 function httpsImage(href: string) {
   if (!/^https:\/\//i.test(href) || /[\s\\]/.test(href) || !URL.canParse(href)) return false;
   const url = new URL(href);

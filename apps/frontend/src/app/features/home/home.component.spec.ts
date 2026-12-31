@@ -610,8 +610,10 @@ describe('HomeComponent', () => {
         if (!ids.length) {
           const profile = home.appearance.profile()!;
           const design = profile.branding.design!;
+          expect(teacher.querySelector('a[href$="/demo"]')).toBeNull();
           home.appearance.apply({
             ...profile,
+            demoMode: 'LIVE',
             branding: {
               ...profile.branding,
               design: { ...design, navigation: { ...design.navigation!, presetSwitcher: false } },
@@ -619,7 +621,12 @@ describe('HomeComponent', () => {
           });
           fixture.detectChanges();
           expect(teacher.querySelector('.home-host-chooser, .home-preset')).toBeNull();
-          expect(teacher.querySelector('a[href*="publisher/login"]')).not.toBeNull();
+          const actions = teacher.querySelector('.school-teacher__actions')!;
+          expect(Array.from(actions.querySelectorAll('a'), (link) => link.pathname)).toEqual([
+            expect.stringMatching(/\/demo$/),
+            expect.stringMatching(/\/publisher\/login$/),
+          ]);
+          expect(actions.querySelectorAll('mat-icon[aria-hidden="true"]')).toHaveLength(2);
         }
         if (ids.length) {
           teacher.querySelector<HTMLButtonElement>('.home-scenario__option')!.click();

@@ -1,6 +1,7 @@
 import {
   PublisherPublicationsSchema,
   PublisherStartInputSchema,
+  PublisherDemoStartSchema,
   PublisherStartOutputSchema,
   PublisherPreviewInputSchema,
   PublisherPreviewSchema,
@@ -39,7 +40,7 @@ import {
 } from '@arsnova/shared-types';
 import { exportPublisherWorkspace, restorePublisherQuiz } from '../lib/publisherRestore';
 import { chargeRoomCreation, createRoom } from './session';
-import { previewLaunch, startProtectedSession } from '../lib/publisherStart';
+import { previewLaunch, startProtectedSession, startPublisherDemo } from '../lib/publisherStart';
 import {
   quizUploadAttemptProcedure,
   publicProcedure,
@@ -106,6 +107,18 @@ export const publisherRouter = router({
     .input(PublisherPreviewInputSchema)
     .output(PublisherPreviewSchema)
     .mutation(({ input }) => previewLaunch(input)),
+  startDemo: quizUploadAttemptProcedure
+    .input(PublisherDemoStartSchema)
+    .output(PublisherStartOutputSchema)
+    .mutation(({ ctx, input }) =>
+      startPublisherDemo(ctx, input, chargeRoomCreation, (tx, quizId, preset) =>
+        createRoom(
+          tx,
+          RoomCreateInputSchema.parse({ quizId, preset, timeZone: input.timeZone }),
+          'PUBLISHER',
+        ),
+      ),
+    ),
   startProtectedSession: quizUploadAttemptProcedure
     .input(PublisherStartInputSchema)
     .output(PublisherStartOutputSchema)

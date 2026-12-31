@@ -2,6 +2,150 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en-GB" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="demo.back" datatype="html">
+        <source>Zurück zur Demo</source>
+        <target>Back to the demo</target>
+      </trans-unit>
+      <trans-unit id="demo.book" datatype="html">
+        <source>Wie funktioniert ein Unterrichtsquiz?</source>
+        <target>How does a classroom quiz work?</target>
+      </trans-unit>
+      <trans-unit id="demo.confidence" datatype="html">
+        <source>Wie wird die Antwortsicherheit ausgewertet?</source>
+        <target>How is confidence in an answer assessed?</target>
+      </trans-unit>
+      <trans-unit id="demo.copy" datatype="html">
+        <source>Als eigenen Entwurf übernehmen</source>
+        <target>Copy as a new draft</target>
+      </trans-unit>
+      <trans-unit id="demo.copyFailed" datatype="html">
+        <source>Markiere und kopiere den Link direkt.</source>
+        <target>Select and copy the link directly.</target>
+      </trans-unit>
+      <trans-unit id="demo.copyLink" datatype="html">
+        <source>Demolink kopieren</source>
+        <target>Copy demo link</target>
+      </trans-unit>
+      <trans-unit id="demo.correct" datatype="html">
+        <source>Richtige Antwort</source>
+        <target>Correct answer</target>
+      </trans-unit>
+      <trans-unit id="demo.cube" datatype="html">
+        <source>Frage 6 · Der Zauberwürfel</source>
+        <target>Question 6 · The puzzle cube</target>
+      </trans-unit>
+      <trans-unit id="demo.cubeConfident" datatype="html">
+        <source>24 wählten 22. Alle 24 waren sich ihrer falschen Antwort sehr sicher.</source>
+        <target>24 chose 22. All 24 were very confident in their incorrect answer.</target>
+      </trans-unit>
+      <trans-unit id="demo.cubeCorrect" datatype="html">
+        <source>3 von 30 wählten die richtige Antwort 26.</source>
+        <target>3 out of 30 chose the correct answer, 26.</target>
+      </trans-unit>
+      <trans-unit id="demo.cubeExplain" datatype="html">
+        <source>Die hohe Sicherheit ist ein Hinweis auf eine mögliche Fehlvorstellung. Frag nach, wie die Klasse gezählt hat.</source>
+        <target>High confidence can point to a misconception. Ask how the class counted the pieces.</target>
+      </trans-unit>
+      <trans-unit id="demo.cubePrompt" datatype="html">
+        <source>Lass die Klasse die Steine nach ihrer Position sortieren. Acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine ergeben zusammen 26.</source>
+        <target>Ask the class to group the pieces by position. Eight corners, twelve edges and six centres add up to 26.</target>
+      </trans-unit>
+      <trans-unit id="demo.cubeQuestion" datatype="html">
+        <source>Wie viele Einzelwürfel sind bei einem 3×3-Zauberwürfel von außen sichtbar?</source>
+        <target>How many small cubes are visible from the outside of a 3×3 puzzle cube?</target>
+      </trans-unit>
+      <trans-unit id="demo.denied" datatype="html">
+        <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>
+        <target>This trial run is unavailable. Reload the demo.</target>
+      </trans-unit>
+      <trans-unit id="demo.design" datatype="html">
+        <source>Fragen gestalten</source>
+        <target>Design questions</target>
+      </trans-unit>
+      <trans-unit id="demo.downloadQr" datatype="html">
+        <source>QR-Code herunterladen</source>
+        <target>Download QR code</target>
+      </trans-unit>
+      <trans-unit id="demo.editorHint" datatype="html">
+        <source>Erkunde die Musterlösungen und Einstellungen. Mit Bearbeitungsrecht kannst du die Demo in der Quizübersicht als eigenen Entwurf übernehmen.</source>
+        <target>Explore the model answers and settings. If you have editing rights, you can copy the demo as a new draft from the quiz overview.</target>
+      </trans-unit>
+      <trans-unit id="demo.explore" datatype="html">
+        <source>Quiz entdecken</source>
+        <target>Explore the quiz</target>
+      </trans-unit>
+      <trans-unit id="demo.inactive" datatype="html">
+        <source>Auf dieser Instanz ist der Probelauf zurzeit gesperrt.</source>
+        <target>Trial runs are currently disabled here.</target>
+      </trans-unit>
+      <trans-unit id="demo.inspect" datatype="html">
+        <source>Im Editor ansehen</source>
+        <target>View in the editor</target>
+      </trans-unit>
+      <trans-unit id="demo.lead" datatype="html">
+        <source>Entdecke 13 Fragen in zehn Formaten. Sieh dir an, wie aus den Antworten einer Klasse ein Plan für die nächste Stunde entsteht.</source>
+        <target>Explore 13 questions in ten formats. See how a class’s answers can help you plan your next lesson.</target>
+      </trans-unit>
+      <trans-unit id="demo.markup" datatype="html">
+        <source>Fragetext mit Markdown und Formeln</source>
+        <target>Question text with Markdown and formulae</target>
+      </trans-unit>
+      <trans-unit id="demo.open" datatype="html">
+        <source>Demo-Quiz und Nachbesprechungsplan</source>
+        <target>Demo quiz and debriefing plan</target>
+      </trans-unit>
+      <trans-unit id="demo.pdf" datatype="html">
+        <source>Beispielplan (PDF)</source>
+        <target>Sample plan (PDF)</target>
+      </trans-unit>
+      <trans-unit id="demo.preview" datatype="html">
+        <source>Quizvorschau öffnen</source>
+        <target>Open quiz preview</target>
+      </trans-unit>
+      <trans-unit id="demo.previewHint" datatype="html">
+        <source>Blättere durch das Team-Quiz mit Bildern, Formeln, Zuordnungen und einer Wortwolke.</source>
+        <target>Browse the team quiz with images, formulae, matching tasks and a word cloud.</target>
+      </trans-unit>
+      <trans-unit id="demo.prompt" datatype="html">
+        <source>Impuls für die nächste Stunde</source>
+        <target>An idea for your next lesson</target>
+      </trans-unit>
+      <trans-unit id="demo.readOnly" datatype="html">
+        <source>Schreibgeschütztes Beispiel. Öffne eine Frage, um die Antworten, Musterlösungen und Einstellungen zu sehen.</source>
+        <target>Read-only example. Open a question to see the answers, solutions and settings.</target>
+      </trans-unit>
+      <trans-unit id="demo.report" datatype="html">
+        <source>Auswertung verstehen</source>
+        <target>Understand the results</target>
+      </trans-unit>
+      <trans-unit id="demo.reportHint" datatype="html">
+        <source>Der Beispiel-Nachbesprechungsplan zeigt die Ergebnisse einer fiktiven Klasse mit 30 Lernenden.</source>
+        <target>The sample debriefing plan shows the results of a fictional class of 30 pupils.</target>
+      </trans-unit>
+      <trans-unit id="demo.share" datatype="html">
+        <source>Demo im Verlagsportal oder in einer Fortbildung teilen</source>
+        <target>Share the demo on the publisher’s portal or in a training session</target>
+      </trans-unit>
+      <trans-unit id="demo.start" datatype="html">
+        <source>Probelauf starten</source>
+        <target>Start a trial run</target>
+      </trans-unit>
+      <trans-unit id="demo.title" datatype="html">
+        <source>Unterrichtsquiz kennenlernen</source>
+        <target>Discover classroom quizzes</target>
+      </trans-unit>
+      <trans-unit id="demo.trialHint" datatype="html">
+        <source>Starte einen eigenen Probelauf. Scanne dann den QR-Code im Warteraum mit einem zweiten Gerät, um selbst zu antworten.</source>
+        <target>Start your own trial run. Then scan the QR code in the waiting room with a second device to answer the questions yourself.</target>
+      </trans-unit>
+      <trans-unit id="demo.try" datatype="html">
+        <source>Selbst ausprobieren</source>
+        <target>Try it yourself</target>
+      </trans-unit>
+      <trans-unit id="demo.uncertain" datatype="html">
+        <source>Der Probelauf konnte nicht geöffnet werden. Wiederhole denselben Versuch.</source>
+        <target>Could not open the trial run. Retry the same attempt.</target>
+      </trans-unit>
       <trans-unit id="publisher.restoreTooLarge" datatype="html">
         <source>Dieses Quiz lässt sich nicht wiederherstellen. Mit Verlauf überschreitet es die Grenze von 30 Millionen UTF-16-Codeeinheiten.</source>
         <target>This quiz cannot be restored. With its history, it exceeds the limit of 30 million UTF-16 code units.</target>
@@ -105,10 +249,6 @@
       <trans-unit id="school.teacher" datatype="html">
         <source>Öffne den Quizlink im Unterrichtsmaterial, um eine neue Klasse zu starten.</source>
         <target>Open the quiz link in your teaching materials to start a new class.</target>
-      </trans-unit>
-      <trans-unit id="school.test" datatype="html">
-        <source> Für den regulären Unterricht nutze <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
-        <target>For regular classes, use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a [href]=&quot;productionHome&quot;&gt;"/>arsnova.eu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
       </trans-unit>
       <trans-unit id="publisher.exportAll" datatype="html">
         <source>Gesamtexport herunterladen</source>
@@ -1126,17 +1266,13 @@
         <source>Transkript</source>
         <target>Transcript</target>
       </trans-unit>
-      <trans-unit id="click.title" datatype="html">
-        <source>Du bist auf dem Testserver</source>
-        <target>You’re on the test server</target>
+      <trans-unit id="click.teaching" datatype="html">
+        <source>Unterricht auf</source>
+        <target>Teach on</target>
       </trans-unit>
-      <trans-unit id="click.copy" datatype="html">
-        <source>Für Kurse und Veranstaltungen nutze bitte arsnova.eu. Um deine Quizze mitzunehmen, exportiere sie hier und importiere sie dort.</source>
-        <target>Please use arsnova.eu for classes and events. To transfer your quizzes, export them here and import them there.</target>
-      </trans-unit>
-      <trans-unit id="click.link" datatype="html">
-        <source>Zur Hauptseite arsnova.eu</source>
-        <target>Go to arsnova.eu</target>
+      <trans-unit id="click.testHint" datatype="html">
+        <source>Du bist auf dem Testserver. Für den Unterricht zu arsnova.eu wechseln.</source>
+        <target>You’re on the test server. Switch to arsnova.eu for classes.</target>
       </trans-unit>
       <trans-unit id="app.staging" datatype="html">
         <source>Testumgebung</source>

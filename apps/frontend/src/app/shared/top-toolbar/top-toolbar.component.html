@@ -88,6 +88,19 @@
       }
     </div>
 
+    @if (home() && productionHome) {
+      <a
+        class="top-toolbar__test"
+        [href]="productionHome"
+        matTooltip="Du bist auf dem Testserver. Für den Unterricht zu arsnova.eu wechseln."
+        i18n-matTooltip="@@click.testHint"
+      >
+        <span class="top-toolbar__test-badge" translate="no">TEST</span>
+        <span class="top-toolbar__test-context" i18n="@@click.teaching">Unterricht auf</span>
+        <span class="top-toolbar__test-domain" translate="no">arsnova.eu</span>
+      </a>
+    }
+
     @if (!compactControls()) {
       <div class="top-toolbar__end mobile-only">
         <button

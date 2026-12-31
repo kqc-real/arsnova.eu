@@ -187,6 +187,34 @@ describe('0b.3 · Verlagsadapter', () => {
     TestBed.resetTestingModule();
   });
 
+  it.each([true, false])(
+    'übernimmt das Demo-Quiz nur mit Bearbeitungsrecht (%s)',
+    async (canEdit) => {
+      api.presentation.query.mockResolvedValue({
+        editorialAccess: true,
+        version: 2,
+        demoMode: 'LIVE',
+      });
+      api.whoami.query.mockResolvedValue(identity(person, canEdit ? ['VIEW', 'EDIT'] : ['VIEW']));
+      await session.connect(a);
+      api.listQuizzes.query.mockResolvedValue({ items: [], total: 0, nextCursor: null });
+      api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, createdByAccountId: person });
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const fixture = TestBed.createComponent(PublisherLibraryComponent);
+      fixture.detectChanges();
+      await vi.waitFor(() => expect(fixture.componentInstance.ready()).toBe(true));
+      fixture.detectChanges();
+      const card = fixture.nativeElement.querySelector('.demo-card');
+      expect(card.querySelectorAll('a')).toHaveLength(3);
+      expect(!!card.querySelector('button')).toBe(canEdit);
+      expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+      await fixture.componentInstance.importDemo();
+      expect(api.createQuiz.mutate).toHaveBeenCalledTimes(Number(canEdit));
+      if (canEdit)
+        expect(api.createQuiz.mutate.mock.calls[0][0].document.quiz.questions).toHaveLength(13);
+    },
+  );
+
   it('prüft das Gesamt-Recht getrennt und verwirft die Antwort bei Wechsel', async () => {
     api.listQuizzes.query.mockResolvedValue({ items: [], total: 0, nextCursor: null });
     const fixture = TestBed.createComponent(PublisherLibraryComponent);

@@ -228,6 +228,16 @@
           Vorschau öffnen
         </button>
       </form>
+      @if (appearance.profile()?.demoMode && !busy()) {
+        <a
+          matButton="text"
+          [href]="demoUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          i18n="@@demo.book"
+          >Wie funktioniert ein Unterrichtsquiz?</a
+        >
+      }
     }
     <div>
       <button

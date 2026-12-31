@@ -2,7 +2,16 @@
 
 [Tabellarischer Vergleich mit arsnova.eu](0c.0-instanzprofile.md#instanzprofile-im-vergleich)
 
-**Teststand V2.** [Revision 11](../../../deploy/production/profiles/arsnova.click.json) zeigt das rote Westermann-W auf dem PDF-Deckblatt des Nachbesprechungsplans. Alle übrigen Einstellungen bleiben gegenüber [Revision 10](../../../deploy/production/profiles/rollback/arsnova.click-10.json) unverändert. Seit Revision 10 beschränkt sich die [Schulbuchoberfläche](0c.1-startschutz.md) auf Quiz. Gegenüber [Revision 9](../../../deploy/production/profiles/rollback/arsnova.click-9.json) entfallen Fragenwand, Blitzlicht und die Wahl »Spielerisch« oder »Seriös«. Die Ankündigungen bleiben aus. Hell und Dunkel mit passender Wortmarke sowie die Sprachwahl bleiben erreichbar. Die Lehrkraft löst gemeinsam auf. Die Redaktion kann je Quiz Passwort, Token oder offenen Start wählen. Standard ist das Passwort.
+**Teststand V2.** [Revision 13](../../../deploy/production/profiles/arsnova.click.json) entfernt den Link zum Verlagsportal auf der Startseite in allen fünf Sprachen. [Revision 12](../../../deploy/production/profiles/rollback/arsnova.click-12.json) ergänzt gegenüber [Revision 11](../../../deploy/production/profiles/rollback/arsnova.click-11.json) nur die Unterrichtsdemo. Seit Revision 11 zeigt der Nachbesprechungsplan das rote Westermann-W auf dem Deckblatt. Seit Revision 10 beschränkt sich die [Schulbuchoberfläche](0c.1-startschutz.md) auf Quiz. Gegenüber [Revision 9](../../../deploy/production/profiles/rollback/arsnova.click-9.json) entfallen Fragenwand, Blitzlicht und die Wahl »Spielerisch« oder »Seriös«. Die Ankündigungen bleiben aus. Hell und Dunkel mit passender Wortmarke sowie die Sprachwahl bleiben erreichbar. Die Lehrkraft löst gemeinsam auf. Die Redaktion kann je Quiz Passwort, Token oder offenen Start wählen. Standard ist das Passwort.
+
+## Vier Einstiege ins Demo-Quiz
+
+Unter »Für Lehrkräfte und Redaktion« auf der Startseite und in der Buchvorschau führt ein eigener Link zur Demo. Für das Verlagsportal und für Fortbildungen lässt sich die Adresse `https://arsnova.click/de/demo` dort kopieren oder als QR-Code herunterladen. Das Sprachpräfix kann auch `en`, `fr`, `es` oder `it` sein.
+
+1. **Quiz entdecken.** Die Vorschau zeigt die 13 Fragen in zehn Formaten aus dem Team-Quiz der arsnova.eu-Quizsammlung. Sie öffnet noch keinen Klassenraum.
+2. **Auswertung verstehen.** Eine fiktive Klasse mit 30 Lernenden liefert das Beispiel für den Nachbesprechungsplan als PDF oder PDF/UA-1. Bei Frage 6 zum Zauberwürfel wählten drei Personen die richtige Antwort 26. Alle 24, die 22 wählten, waren sich sehr sicher. Welche Steine hat die Klasse gezählt? Acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine ergeben 26. Der Link bei der Antwortsicherheit im Editor führt mit `?section=cube` direkt zu diesem Impuls. Bei den Spieloptionen führt `?section=report` zum Beispielplan.
+3. **Fragen gestalten.** Der öffentliche Editor zeigt Fragen, Musterlösungen und Einstellungen schreibgeschützt. Erst »Als eigenen Entwurf übernehmen« in der aufklappbaren Demokarte der Quizübersicht legt mit Bearbeitungsrecht eine eigene Kopie im gewählten Arbeitsbereich an.
+4. **Selbst ausprobieren.** Die Lehrkraft startet einen getrennten Probelauf und scannt den QR-Code im Warteraum mit einem zweiten Gerät. Dieser Code gilt für die Teilnahme an dieser Runde. Den eigenen Klassenbericht beim Abschluss sichern. Ein späterer Abruf ist im Testprofil ausgeschlossen.
 
 ## Vom Quizlink zur Klasse
 
@@ -14,7 +23,7 @@ Die Lehrkraft öffnet die **Quizvorschau**, prüft die Fragen und startet ihre K
 
 Der reduzierte Entwurf umfasst acht Fragetypen. Die zugehörige Auswahlliste für `quizRules.questionTypes` enthält Einfachauswahl (`SINGLE_CHOICE`), Mehrfachauswahl (`MULTIPLE_CHOICE`), numerische Schätzfrage (`NUMERIC_ESTIMATE`), Kurzantwort (`SHORT_TEXT`), Zuordnung (`MATCHING`), Reihenfolge (`ORDERING`), Kategorisierung (`CATEGORIZATION`) und Umfrage (`SURVEY`). Eine Umfrage innerhalb des Quiz bleibt unbewertet und funktioniert unabhängig von den Kanälen Fragenwand und Blitzlicht. Beim [Import alter Umfragen](../../examples/quiz-import/arsnova-click-compat.md) ist eine ausdrücklich auf eine Antwort beschränkte Frage zu prüfen.
 
-Revision 11 lässt weiterhin alle bisherigen Fragetypen zu. Die Beschränkung auf acht Typen ist ein Vorschlag für eine eigene Revision. Der folgende historische V1-Entwurf bleibt zur Einordnung erhalten.
+Revision 13 lässt weiterhin alle bisherigen Fragetypen zu. Die Beschränkung auf acht Typen ist ein Vorschlag für eine eigene Revision. Der folgende historische V1-Entwurf bleibt zur Einordnung erhalten.
 
 **Entwurf vom 30. Dezember 2026 für die AMD64-Testinstanz.** Die Redaktion veröffentlicht Quizze im Arbeitsbereich »Westermann«. Lehrkräfte starten über einen freigegebenen Quizlink oder QR-Code eine eigene Klasse. Die Lehrkraft erhält den Klassenbericht beim Abschluss. Danach kann sie ihn nicht mehr vom Server abrufen.
 

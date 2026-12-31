@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import {
   APP_LOCALES,
+  PublisherProfileV2Schema,
   DEFAULT_INSTANCE_NAME,
   INSTANCE_MEDIA_PATH,
   PWA_SCREENSHOT_FILE_PATTERN,
@@ -17,6 +18,7 @@ import { getHTTPStatusCodeFromError } from '@trpc/server/http';
 import express from 'express';
 import qrcode from 'qrcode-generator';
 import sharp from 'sharp';
+import { publisherReportBrand } from './publisherAssets';
 import { pdfConcurrencyLimiter } from './pdfConcurrencyLimiter';
 import { buildSessionResultsPdf } from './session-results-report-pdf';
 
@@ -108,13 +110,27 @@ const demoFixtures = {
   it: () => loadBundledFixture('../../assets/instance-branding/reports/it.json') as unknown,
 };
 
-function renderDemoReport(
+async function renderDemoReport(
   { locale, profile }: (typeof demoReports)[number],
   instanceName: string,
   beforeRender?: () => Promise<void>,
 ): Promise<Buffer> {
   const data = SessionExportDTOSchema.parse(demoFixtures[locale]());
+  let demoBrand;
+  if (instanceName === 'arsnova.click') {
+    // Same versioned profile during Docker build and local fallback, independent of the database.
+    const profilePath = resolve(
+      __dirname,
+      '../../../../deploy/production/profiles/arsnova.click.json',
+    );
+    const template = PublisherProfileV2Schema.parse(JSON.parse(readFileSync(profilePath, 'utf8')));
+    demoBrand = await publisherReportBrand(
+      { ...template, editorialAccess: template.features.editorialAccess },
+      locale,
+    );
+  }
   return buildSessionResultsPdf(data, {
+    demoBrand,
     localeId: locale,
     profile,
     instanceName,
