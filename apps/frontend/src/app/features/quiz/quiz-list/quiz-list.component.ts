@@ -100,19 +100,12 @@ import { SessionResultsExportService } from '../../../core/session-results-expor
 import { HostScenarioService, type HostScenario } from '../../../core/host-scenario.service';
 import { localizeCommands } from '../../../core/locale-router';
 import { LearningObjectiveJobComponent } from '../quiz-learning-objectives/learning-objective-job.component';
+import { QUIZ_SORT_OPTIONS } from '../data/quiz-sort-options';
 
 const QUIZ_HISTORY_SCOPE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const QUIZ_SORT_STORAGE_KEY = 'arsnova-quiz-list-sort:v1';
-const QUIZ_SORT_OPTIONS = [
-  { value: 'title-asc', label: $localize`:@@quizList.sortTitleAsc:Titel A–Z` },
-  { value: 'title-desc', label: $localize`:@@quizList.sortTitleDesc:Titel Z–A` },
-  { value: 'updated-desc', label: $localize`:@@quizList.sortUpdated:Zuletzt geändert` },
-  { value: 'created-desc', label: $localize`:@@quizList.sortCreated:Zuletzt erstellt` },
-  { value: 'questions-asc', label: $localize`:@@quizList.sortQuestionsAsc:Wenigste Fragen zuerst` },
-  { value: 'questions-desc', label: $localize`:@@quizList.sortQuestionsDesc:Meiste Fragen zuerst` },
-] as const;
 type QuizSortMode = (typeof QUIZ_SORT_OPTIONS)[number]['value'];
 
 /**

@@ -1,4 +1,6 @@
 import { By } from '@angular/platform-browser';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { ZipWriter, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js/index-native.js';
 import { PublisherZipComponent } from './publisher-zip.component';
 import { readFileSync } from 'node:fs';
@@ -186,7 +188,7 @@ describe('0b.3 · Verlagsadapter', () => {
   });
 
   it('prüft das Gesamt-Recht getrennt und verwirft die Antwort bei Wechsel', async () => {
-    api.listQuizzes.query.mockResolvedValue({ items: [], nextCursor: null });
+    api.listQuizzes.query.mockResolvedValue({ items: [], total: 0, nextCursor: null });
     const fixture = TestBed.createComponent(PublisherLibraryComponent);
     expect(fixture.componentInstance.canExportWorkspace).toBe(false);
     await fixture.componentInstance.downloadWorkspace();
@@ -576,7 +578,7 @@ describe('0b.3 · Verlagsadapter', () => {
   };
 
   async function importView() {
-    api.listQuizzes.query.mockResolvedValue({ items: [], nextCursor: null });
+    api.listQuizzes.query.mockResolvedValue({ items: [], total: 0, nextCursor: null });
     const fixture = TestBed.createComponent(PublisherLibraryComponent);
     const view = fixture.componentInstance;
     fixture.detectChanges();
@@ -857,12 +859,30 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(api.createQuiz.mutate).not.toHaveBeenCalled();
   });
 
+  async function selectOption(select: MatSelectHarness, label: string) {
+    await select.open();
+    const options = globalThis.document.querySelectorAll<HTMLElement>('[role=listbox] mat-option');
+    const option = Array.from(options).find((element) => element.textContent?.trim() === label);
+    expect(option).toBeDefined();
+    option!.click();
+    await vi.waitFor(async () => expect(await select.getValueText()).toBe(label));
+  }
+
   it('zeigt den Veröffentlichungsstand und beachtet den Archivfilter bei Suche und Folgeseiten', async () => {
+    api.whoami.query.mockResolvedValue(identity(person, ['VIEW', 'EDIT', 'EXPORT_QUIZ']));
+    await session.connect(a);
     const { fixture, view } = await importView();
     const host = fixture.nativeElement as HTMLElement;
-    const toggle = host.querySelector<HTMLInputElement>('.include-archived input')!;
-    expect(toggle.checked).toBe(false);
-    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({ includeArchived: false });
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const status = await loader.getHarness(MatSelectHarness.with({ selector: '.status-filter' }));
+    const sort = await loader.getHarness(MatSelectHarness.with({ selector: '.sort' }));
+    const input = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    expect(await status.getValueText()).toBe('Ohne Archiv');
+    expect(await sort.getValueText()).toBe('Zuletzt geändert');
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      status: 'active',
+      sort: 'updated-desc',
+    });
     const publishedAt = '2026-03-15T10:20:30.000Z';
     const item = { ...row, name: 'Kapitel', questionCount: 2, archived: false, publishedAt };
     api.listQuizzes.query.mockResolvedValueOnce({
@@ -871,51 +891,172 @@ describe('0b.3 · Verlagsadapter', () => {
         { ...item, quizId: 'live', publishedRevision: item.revision },
         { ...item, quizId: 'edited', publishedRevision: item.revision - 1 },
       ],
+      total: 7,
       nextCursor: 'ohne-archiv',
     });
-    await view.list('Kapitel');
+    input.value = ' Kapitel ';
+    host.querySelector('form')!.requestSubmit();
+    await fixture.whenStable();
     fixture.detectChanges();
     const labels = () =>
       Array.from(host.querySelectorAll('.results .entry strong'), (el) => el.textContent);
     expect(labels()).toEqual(['Entwurf', 'Veröffentlicht', 'Unveröffentlichte Änderungen']);
+    const first = host.querySelector('.quizzes li')!;
+    expect(
+      Array.from(first.querySelectorAll('a[aria-label]'), (link) =>
+        link.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Vorschau', 'Veröffentlichung und Quizlink']);
+    expect(first.querySelector('button')?.getAttribute('aria-label')).toBe('JSON exportieren');
     const timestamps = () =>
       Array.from(
         host.querySelectorAll('.results li'),
         (item) => item.querySelector('time')?.dateTime,
       );
     expect(timestamps()).toEqual([undefined, publishedAt, publishedAt]);
-    expect(host.querySelector('h1')?.textContent).toBe('Quizübersicht');
+    expect(host.querySelector('h1')?.textContent?.trim()).toBe('Quizübersicht');
     expect(host.querySelector('.results')?.textContent).not.toContain('Revision');
+    expect(host.querySelector('[role=status]')?.textContent).toContain('3 von 7 Quizzen');
+    const archived = { ...item, archived: true, publishedRevision: item.revision };
     api.listQuizzes.query.mockResolvedValueOnce({
-      items: [{ ...item, archived: true, publishedRevision: item.revision }],
-      nextCursor: 'mit-archiv',
+      items: [archived],
+      total: 2,
+      nextCursor: 'archiv',
     });
-    toggle.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(toggle.checked).toBe(true);
-    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
-      includeArchived: true,
+    await selectOption(status, 'Archiviert');
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toEqual({
+      workspaceId: a,
+      limit: 20,
+      status: 'archived',
+      sort: 'updated-desc',
       search: 'Kapitel',
     });
-    expect(api.listQuizzes.query.mock.lastCall?.[0]).not.toHaveProperty('cursor');
     expect(labels()).toEqual(['Archiviert']);
     expect(timestamps()).toEqual([publishedAt]);
-    await view.list('', true);
-    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
-      includeArchived: true,
-      search: 'Kapitel',
-      cursor: 'mit-archiv',
+    expect(host.querySelector('.entry a[matbutton="tonal"]')).toBeNull();
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [archived],
+      total: 2,
+      nextCursor: 'sortiert',
     });
-    fixture.detectChanges();
-    toggle.click();
+    await selectOption(sort, 'Titel A–Z');
+    const applied = {
+      workspaceId: a,
+      limit: 20,
+      status: 'archived',
+      sort: 'title-asc',
+      search: 'Kapitel',
+    };
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toEqual(applied);
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [{ ...archived, quizId: b }],
+      total: 2,
+      nextCursor: null,
+    });
+    const more = host.querySelector<HTMLButtonElement>('.quizzes + button')!;
+    more.focus();
+    more.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
-      includeArchived: false,
-      search: 'Kapitel',
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toEqual({ ...applied, cursor: 'sortiert' });
+    expect(labels()).toEqual(['Archiviert', 'Archiviert']);
+    expect(host.querySelector('[role=status]')?.textContent?.trim()).toBe('2 Quizze');
+    expect(host.ownerDocument.activeElement?.id).toBe('name-' + b);
+    expect(view.cursor()).toBeNull();
+    const clear = host.querySelector<HTMLButtonElement>('button[aria-label="Suche löschen"]')!;
+    api.listQuizzes.query.mockResolvedValueOnce({ items: [archived], total: 1, nextCursor: null });
+    clear.focus();
+    clear.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(input.value).toBe('');
+    expect(host.ownerDocument.activeElement).toBe(input);
+    expect(host.querySelector('button[aria-label="Suche löschen"]')).toBeNull();
+    expect(host.querySelector('[role=status]')?.textContent?.trim()).toBe('1 Quiz');
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toEqual({
+      workspaceId: a,
+      limit: 20,
+      status: 'archived',
+      sort: 'title-asc',
     });
+    host.querySelector<HTMLButtonElement>('.reset')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toEqual({
+      workspaceId: a,
+      limit: 20,
+      status: 'active',
+      sort: 'updated-desc',
+    });
+    expect(input.value).toBe('');
+    expect(host.ownerDocument.activeElement).toBe(input);
     expect(labels()).toEqual([]);
+  });
+
+  it('behält Filter bei Fehler und Rückkehr im selben Bereich und verwirft sie bei Bereichswechsel', async () => {
+    const { fixture, view } = await importView();
+    const host = fixture.nativeElement as HTMLElement;
+    const search = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    const form = host.querySelector('form')!;
+    search.value = 'Probe';
+    let reject!: (e: Error) => void;
+    api.listQuizzes.query.mockReturnValueOnce(new Promise((_, fail) => (reject = fail)));
+    form.requestSubmit();
+    fixture.detectChanges();
+    expect(search.readOnly).toBe(true);
+    expect(host.querySelector('mat-select')?.getAttribute('aria-disabled')).toBe('true');
+    form.requestSubmit();
+    expect(api.listQuizzes.query).toHaveBeenCalledTimes(2);
+    reject(new Error('offline'));
+    await vi.waitFor(() => expect(view.busy()).toBe(false));
+    fixture.detectChanges();
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('Versuche es erneut');
+    expect(host.ownerDocument.activeElement).toBe(search);
+    expect(search.readOnly).toBe(false);
+    const status = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+      MatSelectHarness.with({ selector: '.status-filter' }),
+    );
+    await selectOption(status, 'Unveröffentlichte Änderungen');
+    expect(host.querySelector('[role=alert]')).toBeNull();
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Keine Quizze gefunden.');
+    fixture.destroy();
+    const back = TestBed.createComponent(PublisherLibraryComponent);
+    back.detectChanges();
+    await back.whenStable();
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      search: 'Probe',
+      status: 'changed',
+    });
+    back.destroy();
+    await session.connect(b);
+    expect(session.libraryFilters()).toEqual({
+      search: '',
+      status: 'active',
+      sort: 'updated-desc',
+    });
+  });
+
+  it('hängt überlappende Seiten bei zwischenzeitlicher Umsortierung nicht doppelt an', async () => {
+    const { fixture, view } = await importView();
+    const host = fixture.nativeElement as HTMLElement;
+    api.listQuizzes.query.mockResolvedValue({
+      items: [
+        { ...row, name: 'Kapitel', questionCount: 1, publishedRevision: null, publishedAt: null },
+      ],
+      total: 2,
+      nextCursor: id,
+    });
+    host.querySelector('form')!.requestSubmit();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.quizzes + button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(view.items()).toHaveLength(1);
+    expect(view.cursor()).toBeNull();
+    expect(host.querySelector('[role=alert]')?.textContent).toContain(
+      'Quizliste hat sich geändert',
+    );
   });
 
   it('zeigt nach der ZIP-Rückkehr denselben Quizfilter wie beim Nachladen', async () => {
@@ -927,6 +1068,7 @@ describe('0b.3 · Verlagsadapter', () => {
       items: [
         { ...row, name: 'Kapitel 1', questionCount: 1, publishedRevision: null, publishedAt: null },
       ],
+      total: 2,
       nextCursor: 'seite-2',
     });
     filter().value = ' Kapitel ';
@@ -941,6 +1083,20 @@ describe('0b.3 · Verlagsadapter', () => {
     await fixture.whenStable();
     expect(filter().value).toBe('Kapitel');
     expect(api.listQuizzes.query).toHaveBeenCalledTimes(2);
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [
+        {
+          ...row,
+          quizId: b,
+          name: 'Kapitel 2',
+          questionCount: 1,
+          publishedRevision: null,
+          publishedAt: null,
+        },
+      ],
+      total: 2,
+      nextCursor: null,
+    });
     const more = Array.from(host.querySelectorAll('button')).find((button) =>
       button.textContent.includes('Weitere Quizze laden'),
     );
@@ -951,6 +1107,7 @@ describe('0b.3 · Verlagsadapter', () => {
       search: filter().value,
       cursor: 'seite-2',
     });
+    expect(host.querySelectorAll('.quizzes .entry')).toHaveLength(2);
   });
 
   it('ZIP zeigt zuerst echte Probleme, sortiert natürlich und speichert nur die bestätigte Auswahl', async () => {

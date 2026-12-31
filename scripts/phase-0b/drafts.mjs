@@ -35,6 +35,7 @@ async function checkOnly(client, draft) {
   assert.deepEqual(await list(client, draft), {
     items: [{ ...summary, publishedRevision: null, publishedAt: null }],
     nextCursor: null,
+    total: 1,
   });
   const loaded = await read(client, draft);
   assert.deepEqual(loaded, draft);
@@ -236,8 +237,10 @@ await withPublishers(async (a, b) => {
   );
 
   const copies = [];
-  for (let i = 0; i < 2; i++) {
-    const copy = await admin.createQuiz.mutate({ workspaceId, document: fixture });
+  for (const name of ['Kapitel 10', 'Kapitel 2']) {
+    const document = structuredClone(fixture);
+    document.quiz.name = name;
+    const copy = await admin.createQuiz.mutate({ workspaceId, document });
     const { questions, learningObjectives } = copy.document.quiz;
     const ids = [questions[0].sourceQuestionId, questions[2].sourceQuestionId];
     assert.deepEqual(learningObjectives.objectives[0].scope.sourceQuestionIds, ids);
@@ -319,6 +322,26 @@ await withPublishers(async (a, b) => {
   );
   assert.equal((await list(control, owner, { search: 'ROT 3' })).items.length, 1);
   assert.equal((await list(control, owner, { search: '%' })).items.length, 0);
+  const titles = { status: 'draft', sort: 'title-asc', search: 'kapitel', limit: 1 };
+  const chapter = await list(control, owner, titles);
+  assert.equal(chapter.total, 2);
+  assert.equal(chapter.items[0].name, 'Kapitel 2');
+  const next = await list(admin, owner, { ...titles, cursor: chapter.nextCursor });
+  assert.equal(next.items[0].name, 'Kapitel 10');
+  assert.equal(next.nextCursor, null);
+  const filters = { status: 'draft', sort: 'questions-desc', limit: 2 };
+  const sorted = await list(control, owner, filters);
+  assert.equal(sorted.total, 4);
+  const more = await list(admin, owner, { ...filters, cursor: sorted.nextCursor });
+  assert.equal(more.total, 4);
+  assert.equal(more.nextCursor, null);
+  assert.deepEqual(
+    [...sorted.items, ...more.items].map((r) => r.quizId),
+    [...page.items, ...rest.items]
+      .sort((a, b) => b.questionCount - a.questionCount)
+      .map((r) => r.quizId),
+  );
+  assert.equal((await list(control, owner, { status: 'published' })).total, 0);
   await checkOnly(foreign, green);
   await checkOnly(isolated, separate);
   console.log(

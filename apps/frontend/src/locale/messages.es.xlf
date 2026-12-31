@@ -698,9 +698,45 @@
         <source>Wiederhergestellt</source>
         <target>Restaurado</target>
       </trans-unit>
-      <trans-unit id="publisher.includeArchived" datatype="html">
-        <source>Archivierte Quizze anzeigen</source>
-        <target>Mostrar cuestionarios archivados</target>
+      <trans-unit id="publisher.jsonImport" datatype="html">
+        <source>JSON importieren</source>
+        <target>Importar JSON</target>
+      </trans-unit>
+      <trans-unit id="publisher.backup" datatype="html">
+        <source>Gesamtexport</source>
+        <target>Exportación completa</target>
+      </trans-unit>
+      <trans-unit id="publisher.searchFields" datatype="html">
+        <source>Titel oder Beschreibung</source>
+        <target>Título o descripción</target>
+      </trans-unit>
+      <trans-unit id="publisher.status" datatype="html">
+        <source>Status</source>
+        <target>Estado</target>
+      </trans-unit>
+      <trans-unit id="publisher.active" datatype="html">
+        <source>Ohne Archiv</source>
+        <target>Sin archivados</target>
+      </trans-unit>
+      <trans-unit id="publisher.all" datatype="html">
+        <source>Alle inkl. Archiv</source>
+        <target>Todos, incluidos los archivados</target>
+      </trans-unit>
+      <trans-unit id="publisher.resetFilters" datatype="html">
+        <source>Zurücksetzen</source>
+        <target>Restablecer</target>
+      </trans-unit>
+      <trans-unit id="publisher.updated" datatype="html">
+        <source>Geändert</source>
+        <target>Modificado</target>
+      </trans-unit>
+      <trans-unit id="publisher.created" datatype="html">
+        <source>Erstellt</source>
+        <target>Creado</target>
+      </trans-unit>
+      <trans-unit id="publisher.listChanged" datatype="html">
+        <source>Die Quizliste hat sich geändert. Starte die Suche erneut.</source>
+        <target>La lista de cuestionarios ha cambiado. Repite la búsqueda.</target>
       </trans-unit>
       <trans-unit id="publisher.archived" datatype="html">
         <source>Archiviert</source>
@@ -709,10 +745,6 @@
       <trans-unit id="publisher.search" datatype="html">
         <source>Quizze durchsuchen</source>
         <target>Buscar cuestionarios</target>
-      </trans-unit>
-      <trans-unit id="publisher.refresh" datatype="html">
-        <source>Liste laden</source>
-        <target>Cargar lista</target>
       </trans-unit>
       <trans-unit id="publisher.empty" datatype="html">
         <source>Keine Quizze gefunden.</source>

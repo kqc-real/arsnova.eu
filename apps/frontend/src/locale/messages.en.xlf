@@ -698,9 +698,45 @@
         <source>Wiederhergestellt</source>
         <target>Restored</target>
       </trans-unit>
-      <trans-unit id="publisher.includeArchived" datatype="html">
-        <source>Archivierte Quizze anzeigen</source>
-        <target>Show archived quizzes</target>
+      <trans-unit id="publisher.jsonImport" datatype="html">
+        <source>JSON importieren</source>
+        <target>Import JSON</target>
+      </trans-unit>
+      <trans-unit id="publisher.backup" datatype="html">
+        <source>Gesamtexport</source>
+        <target>Full export</target>
+      </trans-unit>
+      <trans-unit id="publisher.searchFields" datatype="html">
+        <source>Titel oder Beschreibung</source>
+        <target>Title or description</target>
+      </trans-unit>
+      <trans-unit id="publisher.status" datatype="html">
+        <source>Status</source>
+        <target>Status</target>
+      </trans-unit>
+      <trans-unit id="publisher.active" datatype="html">
+        <source>Ohne Archiv</source>
+        <target>Excluding archived</target>
+      </trans-unit>
+      <trans-unit id="publisher.all" datatype="html">
+        <source>Alle inkl. Archiv</source>
+        <target>All, including archived</target>
+      </trans-unit>
+      <trans-unit id="publisher.resetFilters" datatype="html">
+        <source>Zurücksetzen</source>
+        <target>Reset</target>
+      </trans-unit>
+      <trans-unit id="publisher.updated" datatype="html">
+        <source>Geändert</source>
+        <target>Modified</target>
+      </trans-unit>
+      <trans-unit id="publisher.created" datatype="html">
+        <source>Erstellt</source>
+        <target>Created</target>
+      </trans-unit>
+      <trans-unit id="publisher.listChanged" datatype="html">
+        <source>Die Quizliste hat sich geändert. Starte die Suche erneut.</source>
+        <target>The quiz list has changed. Search again.</target>
       </trans-unit>
       <trans-unit id="publisher.archived" datatype="html">
         <source>Archiviert</source>
@@ -709,10 +745,6 @@
       <trans-unit id="publisher.search" datatype="html">
         <source>Quizze durchsuchen</source>
         <target>Search quizzes</target>
-      </trans-unit>
-      <trans-unit id="publisher.refresh" datatype="html">
-        <source>Liste laden</source>
-        <target>Load list</target>
       </trans-unit>
       <trans-unit id="publisher.empty" datatype="html">
         <source>Keine Quizze gefunden.</source>

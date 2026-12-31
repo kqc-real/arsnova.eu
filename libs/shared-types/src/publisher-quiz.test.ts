@@ -80,8 +80,20 @@ describe('Publisher · gespeichertes QuizExport', () => {
     expect(
       PublisherListQuizzesSchema.parse({ workspaceId, includeArchived: false }).includeArchived,
     ).toBe(false);
+    const filters = { workspaceId, status: 'changed', sort: 'title-asc', search: '  Test  ' };
+    expect(PublisherListQuizzesSchema.parse(filters)).toEqual({
+      ...filters,
+      search: 'Test',
+      limit: 20,
+    });
+    expect(
+      PublisherQuizPageSchema.safeParse({ items: [], nextCursor: null, total: -1 }).success,
+    ).toBe(false);
     for (const invalid of [
       { includeArchived: 'false' },
+      { includeArchived: false, status: 'archived' },
+      { status: 'other' },
+      { sort: 'name' },
       { limit: 51 },
       { limit: 0 },
       { cursor: 'foreign' },

@@ -1,5 +1,64 @@
 <section class="library">
-  <h1 tabindex="-1" #heading i18n="@@publisher.library">Quizübersicht</h1>
+  <header class="library-heading">
+    <h1 class="app-content-focus-target" tabindex="-1" #heading i18n="@@publisher.library">
+      Quizübersicht
+    </h1>
+    @if (canEdit && !zipFile() && !review()) {
+      <div class="tools">
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="create()">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          <span i18n="@@publisher.create">Quiz anlegen</span>
+        </button>
+        <input
+          hidden
+          #file
+          type="file"
+          accept=".json,application/json"
+          (change)="importFile(file)"
+        />
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy() || !ready()"
+          #importButton
+          (click)="file.click()"
+          [matTooltip]="importHint"
+        >
+          <mat-icon aria-hidden="true">upload_file</mat-icon>
+          <span i18n="@@publisher.jsonImport">JSON importieren</span>
+        </button>
+        <input
+          hidden
+          #archiveInput
+          type="file"
+          accept=".zip,application/zip,application/x-zip-compressed"
+          (change)="openZip(archiveInput)"
+        />
+        <button
+          matButton="outlined"
+          type="button"
+          #zipButton
+          [disabled]="busy() || !ready()"
+          (click)="archiveInput.click()"
+        >
+          <mat-icon aria-hidden="true">upload</mat-icon>
+          <span i18n="@@publisher.zipOpen">ZIP importieren</span>
+        </button>
+        @if (canExportWorkspace) {
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy() || !ready()"
+            (click)="downloadWorkspace()"
+            [matTooltip]="backupHint"
+          >
+            <mat-icon aria-hidden="true">download</mat-icon>
+            <span i18n="@@publisher.backup">Gesamtexport</span>
+          </button>
+        }
+      </div>
+    }
+  </header>
   @if (zipFile(); as archive) {
     <app-publisher-zip
       [file]="archive"
@@ -49,63 +108,6 @@
           </button>
         </div>
       </section>
-    } @else if (canEdit) {
-      <div class="tools">
-        <button
-          matButton="filled"
-          type="button"
-          [disabled]="busy()"
-          (click)="create()"
-          i18n="@@publisher.create"
-        >
-          Quiz anlegen
-        </button>
-        <input
-          hidden
-          #file
-          type="file"
-          accept=".json,application/json"
-          (change)="importFile(file)"
-        />
-        <button
-          matButton="outlined"
-          type="button"
-          [disabled]="busy() || !ready()"
-          #importButton
-          (click)="file.click()"
-          i18n="@@publisher.import"
-        >
-          Quiz oder Gesamtexport importieren
-        </button>
-        <input
-          hidden
-          #archiveInput
-          type="file"
-          accept=".zip,application/zip,application/x-zip-compressed"
-          (change)="openZip(archiveInput)"
-        />
-        <button
-          matButton="outlined"
-          type="button"
-          #zipButton
-          [disabled]="busy() || !ready()"
-          (click)="archiveInput.click()"
-          i18n="@@publisher.zipOpen"
-        >
-          ZIP importieren
-        </button>
-        @if (canExportWorkspace) {
-          <button
-            matButton="outlined"
-            type="button"
-            [disabled]="busy() || !ready()"
-            (click)="downloadWorkspace()"
-            i18n="@@publisher.exportAll"
-          >
-            Gesamtexport herunterladen
-          </button>
-        }
-      </div>
     }
     @if (downloads().length) {
       <ul class="results">
@@ -134,123 +136,252 @@
         }
       </ul>
     }
-    <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label i18n="@@publisher.search">Quizze durchsuchen</mat-label>
-        <input
-          matInput
-          #filter
-          type="search"
-          maxlength="200"
-          [value]="appliedSearch()"
-          [readOnly]="busy()"
-        />
-      </mat-form-field>
-      <button matButton="tonal" type="submit" [disabled]="busy()" i18n="@@publisher.refresh">
-        Liste laden
-      </button>
-      <mat-checkbox
-        class="include-archived"
-        [checked]="includeArchived()"
-        [disabled]="busy()"
-        (change)="list(filter.value, false, $event.checked)"
-        i18n="@@publisher.includeArchived"
-        >Archivierte Quizze anzeigen</mat-checkbox
-      >
-    </form>
-    <div role="status" aria-live="polite">
-      @if (running()) {
-        <span i18n="@@publisher.pending">Bitte warten …</span>
-        <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
-          Abbrechen
-        </button>
-      } @else if (info()) {
-        {{ info() }}
-      } @else if (!review() && ready() && !items().length && !error()) {
-        <span i18n="@@publisher.empty">Keine Quizze gefunden.</span>
-      }
-    </div>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
-    <ul class="results" [attr.aria-busy]="busy()">
-      @for (item of items(); track item.quizId) {
-        <li class="entry">
-          <div>
-            <h2 [id]="'name-' + item.quizId">{{ item.name }}</h2>
-            <p>
-              @if (item.archived) {
-                <strong i18n="@@publisher.archived">Archiviert</strong>
-              } @else if (item.publishedRevision === null) {
-                <strong i18n="@@book.draft">Entwurf</strong>
-              } @else if (item.publishedRevision === item.revision) {
-                <strong i18n="@@book.published">Veröffentlicht</strong>
-                @if (item.publishedAt; as date) {
-                  · <time [attr.datetime]="date">{{ time(date) }}</time>
-                }
-              } @else {
-                <strong i18n="@@book.changes">Unveröffentlichte Änderungen</strong>
-              }
-              · <span i18n="@@publisher.count">Fragen</span> {{ item.questionCount }}
-            </p>
-            @if (item.publishedAt && (item.archived || item.publishedRevision !== item.revision)) {
-              <p>
-                <span i18n="@@book.lastPublished">Zuletzt veröffentlicht</span> ·
-                <time [attr.datetime]="item.publishedAt">{{ time(item.publishedAt) }}</time>
-              </p>
-            }
-          </div>
-          <div class="actions">
-            @if (canEdit && !item.archived) {
-              <a
-                matButton="tonal"
-                [attr.aria-describedby]="'name-' + item.quizId"
-                [routerLink]="busy() ? null : [item.quizId]"
-                i18n="@@publisher.edit"
-                >Bearbeiten</a
-              >
-            }
-            <a
-              matButton="outlined"
-              [attr.aria-describedby]="'name-' + item.quizId"
-              [routerLink]="busy() ? null : [item.quizId, 'preview']"
-              [queryParams]="{ returnTo: 'list' }"
-              i18n="@@quiz.previewSaveAndOpen"
-              >Vorschau</a
-            >
-            <a
-              matButton="outlined"
-              [attr.aria-describedby]="'name-' + item.quizId"
-              [routerLink]="busy() ? null : [item.quizId, 'release']"
-              i18n="@@book.title"
-              >Veröffentlichung und Quizlink</a
-            >
-            @if (canExport) {
+    <div class="collection">
+      <div class="controls">
+        <form
+          role="search"
+          [attr.aria-label]="searchLabel"
+          class="filters"
+          (submit)="$event.preventDefault(); filter.focus(); apply()"
+        >
+          <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+            <mat-label i18n="@@publisher.searchFields">Titel oder Beschreibung</mat-label>
+            <input
+              matInput
+              #filter
+              type="search"
+              maxlength="200"
+              [value]="filters().search"
+              [readonly]="busy()"
+              (input)="!filter.value && filters().search && apply()"
+            />
+            @if (filter.value) {
               <button
-                matButton="text"
                 type="button"
-                [attr.aria-describedby]="'name-' + item.quizId"
+                mat-icon-button
+                matIconSuffix
+                [attr.aria-label]="clearLabel"
+                [matTooltip]="clearLabel"
                 [disabled]="busy()"
-                (click)="download(item)"
-                i18n="@@publisher.export"
+                (click)="clearSearch(filter)"
               >
-                JSON exportieren
+                <mat-icon aria-hidden="true">close</mat-icon>
               </button>
             }
+            <button
+              mat-icon-button
+              matIconSuffix
+              type="submit"
+              [disabled]="busy()"
+              [attr.aria-label]="searchLabel"
+              [matTooltip]="searchLabel"
+            >
+              <mat-icon aria-hidden="true">search</mat-icon>
+            </button>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-icon matIconPrefix aria-hidden="true">tune</mat-icon>
+            <mat-label i18n="@@publisher.status">Status</mat-label>
+            <mat-select
+              #statusSelect
+              id="quiz-status"
+              class="status-filter"
+              [value]="filters().status"
+              [disabled]="busy()"
+              (selectionChange)="apply({ status: $event.value })"
+            >
+              <mat-select-trigger>{{ statusSelect.triggerValue }}</mat-select-trigger>
+              <mat-option value="active" i18n="@@publisher.active">Ohne Archiv</mat-option>
+              <mat-option value="draft" i18n="@@book.draft">Entwurf</mat-option>
+              <mat-option value="published" i18n="@@book.published">Veröffentlicht</mat-option>
+              <mat-option value="changed" i18n="@@book.changes"
+                >Unveröffentlichte Änderungen</mat-option
+              >
+              <mat-option value="archived" i18n="@@publisher.archived">Archiviert</mat-option>
+              <mat-option value="all" i18n="@@publisher.all">Alle inkl. Archiv</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-icon matIconPrefix aria-hidden="true">swap_vert</mat-icon>
+            <mat-label i18n="@@quizList.sortLabel">Sortieren nach</mat-label>
+            <mat-select
+              #sortSelect
+              id="quiz-sort"
+              class="sort"
+              [value]="filters().sort"
+              [disabled]="busy()"
+              (selectionChange)="apply({ sort: $event.value })"
+            >
+              <mat-select-trigger>{{ sortSelect.triggerValue }}</mat-select-trigger>
+              @for (option of sortOptions; track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+              <mat-option value="published-desc" i18n="@@book.lastPublished"
+                >Zuletzt veröffentlicht</mat-option
+              >
+            </mat-select>
+          </mat-form-field>
+        </form>
+        <div class="summary">
+          <div role="status" aria-live="polite" aria-atomic="true">
+            @if (running()) {
+              <span i18n="@@publisher.pending">Bitte warten …</span>
+              <button matButton="text" type="button" (click)="cancel()" i18n="@@publisher.cancel">
+                Abbrechen
+              </button>
+            } @else if (info()) {
+              {{ info() }}
+            } @else if (!review() && ready() && !error()) {
+              @if (cursor()) {
+                <span i18n="@@quizList.resultCount"
+                  >{{ items().length }} von {{ total() }} Quizzen</span
+                >
+              } @else if (items().length) {
+                {{ quizCountLabel() }}
+              } @else {
+                <span i18n="@@publisher.empty">Keine Quizze gefunden.</span>
+              }
+            }
           </div>
-        </li>
+          @if (
+            filters().search ||
+            filters().status !== defaults.status ||
+            filters().sort !== defaults.sort
+          ) {
+            <button
+              class="reset"
+              matButton="text"
+              type="button"
+              [disabled]="busy()"
+              (click)="resetFilters()"
+            >
+              <mat-icon aria-hidden="true">restart_alt</mat-icon>
+              <span i18n="@@publisher.resetFilters">Zurücksetzen</span>
+            </button>
+          }
+        </div>
+      </div>
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
       }
-    </ul>
-    @if (cursor()) {
-      <button
-        matButton="outlined"
-        type="button"
-        [disabled]="busy()"
-        (click)="list('', true)"
-        i18n="@@publisher.more"
-      >
-        Weitere Quizze laden
-      </button>
-    }
+      <ul class="results quizzes" [attr.aria-busy]="busy()">
+        @for (item of items(); track item.quizId) {
+          <li class="entry">
+            <div>
+              <h2
+                #quizTitle
+                class="app-content-focus-target"
+                tabindex="-1"
+                [id]="'name-' + item.quizId"
+              >
+                {{ item.name }}
+              </h2>
+              <div class="metadata">
+                <strong
+                  class="status"
+                  [class.published]="!item.archived && item.publishedRevision === item.revision"
+                  [class.changed]="
+                    !item.archived &&
+                    item.publishedRevision !== null &&
+                    item.publishedRevision !== item.revision
+                  "
+                  [class.archived]="item.archived"
+                >
+                  @if (item.archived) {
+                    <span i18n="@@publisher.archived">Archiviert</span>
+                  } @else if (item.publishedRevision === null) {
+                    <span i18n="@@book.draft">Entwurf</span>
+                  } @else if (item.publishedRevision === item.revision) {
+                    <span i18n="@@book.published">Veröffentlicht</span>
+                  } @else {
+                    <span i18n="@@book.changes">Unveröffentlichte Änderungen</span>
+                  }
+                </strong>
+                <span
+                  >{{ item.questionCount }}
+                  <span i18n="@@quizList.questionCountLabel">{item.questionCount, plural,
+                    =1 {Frage}
+                    other {Fragen}
+                  }</span></span
+                >
+                @if (item.publishedAt; as date) {
+                  <span>
+                    <span i18n="@@book.lastPublished">Zuletzt veröffentlicht</span> ·
+                    <time [attr.datetime]="date">{{ time(date) }}</time>
+                  </span>
+                }
+              </div>
+            </div>
+            @if (filters().sort === 'updated-desc' && item.updatedAt) {
+              <div class="timestamp">
+                <span i18n="@@publisher.updated">Geändert</span>
+                <time [attr.datetime]="item.updatedAt">{{ time(item.updatedAt) }}</time>
+              </div>
+            } @else if (filters().sort === 'created-desc' && item.createdAt) {
+              <div class="timestamp">
+                <span i18n="@@publisher.created">Erstellt</span>
+                <time [attr.datetime]="item.createdAt">{{ time(item.createdAt) }}</time>
+              </div>
+            }
+            <div class="actions">
+              @if (canEdit && !item.archived) {
+                <a
+                  matButton="tonal"
+                  [attr.aria-describedby]="'name-' + item.quizId"
+                  [routerLink]="busy() ? null : [item.quizId]"
+                  i18n="@@publisher.edit"
+                  >Bearbeiten</a
+                >
+              }
+              <a
+                mat-icon-button
+                [attr.aria-label]="previewLabel"
+                [matTooltip]="previewLabel"
+                [attr.aria-describedby]="'name-' + item.quizId"
+                [routerLink]="busy() ? null : [item.quizId, 'preview']"
+                [queryParams]="{ returnTo: 'list' }"
+              >
+                <mat-icon aria-hidden="true">visibility</mat-icon>
+              </a>
+              <a
+                mat-icon-button
+                [attr.aria-label]="publicationLabel"
+                [matTooltip]="publicationLabel"
+                [attr.aria-describedby]="'name-' + item.quizId"
+                [routerLink]="busy() ? null : [item.quizId, 'release']"
+              >
+                <mat-icon aria-hidden="true">link</mat-icon>
+              </a>
+              @if (canExport) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="exportLabel"
+                  [matTooltip]="exportLabel"
+                  [attr.aria-describedby]="'name-' + item.quizId"
+                  [disabled]="busy()"
+                  (click)="download(item)"
+                >
+                  <mat-icon aria-hidden="true">download</mat-icon>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (cursor()) {
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy()"
+          class="more"
+          #moreButton
+          (click)="more()"
+          i18n="@@publisher.more"
+        >
+          Weitere Quizze laden
+        </button>
+      }
+    </div>
   }
 </section>

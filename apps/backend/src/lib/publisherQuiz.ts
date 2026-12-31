@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
-import type { Prisma, PublisherQuiz } from '@prisma/client';
+import { Prisma, type PublisherQuiz } from '@prisma/client';
 import {
   PublisherDraftSchema,
   publisherQuizConflicts,
@@ -11,6 +11,8 @@ import {
   type PublisherGetQuiz,
   type PublisherExportQuiz,
   type PublisherListQuizzes,
+  type PublisherQuizSort,
+  type PublisherQuizStatus,
   type PublisherSaveQuiz,
   type QuizExport,
   type QuizExportV2,
@@ -49,36 +51,83 @@ function summary({
   };
 }
 
+const quizStatus: Record<PublisherQuizStatus, Prisma.Sql> = {
+  active: Prisma.sql`q."archivedAt" IS NULL`,
+  archived: Prisma.sql`q."archivedAt" IS NOT NULL`,
+  draft: Prisma.sql`q."archivedAt" IS NULL AND p.id IS NULL`,
+  published: Prisma.sql`q."archivedAt" IS NULL AND p.revision = q.revision`,
+  changed: Prisma.sql`q."archivedAt" IS NULL AND p.revision <> q.revision`,
+  all: Prisma.sql`TRUE`,
+};
+
+// Wie in der Importauswahl steht Kapitel 2 vor Kapitel 10. Die Titel sind auf
+// 200 Zeichen begrenzt, auch lange Nummern brauchen keine Integer-Konvertierung.
+const titleOrder = Prisma.sql`ARRAY(
+  SELECT coalesce(lpad(part[1], 200, '0'), part[2])
+  FROM regexp_matches(lower(q.name), '([0-9]+)|([^0-9]+)', 'g') AS part
+) COLLATE "und-x-icu"`;
+const quizOrder: Record<PublisherQuizSort, Prisma.Sql> = {
+  'title-asc': Prisma.sql`${titleOrder} ASC`,
+  'title-desc': Prisma.sql`${titleOrder} DESC`,
+  'updated-desc': Prisma.sql`q."updatedAt" DESC`,
+  'created-desc': Prisma.sql`q."createdAt" DESC`,
+  'published-desc': Prisma.sql`p."publishedAt" DESC NULLS LAST`,
+  'questions-asc': Prisma.sql`q."questionCount" ASC`,
+  'questions-desc': Prisma.sql`q."questionCount" DESC`,
+};
+
+type QuizListRow = Pick<PublisherQuiz, keyof typeof summaryFields> & {
+  publishedRevision: number | null;
+  publishedAt: Date | null;
+  total: number;
+};
+
 export function listPublisherQuizzes(
   ctx: PublisherContext,
-  { workspaceId, cursor, limit, search, includeArchived }: PublisherListQuizzes,
+  { workspaceId, cursor, limit, search, includeArchived, status, sort }: PublisherListQuizzes,
 ) {
   return publisherContent(async (tx) => {
     await requirePublisherAction(tx, ctx, workspaceId, 'VIEW');
-    const filter = search && {
-      contains: search.replace(/[\\%_]/g, '\\$&'),
-      mode: 'insensitive' as const,
+    const filter = quizStatus[status ?? (includeArchived === false ? 'active' : 'all')];
+    const pattern = search && '%' + search.replace(/[\\%_]/g, '\\$&') + '%';
+    const order = sort ? Prisma.sql`${quizOrder[sort]}, q.id` : Prisma.sql`q.id`;
+    // Vergleiche beide Revisionen und bestimme die Cursorposition ausschließlich
+    // innerhalb der gefilterten Treffermenge. Die ID löst Gleichstände auf.
+    const after = !cursor
+      ? Prisma.empty
+      : sort
+        ? Prisma.sql`WHERE pos > (SELECT pos FROM matches WHERE id = ${cursor}::uuid)`
+        : Prisma.sql`WHERE id > ${cursor}::uuid`;
+    const rows = await tx.$queryRaw<QuizListRow[]>(Prisma.sql`
+      WITH matches AS (
+        SELECT q.id, p.revision AS "publishedRevision", p."publishedAt",
+               row_number() OVER (ORDER BY ${order}) AS pos, count(*) OVER ()::int AS total
+        FROM "PublisherQuiz" q
+        LEFT JOIN "PublisherPublication" p ON p."quizId" = q.id AND p.id = q."publishedVersionId"
+        WHERE q."workspaceId" = ${workspaceId}::uuid AND ${filter}
+        ${pattern ? Prisma.sql`AND (q.name ILIKE ${pattern} OR q.description ILIKE ${pattern})` : Prisma.empty}
+      ), page AS (
+        SELECT * FROM matches ${after} ORDER BY pos LIMIT ${limit + 1}
+      )
+      SELECT q.id, q."workspaceId", q.name, q.description, q."questionCount", q.revision,
+             q."archivedAt", q."createdAt", q."updatedAt", q."createdByAccountId", q."updatedByAccountId",
+             page."publishedRevision", page."publishedAt", page.total
+      FROM page JOIN "PublisherQuiz" q ON q.id = page.id
+      ORDER BY page.pos
+    `);
+    if (sort && cursor && !rows.length) throw new TRPCError({ code: 'CONFLICT' });
+    const items = rows
+      .slice(0, limit)
+      .map(({ total: _total, publishedAt, publishedRevision, ...row }) => ({
+        ...summary(row),
+        publishedRevision,
+        publishedAt: publishedAt?.toISOString() ?? null,
+      }));
+    return {
+      items,
+      total: rows[0]?.total ?? 0,
+      nextCursor: rows.length > limit ? items[limit - 1]!.quizId : null,
     };
-    const rows = await tx.publisherQuiz.findMany({
-      where: {
-        workspaceId,
-        ...(includeArchived === false && { archivedAt: null }),
-        ...(cursor && { id: { gt: cursor } }),
-        ...(filter && { OR: [{ name: filter }, { description: filter }] }),
-      },
-      select: {
-        ...summaryFields,
-        currentPublication: { select: { revision: true, publishedAt: true } },
-      },
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-    });
-    const items = rows.slice(0, limit).map(({ currentPublication, ...row }) => ({
-      ...summary(row),
-      publishedRevision: currentPublication?.revision ?? null,
-      publishedAt: currentPublication?.publishedAt.toISOString() ?? null,
-    }));
-    return { items, nextCursor: rows.length > limit ? items[limit - 1]!.quizId : null };
   });
 }
 

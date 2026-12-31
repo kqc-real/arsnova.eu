@@ -67,6 +67,11 @@ await withPublishers(async (a, b) => {
     });
   const draft = await admin.createQuiz.mutate({ workspaceId, document: fixture });
   const input = target(draft);
+  const filtered = async (status) =>
+    (await peer.listQuizzes.query({ workspaceId, status, sort: 'published-desc' })).items.map(
+      (q) => q.quizId,
+    );
+  assert.deepEqual(await filtered('draft'), [draft.quizId]);
   const start = await state(person, draft);
   assert.equal(start.address, null);
   assert.deepEqual(start.history, []);
@@ -79,6 +84,7 @@ await withPublishers(async (a, b) => {
   await person.publishQuiz.mutate(first);
   const v1 = await other.publishQuiz.mutate(first);
   const firstState = await state(peer, draft);
+  assert.deepEqual(await filtered('published'), [draft.quizId]);
   assert.equal(firstState.history.length, 1);
   assert.deepEqual(v1, firstState.history[0]);
   assert.equal(v1.publishedByAccountId, author.accountId);
@@ -101,6 +107,8 @@ await withPublishers(async (a, b) => {
   document.quiz.name = 'Zweite Fassung';
   await peer.saveQuiz.mutate({ ...input, expectedRevision: 1, document });
   const secured = await state(person, draft);
+  assert.deepEqual(await filtered('published'), []);
+  assert.deepEqual(await filtered('changed'), [draft.quizId]);
   assert.equal(secured.linkEnabled, false);
   const stale = order(secured);
   assert.ok(secured.protectionReady);
@@ -194,6 +202,8 @@ await withPublishers(async (a, b) => {
   );
   await admin.archiveQuiz.mutate({ ...lock(live), archived: true });
   const archived = await state(admin, draft);
+  assert.deepEqual(await filtered('active'), []);
+  assert.deepEqual(await filtered('archived'), [draft.quizId]);
   assert.equal(archived.address, firstState.address);
   await denied(peer.setLinkEnabled.mutate(toggle(archived, true)), 'CONFLICT');
   await denied(peer.saveQuiz.mutate({ ...input, expectedRevision: 2, document }), 'CONFLICT');

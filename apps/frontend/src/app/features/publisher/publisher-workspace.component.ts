@@ -112,10 +112,10 @@ export class PublisherWorkspaceComponent {
   }
 }
 
-export function injectPublicationTime() {
+export function injectPublicationTime(timeStyle: 'medium' | 'short' = 'medium') {
   const format = new Intl.DateTimeFormat(inject(LOCALE_ID), {
     dateStyle: 'medium',
-    timeStyle: 'medium',
+    timeStyle,
   });
   return (iso: string) => format.format(new Date(iso));
 }

@@ -449,16 +449,22 @@ async function exercise(browser, instance) {
         const archived = library
           .locator('li')
           .filter({ has: page.locator('a[href*="' + next.quizId + '"][href$="/release"]') });
-        const toggle = library.locator('.include-archived input');
-        assert.equal(await toggle.isChecked(), false);
+        const status = library.locator('.status-filter');
+        assert.equal((await status.innerText()).trim(), message(locale, 'publisher.active'));
         assert.equal(await archived.count(), 0);
-        await toggle.press('Space');
+        await status.press('Enter');
+        await page
+          .getByRole('option', { name: message(locale, 'publisher.archived'), exact: true })
+          .click();
         await archived.getByText(message(locale, 'publisher.archived'), { exact: true }).waitFor();
         assert.equal(
-          await archived.locator('time').getAttribute('datetime'),
+          await archived.locator('time').first().getAttribute('datetime'),
           saved.history[0].publishedAt,
         );
-        await toggle.press('Space');
+        await status.press('Enter');
+        await page
+          .getByRole('option', { name: message(locale, 'publisher.active'), exact: true })
+          .click();
         await archived.waitFor({ state: 'detached' });
         await library.locator('.results[aria-busy=false] li').first().waitFor();
         assert.equal(await archived.count(), 0);

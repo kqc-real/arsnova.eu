@@ -524,17 +524,41 @@
       <trans-unit id="publisher.restored" datatype="html">
         <source>Wiederhergestellt</source>
       </trans-unit>
-      <trans-unit id="publisher.includeArchived" datatype="html">
-        <source>Archivierte Quizze anzeigen</source>
+      <trans-unit id="publisher.jsonImport" datatype="html">
+        <source>JSON importieren</source>
+      </trans-unit>
+      <trans-unit id="publisher.backup" datatype="html">
+        <source>Gesamtexport</source>
+      </trans-unit>
+      <trans-unit id="publisher.searchFields" datatype="html">
+        <source>Titel oder Beschreibung</source>
+      </trans-unit>
+      <trans-unit id="publisher.status" datatype="html">
+        <source>Status</source>
+      </trans-unit>
+      <trans-unit id="publisher.active" datatype="html">
+        <source>Ohne Archiv</source>
+      </trans-unit>
+      <trans-unit id="publisher.all" datatype="html">
+        <source>Alle inkl. Archiv</source>
+      </trans-unit>
+      <trans-unit id="publisher.resetFilters" datatype="html">
+        <source>Zurücksetzen</source>
+      </trans-unit>
+      <trans-unit id="publisher.updated" datatype="html">
+        <source>Geändert</source>
+      </trans-unit>
+      <trans-unit id="publisher.created" datatype="html">
+        <source>Erstellt</source>
+      </trans-unit>
+      <trans-unit id="publisher.listChanged" datatype="html">
+        <source>Die Quizliste hat sich geändert. Starte die Suche erneut.</source>
       </trans-unit>
       <trans-unit id="publisher.archived" datatype="html">
         <source>Archiviert</source>
       </trans-unit>
       <trans-unit id="publisher.search" datatype="html">
         <source>Quizze durchsuchen</source>
-      </trans-unit>
-      <trans-unit id="publisher.refresh" datatype="html">
-        <source>Liste laden</source>
       </trans-unit>
       <trans-unit id="publisher.empty" datatype="html">
         <source>Keine Quizze gefunden.</source>
