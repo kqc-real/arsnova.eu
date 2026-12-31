@@ -33,7 +33,9 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
       <a matButton="outlined" [routerLink]="login" i18n="@@publisher.back">Zur Redaktion</a>
       @if (session.scope(); as current) {
         <div class="brand" [style.--publisher-accent]="current.profile.branding.primaryColor">
-          @if (appearance.homeBrand()) {
+          @if (current.identity.editorialMode === 'SIMPLE') {
+            <span>{{ current.identity.displayName }}</span>
+          } @else if (appearance.homeBrand()) {
             <span>{{ current.workspace.name }} · {{ current.identity.displayName }}</span>
           } @else {
             @if (appearance.logo() ?? current.profile.branding.logoPath; as path) {
@@ -55,10 +57,13 @@ import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
         </div>
       }
     </header>
-    @if (session.scope() && appearance.texts()?.editorialNote; as note) {
-      <p class="publisher-note">{{ note }}</p>
-    }
     @if (session.scope(); as current) {
+      @if (
+        current.identity.editorialMode !== 'SIMPLE' && appearance.texts()?.editorialNote;
+        as note
+      ) {
+        <p class="publisher-note">{{ note }}</p>
+      }
       @for (context of [current]; track context) {
         <router-outlet />
       }

@@ -4,6 +4,7 @@ import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import {
   PUBLISHER_RESTORE_ACTIONS,
+  simpleEditorial,
   PublisherDraftSchema,
   PublisherRestoreEntrySchema,
   PublisherSnapshotSchema,
@@ -147,6 +148,22 @@ function exportEntry(ctx: PublisherContext, workspaceId: string, row: Row, expor
 }
 
 export async function exportPublisherWorkspace(ctx: PublisherContext, workspaceId: string) {
+  if (simpleEditorial(ctx.profile)) {
+    const rows = await publisherContent(async (tx) => {
+      await requirePublisherAction(tx, ctx, workspaceId, 'EXPORT_WORKSPACE');
+      return tx.publisherQuiz.findMany({
+        where: { workspaceId, createdByAccountId: ctx.account.id },
+        select: { document: true },
+        orderBy: { id: 'asc' },
+      });
+    });
+    const exportedAt = new Date().toISOString();
+    return {
+      publisher: { name: ctx.profile.branding.name, domain: ctx.profile.domain },
+      exportedAt,
+      documents: rows.map((row) => ({ ...PublisherDraftSchema.parse(row.document), exportedAt })),
+    };
+  }
   const rows = await publisherContent(async (tx) => {
     await requirePublisherAction(tx, ctx, workspaceId, 'EXPORT_WORKSPACE');
     return tx.publisherQuiz.findMany({

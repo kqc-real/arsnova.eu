@@ -150,7 +150,14 @@ test('arsnova.click · Vorlage für die automatische Aktivierung ist gültig', (
     );
     delete copy.links;
   }
-  assert.deepEqual(profile, { ...demo, version: 13 });
+  const previousDemo = JSON.parse(
+    readFileSync(
+      new URL('../../deploy/production/profiles/rollback/arsnova.click-13.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.deepEqual(previousDemo, { ...demo, version: 13 });
+  assert.deepEqual(profile, { ...previousDemo, version: 14, editorialMode: 'SIMPLE' });
   assert.equal(profile.creation, 'EDITORIAL');
   assert.equal(profile.features.editorialAccess, true);
   assert.equal(profile.appearance, 'SCHOOLBOOK');

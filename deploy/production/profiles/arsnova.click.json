@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
-  "version": 13,
+  "version": 14,
+  "editorialMode": "SIMPLE",
   "domain": "arsnova.click",
   "branding": {
     "name": "Westermann",

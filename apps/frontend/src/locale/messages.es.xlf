@@ -2,6 +2,46 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="es" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="simple.save" datatype="html">
+        <source>Quiz speichern</source>
+        <target>Guardar cuestionario</target>
+      </trans-unit>
+      <trans-unit id="simple.explain" datatype="html">
+        <source>Mit dem Quizlink starten Lehrkräfte die gespeicherte Fassung. Laufende Klassen bleiben unverändert.</source>
+        <target>El enlace permite al profesorado iniciar la versión guardada. Las clases en curso no se ven afectadas.</target>
+      </trans-unit>
+      <trans-unit id="simple.access" datatype="html">
+        <source>Zugriff für Lehrkräfte</source>
+        <target>Acceso para docentes</target>
+      </trans-unit>
+      <trans-unit id="simple.keep" datatype="html">
+        <source>Bisherigen Schutz beibehalten</source>
+        <target>Mantener la protección actual</target>
+      </trans-unit>
+      <trans-unit id="simple.draft" datatype="html">
+        <source>Nur Entwurf speichern</source>
+        <target>Guardar solo el borrador</target>
+      </trans-unit>
+      <trans-unit id="simple.release" datatype="html">
+        <source>Speichern und Quizlink erhalten</source>
+        <target>Guardar y obtener el enlace</target>
+      </trans-unit>
+      <trans-unit id="simple.incomplete" datatype="html">
+        <source>Für einen Quizlink brauchst du mindestens eine aktive Frage.</source>
+        <target>Activa al menos una pregunta para obtener un enlace.</target>
+      </trans-unit>
+      <trans-unit id="simple.mine" datatype="html">
+        <source>Meine Quizze</source>
+        <target>Mis cuestionarios</target>
+      </trans-unit>
+      <trans-unit id="simple.all" datatype="html">
+        <source>Alle Quizze</source>
+        <target>Todos los cuestionarios</target>
+      </trans-unit>
+      <trans-unit id="simple.copy" datatype="html">
+        <source>Quizlink kopieren</source>
+        <target>Copiar enlace del cuestionario</target>
+      </trans-unit>
       <trans-unit id="demo.back" datatype="html">
         <source>Zurück zur Demo</source>
         <target>Volver a la demostración</target>

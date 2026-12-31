@@ -51,6 +51,7 @@ PROFILES = {
     11: "753bdd18d73b94e7ab0a96ac607ec7a84d488b61369d843987ff7772d16423f0",
     12: "433ceeaef7b163108275eadf6b9162f95af2749ae1e3fb2422755e18f6cc2ee6",
     13: "977537a2723ae15ccbed08c8d0579998e71adcf614618c2cb8b42aeec4cc7a8e",
+    14: "2fe9084c9433479aa0a6a5a998080405ced16292a41d8ac0951c8cd8079b127b",
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
@@ -602,6 +603,7 @@ def public(release):
             if expected is None:
                 expected = verified_profile(release, profile["version"])
             require(profile["version"] == expected["version"]
+                    and profile.get("editorialMode", "ADVANCED") == expected.get("editorialMode", "ADVANCED")
                     and profile.get("appearance") == expected["appearance"]
                     and profile["branding"] == expected["branding"]
                     and profile.get("liveChannels") == {
@@ -859,15 +861,17 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if automatic:
         require(target > current and preview["previouslyActivated"] is False,
                 "Keine neue Profilrevision")
-    if max(current, target) <= 13:
-        # 11 ergänzt das Berichtslogo, 12 die Demo, 13 entfernt den Portallink.
+    if max(current, target) <= 14:
+        # 11 ergänzt das Berichtslogo, 12 die Demo, 13 entfernt den Portallink, 14 vereinfacht die Redaktion.
         low, high = sorted((current, target))
-        expected_fields = ["branding"] if low < 11 or high == 13 else []
+        expected_fields = ["branding"] if low < 11 or low < 13 <= high else []
+        if low < 14 <= high:
+            expected_fields.append("editorialMode")
         if low < 12 <= high:
             expected_fields.append("classroomDemo")
         if low < 10 <= high:
             expected_fields.append("features")
-        require(sorted(fields) == expected_fields, "Unerwartete Profiländerung")
+        require(sorted(fields) == sorted(expected_fields), "Unerwartete Profiländerung")
     if action == "profile-preview":
         return
     require(automatic or action == "profile-activate", "Ungültiger Profilauftrag")

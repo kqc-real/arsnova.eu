@@ -28,6 +28,38 @@ const profile = {
   integrations: {},
 };
 
+it('beschränkt SIMPLE auf kontobezogene Verlagsquizze und hält alte Profile unverändert', () => {
+  const raw = {
+    ...profile,
+    schemaVersion: 2,
+    editorialMode: 'SIMPLE',
+    startProtection: { allowed: ['PASSWORD'], default: 'PASSWORD' },
+  };
+  const simple = PublisherProfileSchema.parse(raw);
+  for (const change of [
+    { templateExport: 'WORKSPACE' },
+    { creation: 'LOCAL_AND_EDITORIAL' },
+    { editorialMode: 'OTHER' },
+  ]) {
+    expect(PublisherProfileSchema.safeParse({ ...raw, ...change }).success).toBe(false);
+  }
+  for (const role of ['EDITOR', 'ADMIN'] as const) {
+    expect(publisherActions({ role, grants: [] }, simple)).toEqual([
+      'VIEW',
+      'EDIT',
+      'EXPORT_QUIZ',
+      'EXPORT_WORKSPACE',
+    ]);
+  }
+  expect(publisherActions({ role: 'READER', grants: [] }, simple)).toEqual([]);
+  expect(
+    publisherActions(
+      { role: 'ADMIN', grants: [] },
+      PublisherProfileSchema.parse({ ...raw, editorialMode: 'ADVANCED' }),
+    ),
+  ).toEqual(PublisherActionSchema.options);
+});
+
 describe('Publisher Edition V1', () => {
   it('trennt persönlichen Passwortwechsel und Zurücksetzen im Betrieb', () => {
     const currentPassword = ' bisheriges Passwort ';

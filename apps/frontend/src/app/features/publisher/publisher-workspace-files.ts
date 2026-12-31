@@ -1,7 +1,7 @@
 import {
   PUBLISHER_RESTORE_MAX_PARTS,
   PUBLISHER_RESTORE_PART_LENGTH,
-  type PublisherWorkspaceExport,
+  type PublisherWorkspaceFile,
 } from '@arsnova/shared-types';
 
 export const WORKSPACE_FILE_BYTES = 100 * 1024 * 1024;
@@ -18,14 +18,12 @@ export interface WorkspaceDownload {
 
 // Keep each signed document and its history together. The file picker counts UTF-8 bytes,
 // while the restore RPC slices the compact entry by UTF-16 code units.
-export function workspaceDownloads(
-  file: PublisherWorkspaceExport,
-  maxBytes = WORKSPACE_FILE_BYTES,
-) {
+export function workspaceDownloads(file: PublisherWorkspaceFile, maxBytes = WORKSPACE_FILE_BYTES) {
   const files: WorkspaceDownload[] = [];
-  const { documents, restorations, ...metadata } = file;
+  const { documents, restorations, ...metadata } =
+    'restorations' in file ? file : { ...file, restorations: undefined };
   const header = new Blob([JSON.stringify(metadata).slice(0, -1), ',"documents":[']);
-  const middle = '],"restorations":[';
+  const middle = restorations ? '],"restorations":[' : '';
   const end = ']}';
   const emptyBytes = header.size + middle.length + end.length;
   const drafts: BlobPart[] = [];
@@ -41,20 +39,22 @@ export function workspaceDownloads(
     bytes = emptyBytes;
   }
   documents.forEach((document, index) => {
-    const restoration = restorations[index]!;
-    const tooLarge = exceedsRestoreLimit(JSON.stringify({ document, ...restoration }).length);
+    const restoration = restorations?.[index];
+    const tooLarge =
+      restoration && exceedsRestoreLimit(JSON.stringify({ document, ...restoration }).length);
     const draft = new Blob([JSON.stringify(document)]);
-    const history = new Blob([JSON.stringify(restoration)]);
-    const pairBytes = draft.size + history.size;
-    // Each additional pair adds one comma to each array.
-    if (tooLarge || bytes + pairBytes + 2 > maxBytes) flush();
+    const history = restoration && new Blob([JSON.stringify(restoration)]);
+    const pairBytes = draft.size + (history?.size ?? 0);
+    // Ein Kontoexport enthält nur Entwürfe. Im erweiterten Modell kommt der Verlauf hinzu.
+    const commas = history ? 2 : 1;
+    if (tooLarge || bytes + pairBytes + commas > maxBytes) flush();
     if (drafts.length) {
       drafts.push(',');
-      histories.push(',');
-      bytes += 2;
+      if (history) histories.push(',');
+      bytes += commas;
     }
     drafts.push(draft);
-    histories.push(history);
+    if (history) histories.push(history);
     bytes += pairBytes;
     if (tooLarge) flush(document.quiz.name);
   });

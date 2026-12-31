@@ -1,9 +1,10 @@
-import { PublisherOperationSchema } from '@arsnova/shared-types';
+import { PublisherOperationSchema, simpleEditorial } from '@arsnova/shared-types';
 import { ensurePublisherAdmin } from './publisherAccess';
 import { hashPublisherPassword, rotatePublisherPassword } from './publisherAuth';
 import {
   activatePublisherProfile,
   deactivatePublisherProfile,
+  configuredProfile,
   publisherProfileStatus,
   previewPublisherProfile,
   publisherWrite,
@@ -22,6 +23,8 @@ export async function runPublisherOperation(raw: unknown) {
   const passwordHash =
     input.operation === 'provision' ? await hashPublisherPassword(input.password) : null;
   return publisherWrite(async (tx) => {
+    const profile = await configuredProfile(tx);
+    const simple = profile && simpleEditorial(profile);
     if (input.operation === 'workspace') {
       return tx.publisherWorkspace.update({
         where: { name: input.workspace },
@@ -39,12 +42,15 @@ export async function runPublisherOperation(raw: unknown) {
           memberships: { where: { role: 'ADMIN' }, select: { workspaceId: true } },
         },
       });
-      if (!input.active) {
+      if (!simple && !input.active) {
         for (const membership of account.memberships)
           await ensurePublisherAdmin(tx, membership.workspaceId);
       }
       return { id: account.id, active: account.active };
     }
+    // Eine vom Betrieb bestellte Verwaltung bleibt im SIMPLE-Modus auf die eigenen Quizze beschränkt.
+    if (simple && (input.rights.role === 'READER' || input.rights.grants.length))
+      throw new Error('SIMPLE requires editorial access without grants');
     const workspace = await tx.publisherWorkspace.upsert({
       where: { name: input.workspace },
       create: { name: input.workspace },
@@ -68,7 +74,7 @@ export async function runPublisherOperation(raw: unknown) {
       data: { workspaceId: workspace.id, accountId: account.id, ...input.rights },
       select: { workspaceId: true, accountId: true },
     });
-    await ensurePublisherAdmin(tx, workspace.id);
+    if (!simple) await ensurePublisherAdmin(tx, workspace.id);
     return membership;
   });
 }

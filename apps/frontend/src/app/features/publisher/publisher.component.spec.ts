@@ -1,4 +1,4 @@
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetPublisherSession } from '../../core/publisher-session';
@@ -60,6 +60,23 @@ describe('Verlagszugang', () => {
     sessionStorage.clear();
     vi.useRealTimers();
   });
+  it('öffnet bei nur einem SIMPLE-Bereich die eigene Liste direkt nach dem Login', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    api.whoami.query.mockResolvedValue({
+      ...identity(),
+      editorialMode: 'SIMPLE',
+      workspaces: [{ workspaceId: 'a', name: 'Team', role: 'EDITOR', actions: ['VIEW', 'EDIT'] }],
+    });
+    const { submit, settled, root } = setup();
+    submit();
+    await settled();
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining('/publisher/quiz/a'), {
+      replaceUrl: true,
+    });
+    expect(root.querySelector('select')).toBeNull();
+    expect(root.textContent).not.toContain('Mitglieder anzeigen');
+  });
+
   it('prüft vor Anzeige, wechselt den Arbeitsbereich ohne alte Mitglieder und meldet ab', async () => {
     const { submit, component, root, fixture, settled } = setup();
     submit();

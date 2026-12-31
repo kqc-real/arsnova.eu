@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { Prisma, type PublisherQuiz } from '@prisma/client';
 import {
   PublisherDraftSchema,
+  simpleEditorial,
   publisherQuizConflicts,
   type PublisherProfile,
   QuizExportV2Schema,
@@ -17,7 +18,8 @@ import {
   type QuizExport,
   type QuizExportV2,
 } from '@arsnova/shared-types';
-import { requirePublisherAction } from './publisherAccess';
+import { simpleStatus, writePublisherDraft } from './publisherLink';
+import { requirePublisherAction, publisherQuizScope } from './publisherAccess';
 import type { PublisherContext } from './publisherAuth';
 import { publisherContent, protectionStatus } from './publisherProfile';
 
@@ -88,6 +90,7 @@ export function listPublisherQuizzes(
 ) {
   return publisherContent(async (tx) => {
     await requirePublisherAction(tx, ctx, workspaceId, 'VIEW');
+    const simple = simpleEditorial(ctx.profile);
     const filter = quizStatus[status ?? (includeArchived === false ? 'active' : 'all')];
     const pattern = search && '%' + search.replace(/[\\%_]/g, '\\$&') + '%';
     const order = sort ? Prisma.sql`${quizOrder[sort]}, q.id` : Prisma.sql`q.id`;
@@ -105,6 +108,7 @@ export function listPublisherQuizzes(
         FROM "PublisherQuiz" q
         LEFT JOIN "PublisherPublication" p ON p."quizId" = q.id AND p.id = q."publishedVersionId"
         WHERE q."workspaceId" = ${workspaceId}::uuid AND ${filter}
+        ${simple ? Prisma.sql`AND q."createdByAccountId" = ${ctx.account.id}::uuid AND q."archivedAt" IS NULL` : Prisma.empty}
         ${pattern ? Prisma.sql`AND (q.name ILIKE ${pattern} OR q.description ILIKE ${pattern})` : Prisma.empty}
       ), page AS (
         SELECT * FROM matches ${after} ORDER BY pos LIMIT ${limit + 1}
@@ -112,7 +116,14 @@ export function listPublisherQuizzes(
       SELECT q.id, q."workspaceId", q.name, q.description, q."questionCount", q.revision,
              q."archivedAt", q."createdAt", q."updatedAt", q."createdByAccountId", q."updatedByAccountId",
              page."publishedRevision", page."publishedAt", page.total
+      ${
+        simple
+          ? Prisma.sql`, CASE WHEN q."linkEnabled" AND q."publishedVersionId" IS NOT NULL THEN
+          'https://' || b.domain || '/' || b.locale || '/publisher/book/' || b.slug::text END AS address`
+          : Prisma.empty
+      }
       FROM page JOIN "PublisherQuiz" q ON q.id = page.id
+      ${simple ? Prisma.sql`LEFT JOIN "PublisherBookLink" b ON b."quizId"=q.id` : Prisma.empty}
       ORDER BY page.pos
     `);
     if (sort && cursor && !rows.length) throw new TRPCError({ code: 'CONFLICT' });
@@ -149,7 +160,7 @@ function readPublisherQuiz(
   return publisherContent(async (tx) => {
     await requirePublisherAction(tx, ctx, workspaceId, action);
     const row = await tx.publisherQuiz.findFirst({
-      where: { workspaceId, id: quizId },
+      where: publisherQuizScope(ctx, workspaceId, quizId),
       select: { ...summaryFields, document: true, launchOverride: true },
     });
     if (!row) throw new TRPCError({ code: 'NOT_FOUND' });
@@ -157,6 +168,7 @@ function readPublisherQuiz(
     return {
       ...summary(info),
       document: QuizExportV2Schema.parse(document),
+      ...(action === 'VIEW' && (await simpleStatus(tx, ctx, workspaceId, quizId))),
       ...(ctx.profile.schemaVersion === 2 && {
         startProtection: protectionStatus(ctx.profile, launchOverride),
       }),
@@ -236,10 +248,9 @@ function changes(ctx: PublisherContext, document: QuizExportV2) {
 
 export function createPublisherQuiz(
   ctx: PublisherContext,
-  { workspaceId, document: source }: PublisherCreateQuiz,
+  { workspaceId, document: source, release }: PublisherCreateQuiz,
 ) {
-  return publisherContent(async (tx) => {
-    await requirePublisherAction(tx, ctx, workspaceId, 'EDIT');
+  return writePublisherDraft(ctx, workspaceId, release, async (tx) => {
     const document = copyForImport(source);
     const row = await tx.publisherQuiz.create({
       data: {
@@ -256,26 +267,31 @@ export function createPublisherQuiz(
 
 export function savePublisherQuiz(
   ctx: PublisherContext,
-  { workspaceId, quizId, expectedRevision, document }: PublisherSaveQuiz,
+  { workspaceId, quizId, expectedRevision, document, release }: PublisherSaveQuiz,
 ) {
-  return publisherContent(async (tx) => {
-    await requirePublisherAction(tx, ctx, workspaceId, 'EDIT');
-    const target = { workspaceId, id: quizId };
-    const current = await tx.publisherQuiz.findFirst({
-      where: target,
-      select: { sourceQuizId: true },
-    });
-    if (!current) throw new TRPCError({ code: 'NOT_FOUND' });
-    if (current.sourceQuizId !== document.quiz.sourceQuizId)
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Source quiz mismatch' });
-    // Die Revision im UPDATE prüfen. Zwei Replikate können dieselbe Fassung gelesen haben.
-    const [saved] = await tx.publisherQuiz.updateManyAndReturn({
-      where: { ...target, revision: expectedRevision, archivedAt: null },
-      data: { ...changes(ctx, document), revision: { increment: 1 } },
-      select: summaryFields,
-    });
-    if (!saved)
-      throw new TRPCError({ code: 'CONFLICT', message: 'Publisher quiz revision conflict' });
-    return { ...summary(saved), document };
-  });
+  return writePublisherDraft(
+    ctx,
+    workspaceId,
+    release,
+    async (tx) => {
+      const target = publisherQuizScope(ctx, workspaceId, quizId);
+      const current = await tx.publisherQuiz.findFirst({
+        where: target,
+        select: { sourceQuizId: true },
+      });
+      if (!current) throw new TRPCError({ code: 'NOT_FOUND' });
+      if (current.sourceQuizId !== document.quiz.sourceQuizId)
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Source quiz mismatch' });
+      // Die Revision im UPDATE prüfen. Zwei Replikate können dieselbe Fassung gelesen haben.
+      const [saved] = await tx.publisherQuiz.updateManyAndReturn({
+        where: { ...target, revision: expectedRevision, archivedAt: null },
+        data: { ...changes(ctx, document), revision: { increment: 1 } },
+        select: summaryFields,
+      });
+      if (!saved)
+        throw new TRPCError({ code: 'CONFLICT', message: 'Publisher quiz revision conflict' });
+      return { ...summary(saved), document };
+    },
+    quizId,
+  );
 }

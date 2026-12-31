@@ -1,7 +1,11 @@
 <section class="library">
   <header class="library-heading">
-    <h1 class="app-content-focus-target" tabindex="-1" #heading i18n="@@publisher.library">
-      Quizübersicht
+    <h1 class="app-content-focus-target" tabindex="-1" #heading>
+      @if (simple) {
+        <span i18n="@@simple.mine">Meine Quizze</span>
+      } @else {
+        <span i18n="@@publisher.library">Quizübersicht</span>
+      }
     </h1>
     @if (canEdit && !zipFile() && !review()) {
       <div class="tools">
@@ -233,14 +237,20 @@
               (selectionChange)="apply({ status: $event.value })"
             >
               <mat-select-trigger>{{ statusSelect.triggerValue }}</mat-select-trigger>
-              <mat-option value="active" i18n="@@publisher.active">Ohne Archiv</mat-option>
+              @if (simple) {
+                <mat-option value="active" i18n="@@simple.all">Alle Quizze</mat-option>
+              } @else {
+                <mat-option value="active" i18n="@@publisher.active">Ohne Archiv</mat-option>
+              }
               <mat-option value="draft" i18n="@@book.draft">Entwurf</mat-option>
               <mat-option value="published" i18n="@@book.published">Veröffentlicht</mat-option>
               <mat-option value="changed" i18n="@@book.changes"
                 >Unveröffentlichte Änderungen</mat-option
               >
-              <mat-option value="archived" i18n="@@publisher.archived">Archiviert</mat-option>
-              <mat-option value="all" i18n="@@publisher.all">Alle inkl. Archiv</mat-option>
+              @if (!simple) {
+                <mat-option value="archived" i18n="@@publisher.archived">Archiviert</mat-option>
+                <mat-option value="all" i18n="@@publisher.all">Alle inkl. Archiv</mat-option>
+              }
             </mat-select>
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -385,15 +395,21 @@
               >
                 <mat-icon aria-hidden="true">visibility</mat-icon>
               </a>
-              <a
-                mat-icon-button
-                [attr.aria-label]="publicationLabel"
-                [matTooltip]="publicationLabel"
-                [attr.aria-describedby]="'name-' + item.quizId"
-                [routerLink]="busy() ? null : [item.quizId, 'release']"
-              >
-                <mat-icon aria-hidden="true">link</mat-icon>
-              </a>
+              @if (simple) {
+                @if (item.address; as address) {
+                  <app-quiz-link [address]="address" [describedBy]="'name-' + item.quizId" />
+                }
+              } @else {
+                <a
+                  mat-icon-button
+                  [attr.aria-label]="publicationLabel"
+                  [matTooltip]="publicationLabel"
+                  [attr.aria-describedby]="'name-' + item.quizId"
+                  [routerLink]="busy() ? null : [item.quizId, 'release']"
+                >
+                  <mat-icon aria-hidden="true">link</mat-icon>
+                </a>
+              }
               @if (canExport) {
                 <button
                   mat-icon-button

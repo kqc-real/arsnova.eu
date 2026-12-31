@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -212,6 +212,13 @@ export class PublisherPublicationComponent {
   readonly can = (action: PublisherAction) => this.scope.workspace.actions.includes(action);
 
   constructor() {
+    if (this.scope.identity?.editorialMode === 'SIMPLE') {
+      void inject(Router).navigate(['../../'], {
+        relativeTo: inject(ActivatedRoute),
+        replaceUrl: true,
+      });
+      return;
+    }
     this.destroy.onDestroy(() => {
       this.controller?.abort();
       this.prompt?.close();

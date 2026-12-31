@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { PublisherProtectionSchema, PublisherProtectionStatusSchema } from './publisher';
-import { PublisherDraftSchema, PublisherGetQuizSchema } from './publisher-quiz';
+import {
+  PublisherDraftSchema,
+  PublisherGetQuizSchema,
+  PublisherSecretSchema,
+} from './publisher-quiz';
 
 // Ein Entwurf darf vorübergehend keine aktiven Fragen enthalten.
 // Eine freigegebene Fassung muss die Live-Auswahl dagegen überstehen.
@@ -21,7 +25,7 @@ const adjustments = z.strictObject({
 });
 
 // Der Auftrag bezeichnet den geprüften Entwurf, den Zeiger und die Linkfreigabe.
-// Aktivieren und Regeln setzen sind immer eigene, separat autorisierte Aktionen.
+// Im erweiterten Modell sind Aktivieren und Regeln setzen separat autorisierte Aktionen.
 const expected = PublisherGetQuizSchema.extend({
   expectedRevision: revision,
   expectedPolicyRevision: revision,
@@ -53,19 +57,7 @@ export const PublisherLaunchPolicySchema = policy.extend({
   choice: PublisherProtectionSchema.nullable().optional(),
   protection: z
     .discriminatedUnion('mode', [
-      z.strictObject({ mode: z.literal('NONE') }),
-      z.strictObject({
-        mode: z.literal('PASSWORD'),
-        secret: z
-          .string()
-          .min(12)
-          .max(256)
-          .refine((v) => v.trim().length >= 12),
-      }),
-      z.strictObject({
-        mode: z.literal('TOKEN'),
-        secret: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/),
-      }),
+      ...PublisherSecretSchema.options,
       z.strictObject({ mode: z.literal('REVOKE') }),
     ])
     .optional(),

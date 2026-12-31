@@ -27,8 +27,20 @@ const db = vi.hoisted(() => ({
     updateManyAndReturn: vi.fn(),
   },
   publisherProfile: { findUnique: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() },
-  publisherAccount: { findFirst: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
-  publisherMembership: { findFirst: vi.fn(), findMany: vi.fn(), delete: vi.fn(), update: vi.fn() },
+  publisherWorkspace: { findFirst: vi.fn(), upsert: vi.fn() },
+  publisherAccount: {
+    findUniqueOrThrow: vi.fn(),
+    findFirst: vi.fn(),
+    findUnique: vi.fn(),
+    updateMany: vi.fn(),
+  },
+  publisherMembership: {
+    create: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    delete: vi.fn(),
+    update: vi.fn(),
+  },
 }));
 vi.mock('../db', () => ({ prisma: db }));
 vi.mock('../redis', () => ({ getRedis: () => redis }));
@@ -192,6 +204,7 @@ describe('Publisher', () => {
         branding: profile.branding,
         locales: ['de'],
         editorialAccess: true,
+        editorialMode: 'ADVANCED',
         creation: 'EDITORIAL',
       });
       db.publisherProfile.findUnique.mockResolvedValue(null);
@@ -496,6 +509,7 @@ describe('Publisher', () => {
       locales: request.profile.locales,
       creation: 'LOCAL_AND_EDITORIAL',
       editorialAccess: true,
+      editorialMode: 'ADVANCED',
     });
   });
   it('zeigt für arsnova.click gegenüber Testrevision 2 nur die geänderte Ergebnisregel', async () => {
@@ -1452,6 +1466,192 @@ describe('Publisher', () => {
       updatedByAccountId: account.id,
     };
     const source = { sourceQuizId: document.quiz.sourceQuizId };
+
+    describe('0c.1a · SIMPLE', () => {
+      const config = {
+        ...profile,
+        schemaVersion: 2,
+        editorialMode: 'SIMPLE',
+        startProtection: { allowed: ['PASSWORD', 'OPEN'], default: 'PASSWORD' },
+      };
+      const release = {
+        requestId: randomUUID(),
+        expectedProfileVersion: 1,
+        expectedPolicyRevision: 3,
+        protection: { mode: 'NONE' as const },
+      };
+      const link = { domain: profile.domain, locale: 'de', slug: randomUUID() };
+      const current = {
+        ...row,
+        ...source,
+        revision: 2,
+        bookLink: link,
+        policyRevision: 3,
+        linkEnabled: true,
+        launchOverride: 'NONE',
+        launchAccessMode: 'NONE',
+        launchSecretHash: null,
+        publishedVersionId: randomUUID(),
+        currentPublication: { number: 1 },
+      };
+      beforeEach(() => {
+        db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: config });
+        db.publisherQuiz.findFirst.mockResolvedValue(current);
+        db.publisherQuiz.updateManyAndReturn.mockResolvedValue([{ ...row, revision: 2 }]);
+        db.publisherPublication.create.mockResolvedValue({ id: randomUUID() });
+      });
+      it('stellt die Rechte auch für bisherige Admins um und verweigert getrennte Freigaben', async () => {
+        const presentation = await publisherRouter.createCaller({}).presentation();
+        expect(presentation?.editorialMode).toBe('SIMPLE');
+        expect(presentation).not.toHaveProperty('workspaces');
+        expect(presentation).not.toHaveProperty('startProtection');
+        expect((await caller.whoami()).workspaces[0]).toMatchObject({
+          role: 'EDITOR',
+          actions: ['VIEW', 'EDIT', 'EXPORT_QUIZ', 'EXPORT_WORKSPACE'],
+        });
+        for (const call of [
+          caller.members({ workspaceId }),
+          caller.changeMembership(change),
+          caller.transferAdministration(transfer),
+          caller.listPublications(target),
+          caller.publishQuiz({
+            ...target,
+            requestId: randomUUID(),
+            expectedRevision: 1,
+            expectedPolicyRevision: 3,
+            expectedPublishedVersionId: null,
+          }),
+        ]) {
+          await expect(call).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        }
+        db.publisherMembership.findFirst.mockResolvedValue({ ...membership, role: 'READER' });
+        await expect(caller.getQuiz(target)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        expect(db.publisherQuiz.findFirst).not.toHaveBeenCalled();
+      });
+      it('prüft Konto bei Suche, Detail, Export und Änderungen', async () => {
+        db.$queryRaw.mockResolvedValue([]);
+        await caller.listQuizzes({ workspaceId, limit: 10, search: 'Test' });
+        expect(db.$queryRaw.mock.calls[0][0].values).toContain(account.id);
+        db.publisherQuiz.findFirst.mockResolvedValue(null);
+        for (const call of [
+          caller.getQuiz(target),
+          caller.exportQuiz({ ...target, expectedRevision: 1 }),
+          caller.saveQuiz(save),
+        ]) {
+          await expect(call).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        }
+        for (const [args] of db.publisherQuiz.findFirst.mock.calls)
+          expect(args.where).toMatchObject({
+            createdByAccountId: account.id,
+            workspaceId,
+            id: quizId,
+          });
+        expect(db.publisherQuiz.updateManyAndReturn).not.toHaveBeenCalled();
+      });
+      it('exportiert nur eigene Vorlagen ohne Veröffentlichungshistorie und Geheimnisse', async () => {
+        db.publisherQuiz.findMany.mockResolvedValue([{ document }]);
+        const file = await caller.exportWorkspace({ workspaceId });
+        expect(file.documents).toHaveLength(1);
+        expect(file).not.toHaveProperty('restorations');
+        expect(db.publisherQuiz.findMany.mock.calls[0][0]).toMatchObject({
+          where: { workspaceId, createdByAccountId: account.id },
+          select: { document: true },
+        });
+      });
+      it('speichert und aktiviert dieselbe Adresse in einer Transaktion ohne Anpassungsrechte', async () => {
+        const result = await caller.saveQuiz({ ...save, release });
+        expect(result.simple).toEqual({
+          address: 'https://' + profile.domain + '/de/publisher/book/' + link.slug,
+          policyRevision: 4,
+        });
+        expect(db.publisherQuiz.updateManyAndReturn.mock.calls[0][0].where).toMatchObject({
+          revision: 1,
+          createdByAccountId: account.id,
+        });
+        expect(db.publisherQuiz.update.mock.calls[0][0].data).toMatchObject({
+          linkEnabled: true,
+          allowSelection: false,
+          allowGameOptions: false,
+          launchAccessMode: 'NONE',
+          launchSecretHash: null,
+        });
+        expect(db.publisherBookLink.create).not.toHaveBeenCalled();
+        expect(db.$transaction).toHaveBeenCalledTimes(1);
+      });
+      it('liefert für die Neuanlage mit Passwort nur die Adresse zurück und veröffentlicht Importe nie automatisch', async () => {
+        db.publisherQuiz.create.mockResolvedValue(row);
+        db.publisherQuiz.findFirst.mockResolvedValue({
+          ...current,
+          revision: 1,
+          policyRevision: 1,
+          publishedVersionId: null,
+          currentPublication: null,
+          bookLink: null,
+        });
+        db.publisherBookLink.create.mockResolvedValue(link);
+        await caller.createQuiz({ workspaceId, document });
+        expect(db.publisherPublication.create).not.toHaveBeenCalled();
+        const secret = randomUUID();
+        const result = await caller.createQuiz({
+          workspaceId,
+          document,
+          release: {
+            ...release,
+            expectedPolicyRevision: null,
+            protection: { mode: 'PASSWORD', secret },
+          },
+        });
+        expect(result.simple?.address).toContain(link.slug);
+        expect(JSON.stringify(result)).not.toContain(secret);
+        expect(db.publisherQuiz.update.mock.calls[0][0].data.launchSecretHash).toMatch(
+          /^scrypt-v1/,
+        );
+      });
+      it('weist unbekannte, doppelte, veraltete oder unzulässige Freigaben zurück', async () => {
+        for (const bad of [
+          { expectedProfileVersion: 2 },
+          { expectedPolicyRevision: 4 },
+          { protection: { mode: 'TOKEN' as const, secret: 'x'.repeat(32) } },
+        ]) {
+          await expect(
+            caller.saveQuiz({ ...save, release: { ...release, ...bad } }),
+          ).rejects.toThrow();
+        }
+        db.publisherQuiz.findFirst.mockResolvedValue({ ...current, linkEnabled: false });
+        await expect(
+          caller.saveQuiz({ ...save, release: { ...release, protection: { mode: 'KEEP' } } }),
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+        db.publisherPublication.findUnique.mockResolvedValue({ id: randomUUID() });
+        await expect(caller.saveQuiz({ ...save, release })).rejects.toMatchObject({
+          code: 'CONFLICT',
+        });
+        db.publisherProfile.findUnique.mockResolvedValue({ version: 1, configuration: profile });
+        await expect(caller.saveQuiz({ ...save, release })).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        expect(db.publisherPublication.create).not.toHaveBeenCalled();
+      });
+      it('ermöglicht die Bereitstellung ohne Admin und schützt die Rückkehr zu ADVANCED', async () => {
+        db.publisherWorkspace.upsert.mockResolvedValue({ id: workspaceId });
+        db.publisherAccount.findUniqueOrThrow.mockResolvedValue(account);
+        db.publisherMembership.create.mockResolvedValue({ workspaceId, accountId: account.id });
+        await runPublisherOperation({
+          operation: 'link',
+          username: 'test-1',
+          workspace: 'Team',
+          rights: { role: 'EDITOR', grants: [] },
+        });
+        expect(db.publisherMembership.findFirst).not.toHaveBeenCalled();
+        db.publisherWorkspace.findFirst.mockResolvedValue({ id: workspaceId });
+        db.publisherProfile.findUnique.mockImplementation(({ where }) =>
+          where.activeSlot ? { version: 1, configuration: config } : null,
+        );
+        await expect(activatePublisherProfile({ ...profile, version: 2 }, 1)).rejects.toThrow(
+          'administrator',
+        );
+        expect(db.publisherProfile.upsert).not.toHaveBeenCalled();
+      });
+    });
     trpcDodIt(
       {
         procedure: 'publisher.exportWorkspace',
@@ -1533,6 +1733,7 @@ describe('Publisher', () => {
         },
       ]);
       const file = await caller.exportWorkspace({ workspaceId });
+      if (!('restorations' in file)) throw new Error('Missing archive');
       const entry = { ...file.restorations[0], document: file.documents[0] };
       return {
         workspaceId,

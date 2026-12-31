@@ -174,13 +174,36 @@ export const PublisherListQuizzesSchema = PublisherWorkspaceInputSchema.extend({
   message: 'Use either status or includeArchived',
 });
 export const PublisherGetQuizSchema = PublisherWorkspaceInputSchema.extend({ quizId: z.uuid() });
+export const PublisherSecretSchema = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('NONE') }),
+  z.strictObject({
+    mode: z.literal('PASSWORD'),
+    secret: z
+      .string()
+      .min(12)
+      .max(256)
+      .refine((v) => v.trim().length >= 12),
+  }),
+  z.strictObject({ mode: z.literal('TOKEN'), secret: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/) }),
+]);
+
+// Ohne ausdrücklichen Auftrag bleibt auch ein Import immer ein Entwurf.
+const release = z.strictObject({
+  requestId: z.uuid(),
+  expectedProfileVersion: revision,
+  expectedPolicyRevision: revision.nullable(),
+  protection: z.union([PublisherSecretSchema, z.strictObject({ mode: z.literal('KEEP') })]),
+});
+export type PublisherSimpleRelease = z.infer<typeof release>;
 export const PublisherCreateQuizSchema = PublisherWorkspaceInputSchema.extend({
   document: QuizImportSchema.superRefine(validateDraft),
+  release: release.optional(),
 });
 export const PublisherDraftSchema = QuizExportV2Schema.superRefine(validateDraft);
 export const PublisherSaveQuizSchema = PublisherGetQuizSchema.extend({
   expectedRevision: revision,
   document: PublisherDraftSchema,
+  release: release.optional(),
 });
 
 export const PublisherLegacyWorkspaceExportSchema = z.strictObject({
@@ -211,6 +234,10 @@ export const PublisherQuizPageSchema = z.strictObject({
     .array(
       PublisherQuizSummarySchema.extend({
         publishedRevision: revision.nullable(),
+        address: z
+          .url({ protocol: /^https$/ })
+          .nullable()
+          .optional(),
         publishedAt: z.iso.datetime().nullable(),
       }),
     )
@@ -220,6 +247,12 @@ export const PublisherQuizPageSchema = z.strictObject({
 export const PublisherQuizDetailSchema = PublisherQuizSummarySchema.extend({
   document: QuizExportV2Schema,
   startProtection: PublisherProtectionStatusSchema.optional(),
+  simple: z
+    .strictObject({
+      policyRevision: revision,
+      address: z.url({ protocol: /^https$/ }).nullable(),
+    })
+    .optional(),
 });
 
 export type PublisherQuizStatus = z.infer<typeof PublisherQuizStatusSchema>;

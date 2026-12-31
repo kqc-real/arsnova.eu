@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import {
   PUBLISHER_TOKEN_HEADER,
+  simpleEditorial,
   PublisherTokenSchema,
   type PublisherChangePassword,
 } from '@arsnova/shared-types';
@@ -100,7 +101,12 @@ export async function loginPublisher(username: string, password: string) {
       id: account.id,
       credentialVersion: account.credentialVersion,
       active: true,
-      memberships: { some: { workspace: { active: true } } },
+      memberships: {
+        some: {
+          workspace: { active: true },
+          ...(simpleEditorial(profile) && { role: { not: 'READER' as const } }),
+        },
+      },
     },
     data: { lastLoginAt: new Date() },
   });
@@ -188,7 +194,12 @@ export async function rotatePublisherPassword(request: PasswordRequest) {
         id: account.id,
         active: true,
         credentialVersion: account.credentialVersion,
-        memberships: { some: { workspace: { active: true } } },
+        memberships: {
+          some: {
+            workspace: { active: true },
+            ...(session && simpleEditorial(profile) && { role: { not: 'READER' as const } }),
+          },
+        },
       },
       data: { passwordHash, credentialVersion: { increment: 1 } },
     });

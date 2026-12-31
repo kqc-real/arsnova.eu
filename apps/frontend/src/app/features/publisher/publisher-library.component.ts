@@ -39,6 +39,7 @@ import {
   restoreSizeWarning,
   type WorkspaceDownload,
 } from './publisher-workspace-files';
+import { QuizLinkComponent } from '../quiz/quiz-link.component';
 import { PublisherZipComponent } from './publisher-zip.component';
 import { decodeQuizJson } from '../quiz/data/quiz-import-utf8';
 import { generateUuid } from '../quiz/data/quiz-store.service';
@@ -64,6 +65,7 @@ import { focusVisible, injectPublicationTime } from './publisher-workspace.compo
     MatFormFieldModule,
     MatInputModule,
     PublisherZipComponent,
+    QuizLinkComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./publisher-workspace.component.scss', './publisher-library.component.scss'],
@@ -104,6 +106,7 @@ export class PublisherLibraryComponent {
   private readonly moreButton = viewChild('moreButton', { read: ElementRef<HTMLButtonElement> });
   private creating = false;
   readonly demoUrl = this.scope.profile.demoMode ? resolveLocalizedAppUrl('/demo') : null;
+  readonly simple = this.scope.identity.editorialMode === 'SIMPLE';
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
   readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
   readonly canExport = this.scope.workspace.actions.includes('EXPORT_QUIZ');

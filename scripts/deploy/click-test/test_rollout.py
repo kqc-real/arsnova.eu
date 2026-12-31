@@ -215,7 +215,7 @@ class PlanTest(unittest.TestCase):
         for current, target in [
             (9, 10), (10, 9), (9, 11), (11, 9), (10, 11), (11, 10),
             (11, 12), (12, 11), (10, 12), (12, 9), (12, 13), (13, 12),
-            (11, 13), (13, 11), (9, 13), (13, 10),
+            (11, 13), (13, 11), (9, 13), (13, 10), (13, 14), (14, 13), (11, 14), (14, 11),
         ]:
             profile, preview = profile_change()
             profile["version"] = preview["proposedVersion"] = target
@@ -224,6 +224,10 @@ class PlanTest(unittest.TestCase):
                 if {current, target} == {11, 12}:
                     preview["changes"].clear()
                 preview["changes"].append({"field": "classroomDemo"})
+            if 14 in (current, target):
+                if 13 in (current, target):
+                    preview["changes"].clear()
+                preview["changes"].append({"field": "editorialMode"})
             if 9 in (current, target):
                 preview["changes"].append({"field": "features"})
             with patch.object(r, "profile_request", return_value=preview):
@@ -467,6 +471,9 @@ assert.equal(activeConnection("5: 030012AC:0BB8 040012AC:BB00 01"), false);
             response = responses[10][1].replace(wrong, wrong.replace("false", "true") if "false" in wrong else wrong.replace("true", "false"))
             with patch.object(r, "command", side_effect=[health, response, html] * 3), patch.object(r, "transport_probe"), self.assertRaises(RuntimeError):
                 r.public(TARGET)
+        wrong_mode = responses[14][1].replace('"editorialMode": "SIMPLE"', '"editorialMode": "ADVANCED"')
+        with patch.object(r, "command", side_effect=[health, wrong_mode, html] * 3), self.assertRaisesRegex(RuntimeError, "Instanzprofil"):
+            r.public(TARGET)
         wrong_logo = json.loads(json.dumps(templates[11]))
         wrong_logo["branding"]["design"]["report"]["logoPath"] = "/publisher-assets/buch-192.png"
         with patch.object(r, "command", side_effect=[health, data(wrong_logo), html] * 3), self.assertRaisesRegex(RuntimeError, "Instanzprofil"):
