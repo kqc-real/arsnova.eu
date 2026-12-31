@@ -1981,7 +1981,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       return this.selectedAnswerIds().size > 0;
     }
     if (this.isShortText()) {
-      return this.freeTextValue().trim().length > 0 && this.shortTextValidationError() === null;
+      return this.shortTextNormalizedValue().length > 0 && this.shortTextValidationError() === null;
     }
     if (this.isNumericEstimate()) {
       return this.numericValidationError() === null && this.numericParsedValue() !== null;
@@ -2037,6 +2037,9 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     }
 
     return normalizeShortTextValue(this.freeTextValue(), {
+      evaluationMode: usesNumericShortTextEvaluation(q.shortTextEvaluationKind)
+        ? undefined
+        : q.shortTextEvaluationMode,
       caseSensitive: true,
       trimWhitespace: q.shortTextTrimWhitespace ?? true,
       normalizeWhitespace: q.shortTextNormalizeWhitespace ?? true,
@@ -2050,7 +2053,12 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
 
     const trimsWhitespace = q.shortTextTrimWhitespace ?? true;
     const normalizesWhitespace = q.shortTextNormalizeWhitespace ?? true;
-    return trimsWhitespace || normalizesWhitespace ? null : this.shortTextMaxLength();
+    const ignoresEndPunctuation =
+      !usesNumericShortTextEvaluation(q.shortTextEvaluationKind) &&
+      q.shortTextEvaluationMode === 'exact_ignore_end_punctuation';
+    return trimsWhitespace || normalizesWhitespace || ignoresEndPunctuation
+      ? null
+      : this.shortTextMaxLength();
   });
   readonly shortTextSolutions = computed(() => {
     const q = this.currentQuestion();
@@ -2552,7 +2560,7 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
       answerReady = this.selectedAnswerIds().size > 0;
     } else if (this.isShortText()) {
       answerReady =
-        this.freeTextValue().trim().length > 0 && this.shortTextValidationError() === null;
+        this.shortTextNormalizedValue().length > 0 && this.shortTextValidationError() === null;
     } else if (this.isFreetext()) {
       answerReady = this.freeTextValue().trim().length > 0;
     } else if (this.isRating()) {
@@ -7226,18 +7234,11 @@ export class SessionVoteComponent implements OnInit, OnDestroy {
     const shortTextEvaluationKind =
       q.type === 'SHORT_TEXT' ? resolveShortTextEvaluationKind(q.shortTextEvaluationKind) : null;
     const answerIds = overrideIds ?? [...this.selectedAnswerIds()];
-    const preserveShortTextWhitespace =
-      q.type === 'SHORT_TEXT' &&
-      shortTextEvaluationKind === 'text' &&
-      ((q.shortTextTrimWhitespace ?? true) === false ||
-        (q.shortTextNormalizeWhitespace ?? true) === false);
     const freeText =
-      q.type === 'FREETEXT'
-        ? this.freeTextValue().trim()
-        : q.type === 'SHORT_TEXT'
-          ? preserveShortTextWhitespace
-            ? this.freeTextValue()
-            : this.freeTextValue().trim()
+      shortTextEvaluationKind === 'text'
+        ? this.shortTextNormalizedValue()
+        : q.type === 'FREETEXT' || q.type === 'SHORT_TEXT'
+          ? this.freeTextValue().trim()
           : undefined;
     const rating = q.type === 'RATING' ? (this.ratingValue() ?? undefined) : undefined;
     const numericValue =

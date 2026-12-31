@@ -229,38 +229,41 @@ describe('vote.submit', () => {
     );
   });
 
-  it('vergibt für SURVEY immer 0 Punkte', async () => {
-    prismaMock.question.findFirst.mockResolvedValue({
-      id: 'question-1',
-      quizId: 'quiz-1',
-      type: 'SURVEY',
-      difficulty: 'MEDIUM',
-      shortTextMaxLength: null,
-      shortTextCaseSensitive: false,
-      ratingMin: null,
-      ratingMax: null,
-      answers: [
-        { id: ANSWER_ID_1, text: 'A', isCorrect: false },
-        { id: ANSWER_ID_2, text: 'B', isCorrect: false },
-      ],
-    });
+  it.each([[[ANSWER_ID_1]], [[ANSWER_ID_1, ANSWER_ID_2]]])(
+    'vergibt für SURVEY immer 0 Punkte bei %j',
+    async (ids) => {
+      prismaMock.question.findFirst.mockResolvedValue({
+        id: 'question-1',
+        quizId: 'quiz-1',
+        type: 'SURVEY',
+        difficulty: 'MEDIUM',
+        shortTextMaxLength: null,
+        shortTextCaseSensitive: false,
+        ratingMin: null,
+        ratingMax: null,
+        answers: [
+          { id: ANSWER_ID_1, text: 'A', isCorrect: false },
+          { id: ANSWER_ID_2, text: 'B', isCorrect: false },
+        ],
+      });
 
-    await caller.submit({
-      sessionId: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
-      participantId: '7290465d-5982-4b3d-ab47-a2088830d4b0',
-      questionId: '7ed3cc25-3179-4a91-9dc3-acc00971fb46',
-      answerIds: [ANSWER_ID_1],
-    });
+      await caller.submit({
+        sessionId: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+        participantId: '7290465d-5982-4b3d-ab47-a2088830d4b0',
+        questionId: '7ed3cc25-3179-4a91-9dc3-acc00971fb46',
+        answerIds: ids,
+      });
 
-    expect(prismaMock.vote.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          score: 0,
-          selectedAnswers: { create: [{ answerOptionId: ANSWER_ID_1 }] },
+      expect(prismaMock.vote.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            score: 0,
+            selectedAnswers: { create: ids.map((answerOptionId) => ({ answerOptionId })) },
+          }),
         }),
-      }),
-    );
-  });
+      );
+    },
+  );
 
   trpcDodIt(
     {
@@ -1439,6 +1442,43 @@ describe('vote.submit', () => {
       participantId: '7290465d-5982-4b3d-ab47-a2088830d4b0',
       questionId: '7ed3cc25-3179-4a91-9dc3-acc00971fb46',
       freeText: '  Ada   Lovelace  ',
+    });
+
+    expect(prismaMock.vote.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          score: 2000,
+          freeText: 'Ada Lovelace',
+          selectedAnswers: undefined,
+          streakCount: 1,
+        }),
+      }),
+    );
+  });
+
+  it('ignoriert Endzeichen bei der Längenprüfung, Wertung und Speicherung', async () => {
+    prismaMock.question.findFirst.mockResolvedValue({
+      id: 'question-1',
+      quizId: 'quiz-1',
+      type: 'SHORT_TEXT',
+      difficulty: 'MEDIUM',
+      shortTextMaxLength: 12,
+      shortTextEvaluationMode: 'exact_ignore_end_punctuation',
+      shortTextToleranceLevel: 'none',
+      shortTextCaseSensitive: false,
+      ratingMin: null,
+      ratingMax: null,
+      answers: [
+        { id: ANSWER_ID_1, text: 'Ada Lovelace', isCorrect: true },
+        { id: ANSWER_ID_2, text: 'A. Lovelace', isCorrect: true },
+      ],
+    });
+
+    await caller.submit({
+      sessionId: '6a8edced-5f8f-4cfa-9176-454fac9570ad',
+      participantId: '7290465d-5982-4b3d-ab47-a2088830d4b0',
+      questionId: '7ed3cc25-3179-4a91-9dc3-acc00971fb46',
+      freeText: '  Ada   Lovelace!?  ',
     });
 
     expect(prismaMock.vote.create).toHaveBeenCalledWith(

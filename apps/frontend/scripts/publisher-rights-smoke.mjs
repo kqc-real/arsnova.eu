@@ -177,10 +177,10 @@ async function exercise(browser, instance, locales) {
       await page.goto(origin + '/' + locale + '/publisher/login');
       await root.locator('a[href]').waitFor();
       await visible(page, 'app-publisher', allowed, {
-        MANAGE_MEMBERS: 'button[matbutton="tonal"]',
+        MANAGE_MEMBERS: 'button[matbutton="tonal"]:not([name="changeButton"])',
       });
       if (role === 'ADMIN') {
-        await root.locator('button[matbutton="tonal"]').press('Enter');
+        await root.locator('button[matbutton="tonal"]:not([name="changeButton"])').press('Enter');
         await root.locator('li').first().waitFor();
       }
       await root.locator('a[href]').press('Enter');
@@ -190,13 +190,13 @@ async function exercise(browser, instance, locales) {
         VIEW: '.entry a[href*="/preview?"]',
         EDIT: '.entry a[href$="/' + target.quizId + '"]',
         EXPORT_QUIZ: '.entry button',
-        EXPORT_WORKSPACE: 'div.tools button:nth-of-type(3)',
+        EXPORT_WORKSPACE: 'div.tools > button[matbutton="outlined"]:not(input + button)',
       });
       if (role === 'EDITOR' && !grants.length) await checkButtonColors(page);
       if (index < locales.length) await layout(page, library);
       await page.locator(library + ' .entry a[href$="/release"]').press('Enter');
       await language(page, locale, releasePath, panel + ' .tools a');
-      await page.locator(panel + ' .print').waitFor();
+      await page.locator(panel + ' .link-state').waitFor();
       await visible(page, panel, allowed, {
         PUBLISH: '.publish',
         REPUBLISH: '.again',
@@ -209,7 +209,7 @@ async function exercise(browser, instance, locales) {
       await direct(person, book, allowed);
       await change('READER');
       await page.reload();
-      await page.locator(panel + ' .print').waitFor();
+      await page.locator(panel + ' .link-state').waitFor();
       assert.equal(
         await page.locator(panel + ' :is(.publish,.again,form,.toggle,.archive,.delete)').count(),
         0,

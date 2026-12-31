@@ -510,9 +510,145 @@
         <source>Import aus arsnova.click prüfen</source>
         <target>Verifica l’importazione da arsnova.click</target>
       </trans-unit>
-      <trans-unit id="publisher.clickConfidence" datatype="html">
-        <source>Fragen mit Selbsteinschätzung</source>
-        <target>Domande con autovalutazione</target>
+      <trans-unit id="publisher.clickExtraTeams" datatype="html">
+        <source>Prüfe die Teams. Nur die ersten acht Gruppen werden übernommen.</source>
+        <target>Controlla le squadre. Verranno importati solo i primi otto gruppi.</target>
+      </trans-unit>
+      <trans-unit id="quizImport.surveyMultiple" datatype="html">
+        <source>Prüfe die Umfrage. Jetzt sind mehrere Antworten möglich, bisher nur eine.</source>
+        <target>Controlla il sondaggio. Ora sono possibili più risposte anziché una sola.</target>
+      </trans-unit>
+      <trans-unit id="publisher.clickSurveyMultiple" datatype="html">
+        <source>Bei der Umfrage in Frage <x id="number" equiv-text="questionNumber"/> sind jetzt mehrere Antworten möglich. Bisher war nur eine erlaubt.</source>
+        <target>Il sondaggio della domanda <x id="number" equiv-text="questionNumber"/> ora ammette più risposte. Prima se ne poteva scegliere solo una.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipAll" datatype="html">
+        <source>Alle Quizze</source>
+        <target>Tutti i quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipAllow" datatype="html">
+        <source>Änderungen für dieses Quiz akzeptieren</source>
+        <target>Accetta le modifiche a questo quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipBack" datatype="html">
+        <source>Zurück zu den Entwürfen</source>
+        <target>Torna alle bozze</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipBlocked" datatype="html">
+        <source>Gesperrt</source>
+        <target>Bloccati</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipError" datatype="html">
+        <source>Die ZIP-Datei lässt sich nicht prüfen. Verwende ein unverschlüsseltes Archiv mit bis zu 1.000 JSON-Dateien, höchstens 25 MB und entpackt bis zu 50 MB.</source>
+        <target>Impossibile verificare il file ZIP. Usa un archivio non cifrato con al massimo 1.000 file JSON, fino a 25 MB compressi e 50 MB estratti.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipExcluded" datatype="html">
+        <source>Aussortiert</source>
+        <target>Esclusi</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipFilter" datatype="html">
+        <source>Anzeigen</source>
+        <target>Mostra</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipFinish" datatype="html">
+        <source>Import abgeschlossen. Offene Fälle bleiben in der Auswahl.</source>
+        <target>Importazione completata. Gli elementi in sospeso restano nella selezione.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipHelp" datatype="html">
+        <source>Wähle ab, was du nicht übernehmen möchtest. Nur ausgewählte, bereite Quizze werden als neue Entwürfe gespeichert.</source>
+        <target>Deseleziona i quiz da escludere. Solo quelli selezionati e pronti saranno salvati come nuove bozze.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipImport" datatype="html">
+        <source><x id="count" equiv-text="count"/> Entwürfe importieren</source>
+        <target>Importa <x id="count" equiv-text="count"/> bozze</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipImporting" datatype="html">
+        <source>Entwürfe werden gespeichert …</source>
+        <target>Salvataggio delle bozze…</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipIssues" datatype="html">
+        <source>Nur Probleme</source>
+        <target>Solo problemi</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipLeave" datatype="html">
+        <source>Beim Verlassen gehen offene Auswahlentscheidungen verloren.</source>
+        <target>Uscendo perderai le selezioni in sospeso.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipLoading" datatype="html">
+        <source>ZIP-Datei wird geprüft …</source>
+        <target>Verifica del file ZIP…</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipName" datatype="html">
+        <source>Titel A–Z</source>
+        <target>Titolo A–Z</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipNoMatch" datatype="html">
+        <source>Keine Treffer. Ändere die Suche oder den Filter.</source>
+        <target>Nessun risultato. Cambia la ricerca o il filtro.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipOne" datatype="html">
+        <source>1 Entwurf importieren</source>
+        <target>Importa 1 bozza</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipOpen" datatype="html">
+        <source>ZIP importieren</source>
+        <target>Importa ZIP</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipSolutions" datatype="html">
+        <source>Frage <x id="number" equiv-text="number"/> hat <x id="count" equiv-text="count"/> Musterlösungen. Erlaubt sind höchstens <x id="max" equiv-text="max"/>.</source>
+        <target>La domanda <x id="number" equiv-text="number"/> ha <x id="count" equiv-text="count"/> risposte accettate. Il limite è <x id="max" equiv-text="max"/>.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipOptions" datatype="html">
+        <source>Frage <x id="number" equiv-text="number"/> hat <x id="count" equiv-text="count"/> Antwortoptionen. Erlaubt sind höchstens <x id="max" equiv-text="max"/>.</source>
+        <target>La domanda <x id="number" equiv-text="number"/> ha <x id="count" equiv-text="count"/> opzioni. Il limite è <x id="max" equiv-text="max"/>.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipOrder" datatype="html">
+        <source>Sortieren</source>
+        <target>Ordina</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipPriority" datatype="html">
+        <source>Probleme zuerst</source>
+        <target>Prima i problemi</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipReady" datatype="html">
+        <source>Bereit</source>
+        <target>Pronti</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipRejected" datatype="html">
+        <source>Der Server hat dieses Quiz abgelehnt. Prüfe die Datei und die Instanzvorgaben.</source>
+        <target>Il server ha rifiutato il quiz. Verifica il file e le regole dell’istanza.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipReview" datatype="html">
+        <source>Prüfen</source>
+        <target>Da verificare</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipSaved" datatype="html">
+        <source>Gespeichert</source>
+        <target>Salvati</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipSearch" datatype="html">
+        <source>Titel oder Dateiname</source>
+        <target>Titolo o nome del file</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipSelected" datatype="html">
+        <source>Ausgewählt</source>
+        <target>Selezionati</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipStop" datatype="html">
+        <source>Nach diesem Quiz stoppen</source>
+        <target>Ferma dopo questo quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipStopped" datatype="html">
+        <source>Import angehalten. Bereits gespeicherte Entwürfe bleiben erhalten.</source>
+        <target>Importazione interrotta. Le bozze salvate vengono conservate.</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipTitle" datatype="html">
+        <source>Quizze auswählen</source>
+        <target>Seleziona i quiz</target>
+      </trans-unit>
+      <trans-unit id="publisher.zipUncertain" datatype="html">
+        <source>Speicherung unklar. Prüfe die Entwurfsliste, bevor du diese Datei erneut importierst.</source>
+        <target>Salvataggio non confermato. Controlla le bozze prima di importare di nuovo il file.</target>
       </trans-unit>
       <trans-unit id="publisher.clickCount" datatype="html">
         <source>Anzahl importierbarer Fragen</source>
@@ -522,17 +658,9 @@
         <source>Übersprungene Fragen</source>
         <target>Domande ignorate</target>
       </trans-unit>
-      <trans-unit id="publisher.clickMapped" datatype="html">
-        <source>Fragen mit geändertem Typ</source>
-        <target>Domande con cambio di tipo</target>
-      </trans-unit>
       <trans-unit id="publisher.clickSimplified" datatype="html">
         <source>Fragen mit vereinfachten Einstellungen</source>
         <target>Domande con impostazioni semplificate</target>
-      </trans-unit>
-      <trans-unit id="publisher.clickOptions" datatype="html">
-        <source>Einige Einstellungen oder Sitzungsdaten aus der alten Version entfallen.</source>
-        <target>Alcune impostazioni o alcuni dati della sessione della versione precedente verranno omessi.</target>
       </trans-unit>
       <trans-unit id="publisher.clickConfirm" datatype="html">
         <source>Als Entwurf übernehmen</source>
@@ -12381,46 +12509,6 @@
           <context context-type="linenumber">281</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="quizImport.confidenceMappedMessage" datatype="html">
-        <source>Die Selbsteinschätzung wurde für bewertbare Fragen übernommen.</source>
-        <target>La sicurezza nella risposta è stata applicata alle domande con punteggio.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/quiz/data/quiz-import-normalizer.ts</context>
-          <context context-type="linenumber">303</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="quizImport.confidenceMappedDetailBoth" datatype="html">
-        <source>Aktiviert für <x id="count" equiv-text="count"/> Frage(n) · niedrig: <x id="low" equiv-text="labelLow"/> · hoch: <x id="high" equiv-text="labelHigh"/></source>
-        <target>Domande con sicurezza nella risposta attiva: <x id="count" equiv-text="count"/> · bassa: <x id="low" equiv-text="labelLow"/> · alta: <x id="high" equiv-text="labelHigh"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/quiz/data/quiz-import-normalizer.ts</context>
-          <context context-type="linenumber">315</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="quizImport.confidenceMappedDetailLow" datatype="html">
-        <source>Aktiviert für <x id="count" equiv-text="count"/> Frage(n) · niedrig: <x id="low" equiv-text="labelLow"/></source>
-        <target>Domande con sicurezza nella risposta attiva: <x id="count" equiv-text="count"/> · bassa: <x id="low" equiv-text="labelLow"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/quiz/data/quiz-import-normalizer.ts</context>
-          <context context-type="linenumber">318</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="quizImport.confidenceMappedDetailHigh" datatype="html">
-        <source>Aktiviert für <x id="count" equiv-text="count"/> Frage(n) · hoch: <x id="high" equiv-text="labelHigh"/></source>
-        <target>Domande con sicurezza nella risposta attiva: <x id="count" equiv-text="count"/> · alta: <x id="high" equiv-text="labelHigh"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/quiz/data/quiz-import-normalizer.ts</context>
-          <context context-type="linenumber">321</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="quizImport.confidenceMappedDetail" datatype="html">
-        <source>Aktiviert für <x id="count" equiv-text="count"/> Frage(n)</source>
-        <target>Domande con sicurezza nella risposta attiva: <x id="count" equiv-text="count"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/quiz/data/quiz-import-normalizer.ts</context>
-          <context context-type="linenumber">323</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="2884485998392872156" datatype="html">
         <source>Skalengrenzen sind nur bei Bewertungsfragen zulässig.</source>
         <target>Puoi impostare i limiti della scala solo per le domande di valutazione.</target>
@@ -15365,6 +15453,14 @@
           <context context-type="linenumber">2474</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="quizEdit.shortTextModeEndLabel" datatype="html">
+        <source>Exakt ohne Satzzeichen am Ende</source>
+        <target>Corrispondenza esatta senza punteggiatura finale</target>
+      </trans-unit>
+      <trans-unit id="quizEdit.shortTextModeEndHint" datatype="html">
+        <source>Am Ende zählen Punkte, Kommas, Doppelpunkte, Semikolons, Fragezeichen und Ausrufezeichen nicht. Innerhalb der Antwort bleiben sie wichtig.</source>
+        <target>Alla fine si ignorano punti, virgole, due punti, punti e virgola, punti interrogativi ed esclamativi. All’interno della risposta contano.</target>
+      </trans-unit>
       <trans-unit id="quizEdit.shortTextModeExactLabel" datatype="html">
         <source>Nur exakt gleich</source>
         <target>Solo corrispondenza esatta</target>
@@ -17576,6 +17672,14 @@
           <context context-type="sourcefile">src/app/features/quiz/quiz-list/quiz-list.component.ts</context>
           <context context-type="linenumber">705</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="quizList.import.invalidUtf8" datatype="html">
+        <source>Speichere die Quizdatei als UTF-8 und importiere sie erneut.</source>
+        <target>Salva il file del quiz in UTF-8 e importalo di nuovo.</target>
+      </trans-unit>
+      <trans-unit id="quizList.import.punctuation" datatype="html">
+        <source>Prüfe die Musterlösungen in Frage <x id="number" equiv-text="number"/>. Satzzeichen können die Bewertung ändern.</source>
+        <target>Controlla le risposte accettate per la domanda <x id="number" equiv-text="number"/>. La punteggiatura può influire sulla valutazione.</target>
       </trans-unit>
       <trans-unit id="quizList.import.fileTooLarge" datatype="html">
         <source>Die Datei ist zu groß (maximal <x id="maxBytes" equiv-text="QUIZ_UPLOAD_MAX_PAYLOAD_BYTES"/> Bytes).</source>

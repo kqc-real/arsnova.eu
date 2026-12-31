@@ -1497,26 +1497,7 @@ describe('QuizStoreService', () => {
       numericMax: null,
       numericTwoRounds: false,
     });
-    expect(imported.warnings.some((warning) => warning.kind === 'mapped_question')).toBe(true);
-    expect(
-      imported.warnings.some(
-        (warning) =>
-          warning.questionNumber === 2 &&
-          warning.message === 'Wurde als normale Umfrage importiert.',
-      ),
-    ).toBe(true);
-    expect(
-      imported.warnings.some(
-        (warning) =>
-          warning.questionNumber === 4 &&
-          warning.message === 'Wurde als numerische Schätzfrage importiert.',
-      ),
-    ).toBe(true);
-    expect(
-      imported.warnings.some((warning) =>
-        warning.message.includes('Freitext-Antworten wurden nicht übernommen'),
-      ),
-    ).toBe(false);
+    expect(imported.warnings).toEqual([]);
   });
 
   it('uebernimmt arsnova.click-Sicherheitsgrad fuer bewertbare Fragen', () => {
@@ -1579,11 +1560,7 @@ describe('QuizStoreService', () => {
       confidenceLabelLow: 'Geraten',
       confidenceLabelHigh: 'Sehr sicher',
     });
-    expect(
-      imported.warnings.some((warning) =>
-        warning.message.includes('Selbsteinschätzung wurde für bewertbare Fragen übernommen'),
-      ),
-    ).toBe(true);
+    expect(imported.warnings).toEqual([]);
   });
 
   it('bewertet ungekürzte click-Musterlösungen mit ihren Randzeichen', () => {
@@ -1652,7 +1629,7 @@ describe('QuizStoreService', () => {
       type: 'SHORT_TEXT',
       answers: [{ text: 'Paris', isCorrect: true }],
       shortTextCaseSensitive: false,
-      shortTextEvaluationMode: 'exact',
+      shortTextEvaluationMode: 'exact_ignore_end_punctuation',
       shortTextToleranceLevel: 'none',
       shortTextAllowPartialCredit: false,
       shortTextTrimWhitespace: true,
@@ -1663,16 +1640,10 @@ describe('QuizStoreService', () => {
         (warning) =>
           warning.questionNumber === 1 &&
           warning.message === 'Nicht alle Kurzantwort-Regeln konnten 1:1 übernommen werden.' &&
-          warning.detail === 'configUseKeywords, configUsePunctuation',
+          warning.detail === 'configUseKeywords',
       ),
     ).toBe(true);
-    expect(
-      imported.warnings.some(
-        (warning) =>
-          warning.questionNumber === 1 &&
-          warning.message === 'Doppelte Kurzantwort-Musterlösungen wurden zusammengeführt.',
-      ),
-    ).toBe(true);
+    expect(imported.warnings).toHaveLength(1);
   });
 
   it('importiert arsnova.click-Schaetzfragen mit Dezimalwerten und Toleranzband-Grenzen', () => {
@@ -1739,14 +1710,7 @@ describe('QuizStoreService', () => {
       numericMax: null,
       numericTwoRounds: false,
     });
-    expect(
-      imported.warnings.some(
-        (warning) =>
-          warning.questionNumber === 1 &&
-          warning.detail ===
-            'rangeMin/rangeMax wurden als absolutes Toleranzband übernommen; correctValue wurde als Referenzwert übernommen.',
-      ),
-    ).toBe(true);
+    expect(imported.warnings).toEqual([]);
   });
 
   it('importiert arsnova.click trotz nicht unterstuetzter Typen mit Warnhinweis', () => {

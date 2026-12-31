@@ -22,6 +22,7 @@ import {
   SetTimerAccommodationInputSchema,
   SubmitVoteInputSchema,
   evaluateMatchingAnswer,
+  evaluateShortAnswer,
   evaluateOrderingAnswer,
   evaluateCategorizationAnswer,
   stableShuffleWithContext,
@@ -1550,4 +1551,43 @@ it('T49 kennzeichnet den Kanalexport ausdrücklich und lässt alte Listen unver�
   expect(GetQaQuestionsInputSchema.safeParse({ ...request, channelExport: 'true' }).success).toBe(
     false,
   );
+});
+
+describe('Kurzantworten mit optionalen Satzzeichen am Ende', () => {
+  const score = (solution: string, answer: string, strict = false) =>
+    evaluateShortAnswer({
+      modelAnswers: [solution],
+      studentAnswer: answer,
+      maxPoints: 100,
+      maxLength: solution.length,
+      settings: {
+        evaluationMode: 'exact_ignore_end_punctuation',
+        trimWhitespace: !strict,
+        caseSensitive: strict,
+        toleranceLevel: 'none',
+      },
+    }).points;
+
+  it('ignoriert Endzeichen vor der Längenprüfung und behält die übrigen Regeln bei', () => {
+    expect(score('Arktis', ' arktis!?…  ')).toBe(100);
+    expect(score('Arktis', 'Arktis. !')).toBe(100);
+    expect(score('St. Gallen.', 'St. Gallen')).toBe(100);
+    expect(score('St. Gallen', 'St Gallen!')).toBe(0);
+    expect(score('3,14', '314')).toBe(0);
+    expect(score('C++', 'C')).toBe(0);
+    expect(score('C++', 'C++.')).toBe(100);
+    expect(score('Arktis', 'Arktix.')).toBe(0);
+    expect(score('.', '!')).toBe(0);
+    expect(score(' Rom ', ' Rom. ', true)).toBe(100);
+    expect(score(' Rom ', 'Rom.', true)).toBe(0);
+    expect(score('Rom', 'rom.', true)).toBe(0);
+    expect(
+      evaluateShortAnswer({
+        modelAnswers: ['Arktis'],
+        studentAnswer: 'Arktis.',
+        maxPoints: 100,
+        settings: { evaluationMode: 'exact' },
+      }).points,
+    ).toBe(0);
+  });
 });

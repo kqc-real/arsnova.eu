@@ -1,3 +1,6 @@
+import { By } from '@angular/platform-browser';
+import { ZipWriter, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js/index-native.js';
+import { PublisherZipComponent } from './publisher-zip.component';
 import { readFileSync } from 'node:fs';
 import { of } from 'rxjs';
 import { PublisherWorkspaceComponent } from './publisher-workspace.component';
@@ -16,7 +19,8 @@ import { changePublisherSession, forgetPublisherSession } from '../../core/publi
 import { QUIZ_WORKSPACE, QuizWorkspaceFacade } from '../quiz/data/quiz-workspace';
 import { MemoryQuizDraft, QuizStoreService } from '../quiz/data/quiz-store.service';
 import { PublisherQuizWorkspaceFacade } from './publisher-workspace';
-import { mapPublisherFile, PublisherLibraryComponent } from './publisher-library.component';
+import { mapPublisherFile } from './publisher-import';
+import { PublisherLibraryComponent } from './publisher-library.component';
 
 const api = vi.hoisted(() => ({
   presentation: { query: vi.fn() },
@@ -570,7 +574,10 @@ describe('0b.3 · Verlagsadapter', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const load = async (data: unknown, size = 100) => {
-      const file = { text: async () => JSON.stringify(data), size };
+      const bytes = ArrayBuffer.isView(data)
+        ? data
+        : new TextEncoder().encode(JSON.stringify(data));
+      const file = { arrayBuffer: async () => bytes.buffer, size };
       const input = { files: [file], value: 'demo.json' } as unknown as HTMLInputElement;
       await view.importFile(input);
       fixture.detectChanges();
@@ -580,16 +587,240 @@ describe('0b.3 · Verlagsadapter', () => {
     return { fixture, view, load, router };
   }
 
+  async function zipView(
+    contents?: Uint8Array[],
+    library?: Awaited<ReturnType<typeof importView>>,
+  ) {
+    const { fixture, view, router } = library ?? (await importView());
+    const data = [
+      { ...clickFile, name: 'Kapitel 10', questionList: clickFile.questionList.slice(1) },
+      { ...clickFile, name: 'Kapitel 2', questionList: clickFile.questionList.slice(1) },
+      {
+        ...clickFile,
+        name: 'Prüfen',
+        questionList: [
+          {
+            TYPE: 'SurveyQuestion',
+            questionText: 'Wahl',
+            multipleSelectionEnabled: false,
+            answerOptionList: [{ answerText: 'A' }, { answerText: 'B' }],
+          },
+        ],
+      },
+      { name: 'Keine Quizdatei' },
+      document,
+    ];
+    const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false, level: 0 });
+    const files = contents ?? data.map((quiz) => new TextEncoder().encode(JSON.stringify(quiz)));
+    for (const [i, raw] of files.entries()) {
+      await writer.add('Test/' + i + '.json', new Uint8ArrayReader(raw));
+    }
+    const bytes = await writer.close();
+    const file = { size: bytes.length, name: 'quiz.zip', arrayBuffer: async () => bytes.buffer };
+    view.openZip({ files: [file], value: 'a.zip' } as unknown as HTMLInputElement);
+    fixture.detectChanges();
+    const zip = fixture.debugElement.query(By.directive(PublisherZipComponent))
+      .componentInstance as PublisherZipComponent;
+    await vi.waitFor(() => expect(zip.reading()).toBe(false));
+    fixture.detectChanges();
+    expect(zip.error()).toBe('');
+    return { fixture, zip, view, router };
+  }
+
+  const cityQuiz = JSON.stringify({
+    ...clickFile,
+    questionList: [{ ...clickFile.questionList[1], answerOptionList: [{ answerText: 'Köln' }] }],
+  });
+  const latin1 = Uint8Array.from(cityQuiz, (c) => c.charCodeAt(0));
+  const utf8 = new TextEncoder().encode(cityQuiz);
+
+  it('sperrt ungültiges UTF-8 im Einzelimport und übernimmt die korrekte Musterlösung', async () => {
+    const { view, load } = await importView();
+    await load(latin1);
+    expect(view.error()).toContain('Ungültige Quizdatei');
+    expect(view.review()).toBeNull();
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    await load(utf8);
+    expect(view.review()?.payload.document.quiz.questions[0]?.answers[0]?.text).toBe('Köln');
+    api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, createdByAccountId: person });
+    await view.confirmImport();
+    expect(api.createQuiz.mutate).toHaveBeenCalledOnce();
+    expect(api.createQuiz.mutate.mock.calls[0][0].document.quiz.questions[0].answers[0].text).toBe(
+      'Köln',
+    );
+  });
+
+  it('speichert aus dem ZIP nur die korrekt UTF-8-kodierte Fassung derselben Musterlösung', async () => {
+    const { zip } = await zipView([latin1, utf8]);
+    expect(zip.blocked()).toBe(1);
+    expect(zip.eligible().map((r) => r.path)).toEqual(['Test/1.json']);
+    api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, createdByAccountId: person });
+    await zip.save();
+    expect(api.createQuiz.mutate).toHaveBeenCalledOnce();
+    expect(api.createQuiz.mutate.mock.calls[0][0].document.quiz.questions[0].answers[0].text).toBe(
+      'Köln',
+    );
+  });
+
+  it('meldet nach übersprungenen Fragen das Limit der tatsächlich betroffenen Frage', async () => {
+    const { view, load } = await importView();
+    const solutions = (length: number) => ({
+      ...clickFile.questionList[1],
+      answerOptionList: Array.from({ length }, (_, i) => ({ answerText: 'Stadt ' + i })),
+    });
+    const selection = {
+      TYPE: 'SingleChoiceQuestion',
+      questionText: 'Auswahl',
+      answerOptionList: Array.from({ length: 9 }, (_, i) => ({
+        answerText: 'Option ' + i,
+        isCorrect: i === 0,
+      })),
+    };
+    for (const count of [9, 10]) {
+      await load({
+        ...clickFile,
+        questionList: [clickFile.questionList[0], solutions(count), selection],
+      });
+      expect(view.error()).toBe('Frage 3 hat 9 Antwortoptionen. Erlaubt sind höchstens 8.');
+    }
+    await load({
+      ...clickFile,
+      questionList: [clickFile.questionList[0], solutions(11), selection],
+    });
+    expect(view.error()).toBe('Frage 2 hat 11 Musterlösungen. Erlaubt sind höchstens 10.');
+    expect(view.review()).toBeNull();
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
+
+  it('zeigt nach der ZIP-Rückkehr denselben Entwurfsfilter wie beim Nachladen', async () => {
+    const library = await importView();
+    const { fixture } = library;
+    const host = fixture.nativeElement as HTMLElement;
+    const filter = () => host.querySelector<HTMLInputElement>('form input[type="search"]')!;
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [{ ...row, name: 'Kapitel 1', questionCount: 1 }],
+      nextCursor: 'seite-2',
+    });
+    filter().value = ' Kapitel ';
+    host.querySelector('form')!.requestSubmit();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host.querySelector('.entry h2')?.textContent).toContain('Kapitel 1');
+    const { zip } = await zipView([utf8], library);
+    zip.query.set('Köln');
+    zip.close();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(filter().value).toBe('Kapitel');
+    expect(api.listQuizzes.query).toHaveBeenCalledTimes(2);
+    const more = Array.from(host.querySelectorAll('button')).find((button) =>
+      button.textContent.includes('Weitere Entwürfe laden'),
+    );
+    more!.click();
+    await fixture.whenStable();
+    expect(api.listQuizzes.query).toHaveBeenCalledTimes(3);
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      search: filter().value,
+      cursor: 'seite-2',
+    });
+  });
+
+  it('ZIP zeigt zuerst echte Probleme, sortiert natürlich und speichert nur die bestätigte Auswahl', async () => {
+    const { zip, fixture, router } = await zipView();
+    expect(zip.selected()).toHaveLength(5);
+    expect(zip.eligible()).toHaveLength(3);
+    expect(zip.blocked()).toBe(1);
+    expect(zip.pending()).toBe(1);
+    expect(
+      zip
+        .visible()
+        .slice(0, 2)
+        .map((r) => r.path),
+    ).toEqual(['Test/3.json', 'Test/2.json']);
+    expect(
+      zip
+        .visible()
+        .filter((r) => r.name.startsWith('Kapitel'))
+        .map((r) => r.name),
+    ).toEqual(['Kapitel 2', 'Kapitel 10']);
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    zip.query.set('kapitel 10');
+    expect(zip.visible()).toHaveLength(1);
+    zip.change(zip.visible()[0]!, 'selected', false);
+    zip.query.set('');
+    zip.mode.set('issues');
+    zip.change(zip.visible()[1]!, 'accepted', true);
+    expect(zip.visible()).toHaveLength(1);
+    expect(zip.eligible()).toHaveLength(3);
+    api.createQuiz.mutate.mockResolvedValue({ ...row, revision: 1, createdByAccountId: person });
+    const saving = zip.save();
+    await zip.save();
+    await saving;
+    fixture.detectChanges();
+    expect(zip.saved()).toBe(3);
+    expect(zip.eligible()).toHaveLength(0);
+    expect(api.createQuiz.mutate.mock.calls.map(([p]) => p.document.quiz.name)).toEqual([
+      'Kapitel 2',
+      'Prüfen',
+      document.quiz.name,
+    ]);
+    expect(api.createQuiz.mutate.mock.calls[0][1].signal).not.toBe(
+      api.createQuiz.mutate.mock.calls[1][1].signal,
+    );
+    expect(router).not.toHaveBeenCalled();
+    zip.close();
+    await fixture.whenStable();
+    expect(api.listQuizzes.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('ZIP sperrt unbestätigte Kopien und setzt ohne doppelte Anlage fort', async () => {
+    const { zip } = await zipView();
+    api.createQuiz.mutate
+      .mockResolvedValue({ ...row, revision: 1, createdByAccountId: person })
+      .mockResolvedValueOnce({ ...row, revision: 1, createdByAccountId: person })
+      .mockRejectedValueOnce(new Error('timeout'));
+    await zip.save();
+    expect(zip.error()).toContain('Speicherung unklar');
+    expect(zip.saved()).toBe(1);
+    expect(zip.eligible()).toHaveLength(1);
+    await zip.save();
+    expect(zip.saved()).toBe(2);
+    expect(api.createQuiz.mutate.mock.calls.map(([p]) => p.document.quiz.name)).toEqual([
+      'Kapitel 10',
+      'Kapitel 2',
+      document.quiz.name,
+    ]);
+  });
+
+  it('ZIP stoppt nach der laufenden Anfrage und verwirft die Auswahl bei Bereichswechsel', async () => {
+    const { zip, fixture } = await zipView();
+    let finish!: (value: unknown) => void;
+    api.createQuiz.mutate.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const pending = zip.save();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-publisher-zip input')).toBeNull();
+    zip.stop();
+    finish({ ...row, revision: 1, createdByAccountId: person });
+    await pending;
+    expect(zip.saved()).toBe(1);
+    expect(zip.eligible()).toHaveLength(2);
+    await session.connect(b);
+    await zip.save();
+    expect(api.createQuiz.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('ZIP sendet nach Rechteentzug keine weiteren Quizze', async () => {
+    const { zip } = await zipView();
+    api.createQuiz.mutate.mockRejectedValueOnce({ data: { code: 'FORBIDDEN' } });
+    await zip.save();
+    expect(api.createQuiz.mutate).toHaveBeenCalledTimes(1);
+    expect(session.scope()).toBeNull();
+  });
+
   it('zeigt die ursprünglichen click-Fragenummern und sendet erst nach Prüfung genau eine Kopie', async () => {
     const { fixture, view, load, router } = await importView();
     await load(clickFile);
-    expect(view.review()).toMatchObject({
-      skipped: '1',
-      punctuation: '2',
-      simplified: '2',
-      mapped: '3',
-      optionsLost: true,
-    });
+    expect(view.review()?.notes).toEqual(['Übersprungene Fragen · 1']);
     expect(view.busy()).toBe(true);
     expect(fixture.nativeElement.ownerDocument.activeElement).toBe(
       fixture.nativeElement.querySelector('#review-title'),
@@ -613,7 +844,12 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(request.workspaceId).toBe(a);
     expect(request.document.exportVersion).toBe(1);
     expect(request.document.quiz.questions).toMatchObject([
-      { order: 0, type: 'SHORT_TEXT', text: 'Stadt' },
+      {
+        order: 0,
+        type: 'SHORT_TEXT',
+        text: 'Stadt',
+        shortTextEvaluationMode: 'exact_ignore_end_punctuation',
+      },
       { order: 1, type: 'SINGLE_CHOICE', text: 'Frage' },
     ]);
     expect(router).toHaveBeenCalledWith([id], expect.anything());
@@ -680,7 +916,7 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(score('Paris')).toBe(0);
   });
 
-  it('zeigt die Selbsteinschätzung getrennt von Typänderungen im Maximalbeispiel', async () => {
+  it('übernimmt die Selbsteinschätzung ohne Prüfhinweis im Maximalbeispiel', async () => {
     const { view, load, fixture } = await importView();
     await load(
       JSON.parse(
@@ -688,10 +924,37 @@ describe('0b.3 · Verlagsadapter', () => {
       ),
     );
     expect(view.review()?.payload.document.quiz.questions).toHaveLength(8);
-    expect(view.review()?.confidence).toBe(6);
-    expect(fixture.nativeElement.querySelector('#import-summary').textContent).toMatch(
-      /Fragen mit Selbsteinschätzung\s*·\s*6/,
+    expect(
+      view.review()?.payload.document.quiz.questions.filter((q) => q.confidenceEnabled),
+    ).toHaveLength(6);
+    expect(fixture.nativeElement.querySelector('#import-summary').textContent).not.toContain(
+      'Selbsteinschätzung',
     );
+  });
+
+  it('wartet auch ohne Hinweise auf Freigabe und nennt nur geänderte Auswahlregeln', async () => {
+    const { view, load, fixture } = await importView();
+    const survey = {
+      TYPE: 'SurveyQuestion',
+      questionText: 'Bewertung',
+      answerOptionList: [{ answerText: 'Gut' }, { answerText: 'Sehr gut' }],
+    };
+    await load({ ...clickFile, questionList: clickFile.questionList.slice(1) });
+    const summary = () => fixture.nativeElement.querySelector('#import-summary');
+    expect(summary().querySelectorAll('p')).toHaveLength(2);
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+    view.dismissImport();
+    fixture.detectChanges();
+    await load({
+      ...clickFile,
+      questionList: [
+        { ...survey, multipleSelectionEnabled: true },
+        { ...survey, multipleSelectionEnabled: false },
+      ],
+    });
+    expect(view.review()?.notes).toEqual([expect.stringMatching(/Frage 2 .*mehrere Antworten/)]);
+    expect(summary().textContent).toContain('mehrere Antworten');
+    expect(api.createQuiz.mutate).not.toHaveBeenCalled();
   });
 
   it('verhindert die Übernahme nach einem Arbeitsbereichswechsel', async () => {

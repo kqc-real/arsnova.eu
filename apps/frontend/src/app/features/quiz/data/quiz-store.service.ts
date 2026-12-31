@@ -814,12 +814,18 @@ function getLocalQuestionValidationIssues(
       }
 
       const normalized = normalizeShortTextValue(answer.text, {
+        evaluationMode: shortTextSettings.shortTextEvaluationMode ?? undefined,
         caseSensitive: shortTextSettings.shortTextCaseSensitive ?? false,
         maxLength: shortTextSettings.shortTextMaxLength,
         trimWhitespace: shortTextSettings.shortTextTrimWhitespace ?? true,
         normalizeWhitespace: shortTextSettings.shortTextNormalizeWhitespace ?? true,
       });
-      if (seenSolutions.has(normalized)) {
+      if (!normalized) {
+        issues.push({
+          path: ['answers', index, 'text'],
+          message: $localize`:@@quizEdit.shortTextSolutionsRequired:Kurzantwort-Fragen brauchen mindestens eine Musterlösung.`,
+        });
+      } else if (seenSolutions.has(normalized)) {
         issues.push({
           path: ['answers', index, 'text'],
           message: $localize`:@@quizEdit.shortTextDuplicateSolutions:Doppelte Musterlösungen sind nicht erlaubt.`,

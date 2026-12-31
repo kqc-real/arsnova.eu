@@ -73,6 +73,7 @@
     "@js-temporal/polyfill": "^0.5.1",
     "@trpc/client": "11.37.2",
     "@trpc/server": "11.37.2",
+    "@zip.js/zip.js": "2.31.1",
     "chart.js": "^4.5.1",
     "dompurify": "3.5.2",
     "express": "^5.2.1",

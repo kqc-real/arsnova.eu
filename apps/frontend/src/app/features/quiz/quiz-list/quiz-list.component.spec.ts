@@ -10,6 +10,7 @@ import {
 } from '@arsnova/shared-types';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SessionResultsExportService } from '../../../core/session-results-export.service';
+import { normalizeQuizImportPayload } from '../data/quiz-import-normalizer';
 import { QuizListComponent } from './quiz-list.component';
 import { DEMO_QUIZ_ID, QuizStoreService, type QuizSummary } from '../data/quiz-store.service';
 import {
@@ -2163,6 +2164,86 @@ Viel Erfolg beim Import.`);
     expect(component.actionInfo()).toContain('KI Import');
   });
 
+  function importEvent(data: unknown): Event {
+    const bytes = ArrayBuffer.isView(data) ? data : new TextEncoder().encode(JSON.stringify(data));
+    const file = { size: bytes.byteLength, arrayBuffer: async () => bytes.buffer };
+    return { target: { files: [file], value: 'demo.json' } } as unknown as Event;
+  }
+
+  const clickSelection = {
+    name: 'Click Import',
+    questionList: [
+      {
+        TYPE: 'SingleChoiceQuestion',
+        questionText: 'Eine Frage',
+        answerOptionList: [
+          { answerText: 'A', isCorrect: false },
+          { answerText: 'B', isCorrect: true },
+        ],
+      },
+    ],
+  };
+
+  it('lehnt ungültige UTF-8-Bytes in einer Musterlösung vor dem lokalen Speichern ab', async () => {
+    const fixture = TestBed.createComponent(QuizListComponent);
+    const component = fixture.componentInstance;
+    const raw = JSON.stringify({
+      name: 'Stadt',
+      questionList: [
+        {
+          TYPE: 'FreeTextQuestion',
+          questionText: 'Stadt',
+          answerOptionList: [{ answerText: 'Köln' }],
+        },
+      ],
+    });
+    await component.onImportFileSelected(importEvent(Uint8Array.from(raw, (c) => c.charCodeAt(0))));
+    expect(mockStore.importQuiz).not.toHaveBeenCalled();
+    expect(component.actionError()).toContain('UTF-8');
+    expect(component.actionInfo()).toBeNull();
+  });
+
+  it('zeigt ausgelassene Teams und uneinheitliche Satzzeichenregeln nur beim betroffenen Import', async () => {
+    const fixture = TestBed.createComponent(QuizListComponent);
+    const component = fixture.componentInstance;
+    mockStore.importQuiz.mockImplementation((raw: unknown) => ({
+      quiz: { id: 'caece014-f7cd-4d26-a101-bd494379f95f', name: 'Städte' },
+      warnings: normalizeQuizImportPayload(raw).warnings,
+    }));
+    const cities = (teams: number, usePunctuation: boolean) => ({
+      name: 'Städte',
+      sessionConfig: {
+        nicks: { memberGroups: Array.from({ length: teams }, (_, i) => ({ name: 'Team ' + i })) },
+      },
+      questionList: [
+        {
+          TYPE: 'FreeTextQuestion',
+          questionText: 'Stadt',
+          answerOptionList: [
+            { answerText: 'Köln', configUsePunctuation: false },
+            { answerText: 'Bonn', configUsePunctuation: usePunctuation },
+          ],
+        },
+      ],
+    });
+    fixture.detectChanges();
+    await component.onImportFileSelected(importEvent(cities(9, true)));
+    fixture.detectChanges();
+    const info = () =>
+      fixture.nativeElement.querySelector('.quiz-list__info')?.textContent as string;
+    expect(info()).toContain('Beim Import angepasst:');
+    expect(info()).toContain('Nur die ersten acht Gruppen');
+    expect(info()).toContain('Frage 1');
+    expect(info()).toContain('Satzzeichen');
+    expect(component.importMappedWarnings()).toHaveLength(2);
+    await component.onImportFileSelected(importEvent(cities(8, false)));
+    fixture.detectChanges();
+    expect(component.actionError()).toBeNull();
+    expect(info()).toContain('Städte');
+    expect(info()).not.toContain('Beim Import angepasst:');
+    expect(component.actionInfoWarnings()).toEqual([]);
+  });
+
   it('importiert ueber den Datei-Import der Quiz-Sammlung und zeigt nur nicht uebernommene Fragen', async () => {
     const fixture = TestBed.createComponent(QuizListComponent);
     const component = fixture.componentInstance;
@@ -2203,30 +2284,7 @@ Viel Erfolg beim Import.`);
       };
     });
 
-    const file = {
-      text: vi.fn().mockResolvedValue(
-        JSON.stringify({
-          name: 'Click Import',
-          questionList: [
-            {
-              TYPE: 'SingleChoiceQuestion',
-              questionText: 'Eine Frage',
-              answerOptionList: [
-                { answerText: 'A', isCorrect: false },
-                { answerText: 'B', isCorrect: true },
-              ],
-            },
-          ],
-        }),
-      ),
-    } as unknown as File;
-    const input = document.createElement('input');
-    Object.defineProperty(input, 'files', {
-      configurable: true,
-      value: [file],
-    });
-
-    await component.onImportFileSelected({ target: input } as unknown as Event);
+    await component.onImportFileSelected(importEvent(clickSelection));
     fixture.detectChanges();
     await flushAsyncEffects();
     fixture.detectChanges();
@@ -2257,7 +2315,7 @@ Viel Erfolg beim Import.`);
     expect(fixture.nativeElement.textContent).toContain('Datei Import');
   });
 
-  it('zeigt beim Import angepasste Hinweise wie Selbsteinschaetzung', async () => {
+  it('zeigt beim Import die geänderte Auswahlregel einer Umfrage', async () => {
     const fixture = TestBed.createComponent(QuizListComponent);
     const component = fixture.componentInstance;
     mockStore.importQuiz.mockImplementation(() => {
@@ -2282,37 +2340,15 @@ Viel Erfolg beim Import.`);
         },
         warnings: [
           {
-            kind: 'mapped_question',
-            message: 'Die Selbsteinschätzung wurde für bewertbare Fragen übernommen.',
+            kind: 'survey_multiple_selection',
+            questionNumber: 1,
+            message: 'Prüfe die Umfrage. Jetzt sind mehrere Antworten möglich, bisher nur eine.',
           },
         ],
       };
     });
 
-    const file = {
-      text: vi.fn().mockResolvedValue(
-        JSON.stringify({
-          name: 'Click Import',
-          questionList: [
-            {
-              TYPE: 'SingleChoiceQuestion',
-              questionText: 'Eine Frage',
-              answerOptionList: [
-                { answerText: 'A', isCorrect: false },
-                { answerText: 'B', isCorrect: true },
-              ],
-            },
-          ],
-        }),
-      ),
-    } as unknown as File;
-    const input = document.createElement('input');
-    Object.defineProperty(input, 'files', {
-      configurable: true,
-      value: [file],
-    });
-
-    await component.onImportFileSelected({ target: input } as unknown as Event);
+    await component.onImportFileSelected(importEvent(clickSelection));
     fixture.detectChanges();
     await flushAsyncEffects();
     fixture.detectChanges();
@@ -2321,7 +2357,7 @@ Viel Erfolg beim Import.`);
     const infoText = fixture.nativeElement.querySelector('.quiz-list__info')?.textContent as string;
     expect(infoText).toContain('Beim Import angepasst:');
     expect(infoText).toContain(
-      'Quiz: Die Selbsteinschätzung wurde für bewertbare Fragen übernommen.',
+      'Frage 1: Prüfe die Umfrage. Jetzt sind mehrere Antworten möglich, bisher nur eine.',
     );
     expect(component.actionError()).toBeNull();
   });
@@ -2329,10 +2365,10 @@ Viel Erfolg beim Import.`);
   it('lehnt zu große Import-Dateien ab, bevor der Inhalt gelesen wird', async () => {
     const fixture = TestBed.createComponent(QuizListComponent);
     const component = fixture.componentInstance;
-    const textMock = vi.fn();
+    const arrayBufferMock = vi.fn();
     const file = {
       size: QUIZ_UPLOAD_MAX_PAYLOAD_BYTES + 1,
-      text: textMock,
+      arrayBuffer: arrayBufferMock,
     } as unknown as File;
     const input = document.createElement('input');
     Object.defineProperty(input, 'files', {
@@ -2342,7 +2378,7 @@ Viel Erfolg beim Import.`);
 
     await component.onImportFileSelected({ target: input } as unknown as Event);
 
-    expect(textMock).not.toHaveBeenCalled();
+    expect(arrayBufferMock).not.toHaveBeenCalled();
     expect(mockStore.importQuiz).not.toHaveBeenCalled();
     expect(component.actionError()).toContain(String(QUIZ_UPLOAD_MAX_PAYLOAD_BYTES));
   });
