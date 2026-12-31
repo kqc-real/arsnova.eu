@@ -47,7 +47,7 @@ export class PublisherLibraryComponent {
   private readonly document = inject(DOCUMENT);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private operation?: AbortController;
-  private search = '';
+  protected readonly appliedSearch = signal('');
   private creating = false;
   readonly canEdit = this.scope.workspace.actions.includes('EDIT');
   readonly canExportWorkspace = this.scope.workspace.actions.includes('EXPORT_WORKSPACE');
@@ -133,17 +133,18 @@ export class PublisherLibraryComponent {
     return this.run(
       async (options) => {
         if (!more) {
-          this.search = filter.trim();
+          this.appliedSearch.set(filter.trim());
           this.items.set([]);
           this.cursor.set(null);
           this.ready.set(false);
         }
         const workspaceId = this.scope.workspace.workspaceId;
+        const search = this.appliedSearch();
         const page = await trpc.publisher.listQuizzes.query(
           {
             workspaceId,
             limit: 20,
-            ...(this.search && { search: this.search }),
+            ...(search && { search }),
             ...(more && { cursor: this.cursor() ?? undefined }),
           },
           options,

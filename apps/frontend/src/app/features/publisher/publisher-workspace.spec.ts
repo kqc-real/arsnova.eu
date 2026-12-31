@@ -545,8 +545,11 @@ describe('0b.3 · Verlagsadapter', () => {
     return { fixture, view, load, router };
   }
 
-  async function zipView(contents?: Uint8Array[]) {
-    const { fixture, view, router } = await importView();
+  async function zipView(
+    contents?: Uint8Array[],
+    library?: Awaited<ReturnType<typeof importView>>,
+  ) {
+    const { fixture, view, router } = library ?? (await importView());
     const data = [
       { ...clickFile, name: 'Kapitel 10', questionList: clickFile.questionList.slice(1) },
       { ...clickFile, name: 'Kapitel 2', questionList: clickFile.questionList.slice(1) },
@@ -645,6 +648,39 @@ describe('0b.3 · Verlagsadapter', () => {
     expect(view.error()).toBe('Frage 2 hat 11 Musterlösungen. Erlaubt sind höchstens 10.');
     expect(view.review()).toBeNull();
     expect(api.createQuiz.mutate).not.toHaveBeenCalled();
+  });
+
+  it('zeigt nach der ZIP-Rückkehr denselben Entwurfsfilter wie beim Nachladen', async () => {
+    const library = await importView();
+    const { fixture } = library;
+    const host = fixture.nativeElement as HTMLElement;
+    const filter = () => host.querySelector<HTMLInputElement>('form input[type="search"]')!;
+    api.listQuizzes.query.mockResolvedValueOnce({
+      items: [{ ...row, name: 'Kapitel 1', questionCount: 1 }],
+      nextCursor: 'seite-2',
+    });
+    filter().value = ' Kapitel ';
+    host.querySelector('form')!.requestSubmit();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host.querySelector('.entry h2')?.textContent).toContain('Kapitel 1');
+    const { zip } = await zipView([utf8], library);
+    zip.query.set('Köln');
+    zip.close();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(filter().value).toBe('Kapitel');
+    expect(api.listQuizzes.query).toHaveBeenCalledTimes(2);
+    const more = Array.from(host.querySelectorAll('button')).find((button) =>
+      button.textContent.includes('Weitere Entwürfe laden'),
+    );
+    more!.click();
+    await fixture.whenStable();
+    expect(api.listQuizzes.query).toHaveBeenCalledTimes(3);
+    expect(api.listQuizzes.query.mock.lastCall?.[0]).toMatchObject({
+      search: filter().value,
+      cursor: 'seite-2',
+    });
   });
 
   it('ZIP zeigt zuerst echte Probleme, sortiert natürlich und speichert nur die bestätigte Auswahl', async () => {

@@ -79,6 +79,15 @@ async function exerciseZip(page) {
   await page.waitForFunction(
     () => document.querySelector('.library input[accept*=".zip"] + button')?.disabled === false,
   );
+  const drafts = page.locator('app-publisher-library form input[type=search]');
+  const keyword = 'Kapitel ohne Treffer';
+  const filtered = page.waitForResponse((response) =>
+    response.url().includes('/trpc/publisher.listQuizzes'),
+  );
+  await drafts.fill(keyword);
+  await drafts.press('Enter');
+  await filtered;
+  await page.getByText('Keine Entwürfe gefunden.', { exact: true }).waitFor();
   const chooser = page.waitForEvent('filechooser');
   await open.press('Enter');
   await (await chooser).setFiles(file);
@@ -148,12 +157,18 @@ async function exerciseZip(page) {
   await zip.getByRole('button', { name: 'Zurück zu den Entwürfen' }).press('Enter');
   await page.locator('app-publisher-library li').filter({ hasText: name }).waitFor();
   await page.locator('app-publisher-library h1:focus').waitFor();
+  assert.equal(await drafts.inputValue(), '');
+  await drafts.fill(keyword);
+  await drafts.press('Enter');
+  await page.getByText('Keine Entwürfe gefunden.', { exact: true }).waitFor();
   await page
     .locator('.library input[accept*=".zip"]')
     .setInputFiles({ ...file, buffer: Buffer.from('defekt') });
   await zip.locator('[role=alert]').waitFor();
   await zip.getByRole('button', { name: 'Zurück zu den Entwürfen' }).press('Enter');
   await page.locator('.library input[accept*=".zip"] + button:focus').waitFor();
+  assert.equal(await drafts.inputValue(), keyword);
+  await page.getByText('Keine Entwürfe gefunden.', { exact: true }).waitFor();
   console.log(
     'OK · ZIP mit Teilauswahl, Prüfbedarf, Sperre, Entwürfen, Tastatur, Fokus und Ablehnung',
   );

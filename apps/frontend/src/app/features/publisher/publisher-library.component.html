@@ -106,7 +106,14 @@
     <form class="tools" (submit)="$event.preventDefault(); list(filter.value)">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@publisher.search">Entwürfe durchsuchen</mat-label>
-        <input matInput #filter type="search" maxlength="200" [readOnly]="busy()" />
+        <input
+          matInput
+          #filter
+          type="search"
+          maxlength="200"
+          [value]="appliedSearch()"
+          [readOnly]="busy()"
+        />
       </mat-form-field>
       <button matButton="tonal" type="submit" [disabled]="busy()" i18n="@@publisher.refresh">
         Liste laden
