@@ -85,6 +85,26 @@ describe('Publisher Edition V1', () => {
     ).toBe(false);
   });
 
+  it('verlangt für die automatische Aktivierung ein V2-Profil und die aktive Revision', () => {
+    const request = {
+      operation: 'activateIfLinksUnchanged',
+      expectedActiveVersion: 1,
+      profile: {
+        ...profile,
+        schemaVersion: 2,
+        version: 2,
+        startProtection: { default: 'PASSWORD', allowed: ['PASSWORD'] },
+      },
+    };
+    expect(PublisherOperationSchema.parse(request)).toEqual(request);
+    for (const expectedActiveVersion of [null, undefined, 0, '1']) {
+      expect(
+        PublisherOperationSchema.safeParse({ ...request, expectedActiveVersion }).success,
+      ).toBe(false);
+    }
+    expect(PublisherOperationSchema.safeParse({ ...request, profile }).success).toBe(false);
+  });
+
   it('trennt Profilversion und Format sowie die Einstellungen der Testverlage', () => {
     expect(PublisherProfileSchema.parse(profile)).toEqual(profile);
     expect(
