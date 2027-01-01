@@ -1,9 +1,12 @@
+import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
+import { isClickTestServer } from '../../core/instance-name';
 import { isPlatformBrowser, Location } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   Component,
   ElementRef,
   HostListener,
+  LOCALE_ID,
   inject,
   OnInit,
   PLATFORM_ID,
@@ -49,6 +52,12 @@ import { dismissContentPage, shouldDeferContentPageEscape } from '../../shared/c
   ],
 })
 export class ContactPageComponent implements OnInit {
+  readonly clickInstance = isClickTestServer();
+  readonly projectContact = this.clickInstance
+    ? 'https://arsnova.eu/' +
+      getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID))) +
+      '/legal/contact'
+    : null;
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);

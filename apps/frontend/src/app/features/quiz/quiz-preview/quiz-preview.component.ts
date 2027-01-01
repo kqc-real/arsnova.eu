@@ -1,3 +1,4 @@
+import { isClickTestServer } from '../../../core/instance-name';
 import { FreeQuizStartAttempt } from '../data/free-quiz-start';
 import { applyLocalQuizPreset } from '../data/local-quiz-preset';
 import { DOCUMENT, Location, isPlatformBrowser } from '@angular/common';
@@ -143,6 +144,7 @@ function parseOptionalNumber(raw: string): number | null {
   styleUrls: ['../../../shared/styles/dialog-title-header.scss', './quiz-preview.component.scss'],
 })
 export class QuizPreviewComponent implements OnDestroy {
+  readonly clickInstance = isClickTestServer();
   private readonly location = inject(Location);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -655,6 +657,7 @@ export class QuizPreviewComponent implements OnDestroy {
   }
 
   finishInlineEditMode(): boolean | Promise<boolean> {
+    if (this.clickInstance && !this.inlineEditHasChanges() && !this.workspace.dirty()) return false;
     const saved = this.commitInlineEdits();
     if (saved instanceof Promise)
       return saved.then((ok) => {

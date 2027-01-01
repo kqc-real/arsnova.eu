@@ -187,4 +187,31 @@ describe('ContactPageComponent', () => {
       expect(document.activeElement).toBe(email);
     },
   );
+  it.each([true, false])(
+    'uses the same form on arsnova.click when enabled (%s)',
+    async (enabled) => {
+      const meta = document.createElement('meta');
+      meta.name = 'arsnova-instance-url';
+      meta.content = 'https://arsnova.click';
+      document.head.append(meta);
+
+      query.mockResolvedValue({ enabled });
+      const { root, email, message, enter, submit } = await render().finally(() => meta.remove());
+      const link = root.querySelector('a[href^="https://arsnova.eu/"]');
+      if (enabled) {
+        expect(link).toBeNull();
+        mutate.mockResolvedValue({ ok: true });
+        enter(email, 'test@example.org');
+        enter(message, 'Meine Frage');
+        submit();
+        expect(mutate).toHaveBeenCalledOnce();
+      } else {
+        expect(root.querySelector('form')).toBeNull();
+        expect(link?.getAttribute('href')).toMatch(
+          /^https:\/\/arsnova\.eu\/(de|en)\/legal\/contact$/,
+        );
+        expect(mutate).not.toHaveBeenCalled();
+      }
+    },
+  );
 });

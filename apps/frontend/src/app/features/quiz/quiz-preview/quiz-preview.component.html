@@ -907,7 +907,10 @@
                   matButton="filled"
                   type="button"
                   (click)="finishInlineEditMode()"
-                  [disabled]="!!workspace.local && !inlineEditHasChanges()"
+                  [disabled]="
+                    ((clickInstance && !workspace.dirty()) || !!workspace.local) &&
+                    !inlineEditHasChanges()
+                  "
                   [attr.aria-disabled]="
                     (!inlineEditHasChanges() && !workspace.dirty()) ||
                     workspace.status() === 'saving' ||

@@ -2,6 +2,159 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="click.contact" datatype="html">
+        <source>Kontaktformular auf arsnova.eu öffnen</source>
+      </trans-unit>
+      <trans-unit id="click.link" datatype="html">
+        <source>Quizlink</source>
+      </trans-unit>
+      <trans-unit id="click.edit" datatype="html">
+        <source>Quiz bearbeiten</source>
+      </trans-unit>
+      <trans-unit id="click.teach" datatype="html">
+        <source>Ich unterrichte</source>
+      </trans-unit>
+      <trans-unit id="click.teachHelp" datatype="html">
+        <source>Öffne den Quizlink oder scanne den QR-Code zum Quiz. Prüfe die Fragen und öffne den Warteraum. Zeige deiner Klasse den Teilnahmecode und starte dann die erste Frage.</source>
+      </trans-unit>
+      <trans-unit id="click.tryQuiz" datatype="html">
+        <source>Unterrichtsquiz ausprobieren</source>
+      </trans-unit>
+      <trans-unit id="click.join" datatype="html">
+        <source>Ich mache mit</source>
+      </trans-unit>
+      <trans-unit id="click.joinHelp" datatype="html">
+        <source>Gib auf der Startseite den sechsstelligen Code deiner Lehrkraft ein oder scanne den QR-Code im Warteraum mit deiner Kamera.</source>
+      </trans-unit>
+      <trans-unit id="click.author" datatype="html">
+        <source>Ich erstelle Quizze</source>
+      </trans-unit>
+      <trans-unit id="click.authorHelp" datatype="html">
+        <source>Melde dich in der Redaktion an. Lege ein Quiz an und füge Fragen hinzu. Beim Speichern kannst du einen Quizlink für Lehrkräfte freigeben.</source>
+      </trans-unit>
+      <trans-unit id="click.editorial" datatype="html">
+        <source>Zur Redaktion</source>
+      </trans-unit>
+      <trans-unit id="click.trouble" datatype="html">
+        <source>Prüfe den Code und deine Internetverbindung. Wenn du noch keine Frage siehst, frag deine Lehrkraft, ob das Quiz schon begonnen hat.</source>
+      </trans-unit>
+      <trans-unit id="click.legalNote" datatype="html">
+        <source>Du bist auf der Testseite arsnova.click. Die folgenden Angaben beziehen sich auf arsnova.eu. Fragen zur Testseite kannst du an das Projektteam richten.</source>
+      </trans-unit>
+      <trans-unit id="click.prepare" datatype="html">
+        <source>Quiz für den Unterricht vorbereiten</source>
+      </trans-unit>
+      <trans-unit id="click.enterQuizPassword" datatype="html">
+        <source>Gib das Quizpasswort ein, um die Fragen anzusehen.</source>
+      </trans-unit>
+      <trans-unit id="click.openLobby" datatype="html">
+        <source>Warteraum öffnen</source>
+      </trans-unit>
+      <trans-unit id="click.closePreview" datatype="html">
+        <source>Vorschau schließen</source>
+      </trans-unit>
+      <trans-unit id="click.required" datatype="html">
+        <source>Fülle dieses Feld aus.</source>
+      </trans-unit>
+      <trans-unit id="click.availability" datatype="html">
+        <source>Verfügbarkeit erneut prüfen</source>
+      </trans-unit>
+      <trans-unit id="click.review" datatype="html">
+        <source>Sieh dir die Fragen vor dem Start an.</source>
+      </trans-unit>
+      <trans-unit id="click.signedIn" datatype="html">
+        <source>Angemeldet als <x id="INTERPOLATION" equiv-text="{{ user.displayName }}"/></source>
+      </trans-unit>
+      <trans-unit id="click.currentPassword" datatype="html">
+        <source>Aktuelles Passwort</source>
+      </trans-unit>
+      <trans-unit id="click.confirm" datatype="html">
+        <source>Neues Passwort bestätigen</source>
+      </trans-unit>
+      <trans-unit id="click.enterCurrent" datatype="html">
+        <source>Gib dein aktuelles Passwort ein.</source>
+      </trans-unit>
+      <trans-unit id="click.repeat" datatype="html">
+        <source>Bestätige dein neues Passwort.</source>
+      </trans-unit>
+      <trans-unit id="click.cover" datatype="html">
+        <source>Titelbild (optional)</source>
+      </trans-unit>
+      <trans-unit id="click.credit" datatype="html">
+        <source>Bildquelle (optional)</source>
+      </trans-unit>
+      <trans-unit id="click.game" datatype="html">
+        <source>Spielablauf und Auswertung</source>
+      </trans-unit>
+      <trans-unit id="click.peer" datatype="html">
+        <source>Zwei Abstimmungsrunden ermöglichen</source>
+      </trans-unit>
+      <trans-unit id="click.rewards" datatype="html">
+        <source>Belohnungseffekte anzeigen</source>
+      </trans-unit>
+      <trans-unit id="click.encourage" datatype="html">
+        <source>Ermutigende Nachrichten anzeigen</source>
+      </trans-unit>
+      <trans-unit id="click.indicators" datatype="html">
+        <source>Anzeigen, ob eine oder mehrere Antworten möglich sind</source>
+      </trans-unit>
+      <trans-unit id="click.personalTime" datatype="html">
+        <source>Individuelle Antwortzeit</source>
+      </trans-unit>
+      <trans-unit id="click.timerEnd" datatype="html">
+        <source>Die Lehrkraft entscheidet, wann die Frage endet.</source>
+      </trans-unit>
+      <trans-unit id="click.names" datatype="html">
+        <source>Vorgegebene Namen</source>
+      </trans-unit>
+      <trans-unit id="click.nickname" datatype="html">
+        <source>Selbst gewählter Name</source>
+      </trans-unit>
+      <trans-unit id="click.theme" datatype="html">
+        <source>Namensgruppe</source>
+      </trans-unit>
+      <trans-unit id="click.teamNames" datatype="html">
+        <source>Eigene Teamnamen (optional)</source>
+      </trans-unit>
+      <trans-unit id="click.teamHint" datatype="html">
+        <source>Ein Name pro Zeile. Ohne Eintrag heißen die Teams A, B, C …</source>
+      </trans-unit>
+      <trans-unit id="click.teams" datatype="html">
+        <source>Teamübersicht</source>
+      </trans-unit>
+      <trans-unit id="click.sound" datatype="html">
+        <source>Ton</source>
+      </trans-unit>
+      <trans-unit id="click.effects" datatype="html">
+        <source>Soundeffekte</source>
+      </trans-unit>
+      <trans-unit id="click.bonus" datatype="html">
+        <source>Bonus-Codes</source>
+      </trans-unit>
+      <trans-unit id="click.bonusHint" datatype="html">
+        <source>Die Bestplatzierten erhalten nach dem Quiz einen persönlichen Bonus-Code. Sie können ihn freiwillig bei ihrer Lehrkraft einreichen.</source>
+      </trans-unit>
+      <trans-unit id="click.ranks" datatype="html">
+        <source>Anzahl der prämierten Plätze</source>
+      </trans-unit>
+      <trans-unit id="click.addQuestion" datatype="html">
+        <source>Frage hinzufügen</source>
+      </trans-unit>
+      <trans-unit id="click.firstQuestion" datatype="html">
+        <source>Erste Frage hinzufügen</source>
+      </trans-unit>
+      <trans-unit id="click.backToList" datatype="html">
+        <source>Zur Quizübersicht</source>
+      </trans-unit>
+      <trans-unit id="click.discard" datatype="html">
+        <source>Änderungen verwerfen</source>
+      </trans-unit>
+      <trans-unit id="click.animals" datatype="html">
+        <source>Bunte Tiersymbole</source>
+      </trans-unit>
+      <trans-unit id="click.compass" datatype="html">
+        <source>Sobald die ersten Ergebnisse vorliegen, erhältst du Hinweise für die weitere Besprechung.</source>
+      </trans-unit>
       <trans-unit id="simple.save" datatype="html">
         <source>Quiz speichern</source>
       </trans-unit>

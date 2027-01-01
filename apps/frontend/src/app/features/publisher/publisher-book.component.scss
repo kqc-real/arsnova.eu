@@ -12,3 +12,29 @@
 button[aria-disabled='true'] {
   opacity: 0.6;
 }
+
+:host-context(.app-layout--click) {
+  .library {
+    gap: 1rem;
+    margin-inline: auto;
+  }
+  .results {
+    margin: 0;
+    gap: 1rem;
+  }
+  .entry {
+    gap: 0.5rem;
+  }
+  .tools:empty,
+  .library > p[role='status']:empty {
+    display: none;
+  }
+  .results + .tools:empty + p:empty + .actions {
+    margin-block-start: 0.5rem;
+  }
+  .library > a {
+    justify-self: start;
+    white-space: normal;
+    height: auto;
+  }
+}

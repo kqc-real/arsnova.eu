@@ -44,3 +44,13 @@
 .contact-form__error:empty {
   position: absolute;
 }
+
+:host-context(.app-layout--click) .content-page-article > a {
+  margin-block: 0.5rem 1rem;
+  padding-block: 0.5rem;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  text-align: center;
+}

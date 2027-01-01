@@ -714,3 +714,17 @@ $toolbar-circle-size: 40px;
     flex-flow: row wrap;
   }
 }
+
+:host-context(.app-layout.app-layout--click) {
+  &:has(> .top-toolbar--scrolled)::before {
+    content: none;
+  }
+
+  .top-toolbar.top-toolbar--fixed {
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin-inline: auto;
+    margin-block-end: var(--click-page-gap);
+  }
+}

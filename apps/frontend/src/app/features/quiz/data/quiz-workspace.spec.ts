@@ -170,6 +170,65 @@ describe('QuizWorkspaceFacade – T113 und T114', () => {
     localStorage.clear();
   });
 
+  it('trennt auf arsnova.click das Speichern von der Freigabe und erkennt zurückgenommene Änderungen', async ({
+    onTestFinished,
+  }) => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+    onTestFinished(() => meta.remove());
+    const memory = new MemoryWorkspace(quiz);
+    memory.editorial = true;
+    const save = vi.spyOn(memory, 'save');
+    TestBed.resetTestingModule();
+    configure({
+      editorial: true,
+      load: async (id) => ({ ...(await memory.load(id)), simpleAddress: () => null }),
+    });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/quiz/' + quiz.id, QuizEditComponent);
+    const button = () => {
+      harness.detectChanges();
+      return harness.routeNativeElement!.querySelector<HTMLButtonElement>(
+        '.quiz-edit__bottom-actions-save',
+      )!;
+    };
+    expect(button().disabled).toBe(true);
+    button().click();
+    expect(memory.writes).toBe(0);
+    expect(page.canManageQuizLink()).toBe(true);
+    expect(await page.saveAll()).toBe(true);
+    expect(memory.writes).toBe(0);
+    page.metadataForm.controls.name.setValue('anderer Titel');
+    expect(button().disabled).toBe(false);
+    expect(page.canManageQuizLink()).toBe(false);
+    page.metadataForm.controls.name.setValue(quiz.name);
+    expect(button().disabled).toBe(true);
+    page.metadataForm.controls.name.setValue('Regen');
+    expect(await page.saveAll()).toBe(true);
+    expect(button().disabled).toBe(true);
+    expect(memory.writes).toBe(1);
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>('.quiz-edit__manage-link')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(save.mock.calls[1]?.[0].linkOnly).toBe(true);
+    expect(memory.writes).toBe(2);
+    expect(button().disabled).toBe(true);
+
+    await harness.navigateByUrl('/quiz/' + quiz.id + '/preview');
+    harness.detectChanges();
+    const preview: QuizPreviewComponent = harness.routeDebugElement!.query(
+      By.directive(QuizPreviewComponent),
+    ).componentInstance;
+    preview.enterInlineEditMode();
+    harness.detectChanges();
+    expect(preview.inlineEditHasChanges()).toBe(false);
+    expect(await preview.finishInlineEditMode()).toBe(false);
+    expect(memory.writes).toBe(2);
+  });
+
   it.each(['lokal', 'isoliert'])('teilt Editor und verschachtelte Vorschau (%s)', async (mode) => {
     const memory = new MemoryWorkspace(quiz);
     if (mode === 'isoliert') {

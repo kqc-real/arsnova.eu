@@ -227,6 +227,7 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
                 SimpleChoice
               >(PublisherSimpleSaveComponent, {
                 data: {
+                  ...(snapshot.linkOnly && { linkOnly: true }),
                   status: protection,
                   active: !!link(),
                   publishable: document.quiz.questions.some((q) => q.enabled !== false),
@@ -242,7 +243,8 @@ export class PublisherQuizWorkspaceFacade implements QuizWorkspaceAdapter {
                 close.removeEventListener('abort', dismiss),
               );
               this.check(scope, abort);
-              if (choice === undefined) return { status: 'cancelled' };
+              if (choice === undefined || (snapshot.linkOnly && !choice))
+                return { status: 'cancelled' };
               if (choice)
                 release = {
                   requestId: generateUuid(),

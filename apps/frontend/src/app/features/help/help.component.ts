@@ -1,6 +1,7 @@
 import { CompassVideoComponent } from '../../shared/compass-video/compass-video.component';
 import { DeviceCheckService } from '../../core/device-check.service';
-import { getInstanceName } from '../../core/instance-name';
+import { PublisherAppearance } from '../../core/publisher-appearance';
+import { getInstanceName, isClickTestServer } from '../../core/instance-name';
 import { PrivateInferenceService } from '../../core/private-inference.service';
 import { isPlatformBrowser, Location } from '@angular/common';
 import {
@@ -65,6 +66,8 @@ type HelpRoleSectionId = 'help-host' | 'help-participant';
   encapsulation: ViewEncapsulation.None,
 })
 export class HelpComponent implements AfterViewInit {
+  readonly clickInstance = isClickTestServer();
+  readonly appearance = inject(PublisherAppearance);
   @ViewChild('devicePanel') private devicePanel?: MatExpansionPanel;
   protected readonly deviceAge = signal<
     'recent' | 'older' | 'legacy' | 'oldest' | 'unknown' | null

@@ -340,4 +340,41 @@ describe('SeoService', () => {
       );
     },
   );
+  it.each(['arsnova.click', 'arsnova.eu'])(
+    'grenzt Seitentitel für die Redaktion auf %s ab',
+    (host) => {
+      const meta = document.createElement('meta');
+      meta.name = 'arsnova-instance-url';
+      meta.content = 'https://' + host;
+      document.head.append(meta);
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: LOCALE_ID, useValue: 'de' }],
+      });
+      const route = vi
+        .spyOn(TestBed.inject(Router), 'url', 'get')
+        .mockReturnValue('/publisher/login');
+      TestBed.inject(PublisherAppearance).apply({
+        version: 14,
+        locales: ['de'],
+        editorialAccess: true,
+        creation: 'EDITORIAL',
+        branding: {
+          name: 'Beispiel',
+          logoKey: 'quiz',
+          primaryColor: '#006a65',
+          design: { whiteLabel: true },
+        },
+      });
+      const service = TestBed.inject(SeoService);
+      service.applyFromRouter();
+      expect(document.title).toBe(
+        host === 'arsnova.click' ? '[TEST] Verlagsredaktion · Beispiel' : 'Beispiel',
+      );
+      route.mockReturnValue('/publisher/book/abc');
+      service.applyFromRouter();
+      expect(document.title).toBe(
+        host === 'arsnova.click' ? '[TEST] Quizvorschau · Beispiel' : 'Beispiel',
+      );
+    },
+  );
 });

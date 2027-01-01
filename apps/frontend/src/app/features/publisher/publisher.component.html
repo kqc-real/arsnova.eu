@@ -12,16 +12,23 @@
       <p>{{ notice() }}</p>
     }
   </div>
-  @if (error()) {
+  @if (error() && !(clickInstance && invalidField())) {
     <p id="publisher-error" class="publisher-error" role="alert">{{ error() }}</p>
   }
   @if (identity(); as user) {
-    <h2>{{ user.publisher }}</h2>
-    <p>{{ user.displayName }}</p>
+    @let personal =
+      clickInstance && user.editorialMode === 'SIMPLE' && user.workspaces.length === 1;
+    @if (personal) {
+      <p i18n="@@click.signedIn">Angemeldet als {{ user.displayName }}</p>
+    } @else {
+      <h2>{{ user.publisher }}</h2>
+      <p>{{ user.displayName }}</p>
+    }
     @if (changingPassword()) {
       <form
         (submit)="changePassword($event, currentPassword, newPassword, confirmation)"
         [attr.aria-busy]="pending()"
+        [attr.novalidate]="clickInstance ? '' : null"
         aria-labelledby="password-title"
       >
         <h2 id="password-title" i18n="@@publisher.passwordTitle">Passwort ändern</h2>
@@ -29,8 +36,17 @@
           Wähle ein neues Passwort mit 15 bis 256 Zeichen. Danach musst du dich auf allen Geräten
           neu anmelden.
         </p>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@publisher.currentPassword">Bisheriges Passwort</mat-label>
+        <mat-form-field
+          appearance="outline"
+          [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
+        >
+          <mat-label>
+            @if (clickInstance) {
+              <span i18n="@@click.currentPassword">Aktuelles Passwort</span>
+            } @else {
+              <span i18n="@@publisher.currentPassword">Bisheriges Passwort</span>
+            }
+          </mat-label>
           <input
             matInput
             #currentPassword
@@ -45,8 +61,16 @@
             "
             (input)="clearFieldError()"
           />
+          @if (clickInstance && invalidField() === 'currentPassword') {
+            <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
+              error()
+            }}</mat-hint>
+          }
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field
+          appearance="outline"
+          [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
+        >
           <mat-label i18n="@@publisher.newPassword">Neues Passwort</mat-label>
           <input
             matInput
@@ -61,9 +85,23 @@
             [attr.aria-errormessage]="invalidField() === 'newPassword' ? 'publisher-error' : null"
             (input)="clearFieldError()"
           />
+          @if (clickInstance && invalidField() === 'newPassword') {
+            <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
+              error()
+            }}</mat-hint>
+          }
         </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@publisher.passwordConfirm">Passwort wiederholen</mat-label>
+        <mat-form-field
+          appearance="outline"
+          [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
+        >
+          <mat-label>
+            @if (clickInstance) {
+              <span i18n="@@click.confirm">Neues Passwort bestätigen</span>
+            } @else {
+              <span i18n="@@publisher.passwordConfirm">Passwort wiederholen</span>
+            }
+          </mat-label>
           <input
             matInput
             #confirmation
@@ -76,28 +114,37 @@
             [attr.aria-errormessage]="invalidField() === 'confirmation' ? 'publisher-error' : null"
             (input)="clearFieldError()"
           />
+          @if (clickInstance && invalidField() === 'confirmation') {
+            <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
+              error()
+            }}</mat-hint>
+          }
         </mat-form-field>
-        <button
-          matButton="filled"
-          type="submit"
-          [disabled]="pending()"
-          i18n="@@publisher.passwordSave"
-        >
-          Passwort speichern
-        </button>
-        <button
-          matButton="text"
-          type="button"
-          [disabled]="pending()"
-          (click)="togglePassword(false)"
-          i18n="@@publisher.cancel"
-        >
-          Abbrechen
-        </button>
+        <div class="password-actions">
+          <button matButton="filled" type="submit" [disabled]="pending()">
+            @if (clickInstance) {
+              <span i18n="@@publisher.passwordTitle">Passwort ändern</span>
+            } @else {
+              <span i18n="@@publisher.passwordSave">Passwort speichern</span>
+            }
+          </button>
+          <button
+            matButton="text"
+            type="button"
+            [disabled]="pending()"
+            (click)="togglePassword(false)"
+            i18n="@@publisher.cancel"
+          >
+            Abbrechen
+          </button>
+        </div>
       </form>
     } @else {
       @if (user.editorialMode !== 'SIMPLE' || user.workspaces.length > 1) {
-        <mat-form-field appearance="outline">
+        <mat-form-field
+          appearance="outline"
+          [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
+        >
           <mat-label i18n="@@publisher.workspace">Arbeitsbereich</mat-label>
           <select
             matNativeControl
@@ -112,14 +159,20 @@
         </mat-form-field>
       }
       @if (workspace(); as current) {
-        <p role="status">{{ roles[current.role] }}</p>
+        @if (!personal) {
+          <p role="status">{{ roles[current.role] }}</p>
+        }
         <a
           matButton="filled"
           [routerLink]="pending() ? null : quizCommands()"
           [attr.aria-disabled]="pending()"
-          i18n="@@publisher.openQuizzes"
-          >Quizverwaltung öffnen</a
         >
+          @if (personal) {
+            <span i18n="@@simple.mine">Meine Quizze</span>
+          } @else {
+            <span i18n="@@publisher.openQuizzes">Quizverwaltung öffnen</span>
+          }
+        </a>
         @if (current.actions.includes('MANAGE_MEMBERS')) {
           <button
             matButton="tonal"
@@ -160,8 +213,12 @@
       </button>
     }
   } @else {
-    <form (submit)="login($event, username, password)" [attr.aria-busy]="pending()">
-      <mat-form-field appearance="outline">
+    <form
+      [attr.novalidate]="clickInstance ? '' : null"
+      (submit)="login($event, username, password)"
+      [attr.aria-busy]="pending()"
+    >
+      <mat-form-field appearance="outline" [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'">
         <mat-label i18n="@@publisher.username">Benutzername</mat-label>
         <input
           matInput
@@ -172,9 +229,19 @@
           required
           maxlength="64"
           [readOnly]="pending()"
+          [attr.aria-invalid]="clickInstance && invalidField() === 'username' ? 'true' : null"
+          [attr.aria-errormessage]="
+            clickInstance && invalidField() === 'username' ? 'publisher-error' : null
+          "
+          (input)="clickInstance && clearFieldError()"
         />
+        @if (clickInstance && invalidField() === 'username') {
+          <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
+            error()
+          }}</mat-hint>
+        }
       </mat-form-field>
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'">
         <mat-label i18n="@@publisher.password">Passwort</mat-label>
         <input
           matInput
@@ -185,7 +252,17 @@
           required
           maxlength="256"
           [readOnly]="pending()"
+          [attr.aria-invalid]="clickInstance && invalidField() === 'password' ? 'true' : null"
+          [attr.aria-errormessage]="
+            clickInstance && invalidField() === 'password' ? 'publisher-error' : null
+          "
+          (input)="clickInstance && clearFieldError()"
         />
+        @if (clickInstance && invalidField() === 'password') {
+          <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
+            error()
+          }}</mat-hint>
+        }
       </mat-form-field>
       <button matButton="filled" type="submit" [disabled]="pending()" i18n="@@publisher.login">
         Anmelden

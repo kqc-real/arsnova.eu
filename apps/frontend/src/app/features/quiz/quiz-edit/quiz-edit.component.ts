@@ -1,3 +1,4 @@
+import { isClickTestServer } from '../../../core/instance-name';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { DOCUMENT, formatNumber, NgTemplateOutlet } from '@angular/common';
 import {
@@ -10,6 +11,8 @@ import {
   ViewChild,
   ViewEncapsulation,
   afterNextRender,
+  afterRenderEffect,
+  viewChild,
   computed,
   effect,
   inject,
@@ -406,6 +409,31 @@ type QuizMetadataComparable = {
   encapsulation: ViewEncapsulation.None,
 })
 export class QuizEditComponent implements OnDestroy {
+  readonly clickInstance = isClickTestServer();
+  readonly themeAria = this.clickInstance
+    ? $localize`:@@click.theme:Namensgruppe`
+    : $localize`:@@sessionParticipation.themeAria:Pseudonymgruppe wählen`;
+  readonly bonusCountAria = $localize`:@@quizForm.bonusCodeCountAria:Anzahl der Bonus-Codes`;
+  readonly teamNamesAria = $localize`:@@quizForm.customTeamNamesAria:Eigene Team-Namen`;
+  readonly motifImageCreditAria = $localize`:@@quizForm.motifImageCreditAria:Optionaler Bildnachweis zum Motivbild`;
+  readonly motifImageUrlAria = $localize`:@@quizForm.motifImageUrlAria:HTTPS-URL zum optionalen Motivbild (wird beim Quizstart angezeigt)`;
+  private readonly actionBar = viewChild<ElementRef<HTMLElement>>('actionBar');
+  readonly addQuestionLabel = computed(() =>
+    this.questions().length
+      ? $localize`:@@click.addQuestion:Frage hinzufügen`
+      : $localize`:@@click.firstQuestion:Erste Frage hinzufügen`,
+  );
+  readonly backLabel = this.clickInstance
+    ? $localize`:@@click.backToList:Zur Quizübersicht`
+    : $localize`:@@quizForm.backToListAria:Zurück zur Quiz-Liste`;
+  readonly discardLabel = this.clickInstance
+    ? $localize`:@@click.discard:Änderungen verwerfen`
+    : $localize`:@@quiz.edit.discardChangesButton:Verwerfen`;
+  readonly addQuestionAria = computed(() =>
+    this.clickInstance
+      ? this.addQuestionLabel()
+      : $localize`:@@quiz.edit.addAnotherQuestionButtonAria:Weitere Frage hinzufügen`,
+  );
   readonly infoLandingEstimateAnchor = INFO_LANDING_ANCHORS.numericEstimate;
   readonly infoLandingEstimateLabel = $localize`:@@quizEdit.infoLandingEstimate:Schätzfragen didaktisch einsetzen`;
   readonly infoLandingConfidenceAnchor = INFO_LANDING_ANCHORS.confidence;
@@ -649,7 +677,9 @@ export class QuizEditComponent implements OnDestroy {
   readonly nicknameThemeOptions: Array<{ value: NicknameTheme; label: string }> = [
     {
       value: 'KINDERGARTEN',
-      label: $localize`:@@sessionParticipation.themeKindergarten:Bunte Tier-Icons`,
+      label: this.clickInstance
+        ? $localize`:@@click.animals:Bunte Tiersymbole`
+        : $localize`:@@sessionParticipation.themeKindergarten:Bunte Tier-Icons`,
     },
     {
       value: 'PRIMARY_SCHOOL',
@@ -851,6 +881,26 @@ export class QuizEditComponent implements OnDestroy {
       });
     }
     this.scheduleLivePreview();
+    if (this.clickInstance) {
+      // Textumbruch, Zoom und Sprachwechsel verändern die tatsächliche Höhe der Aktionsleiste.
+      afterRenderEffect((onCleanup) => {
+        const bar = this.actionBar()?.nativeElement;
+        const main = bar?.closest<HTMLElement>('.app-main');
+        if (!bar || !main || typeof ResizeObserver === 'undefined') return;
+        const measure = () =>
+          main.style.setProperty(
+            '--click-editor-reserve',
+            'calc(' + Math.ceil(bar.getBoundingClientRect().height) + 'px + 1rem)',
+          );
+        const observer = new ResizeObserver(measure);
+        observer.observe(bar);
+        measure();
+        onCleanup(() => {
+          observer.disconnect();
+          main.style.removeProperty('--click-editor-reserve');
+        });
+      });
+    }
     this.localeGuard.register(this.localeDirtyGetter);
     this.updateBannerSuppressionEvents.add(
       this.form.events.subscribe(() => this.syncUpdateBannerSuppression()),
@@ -2539,6 +2589,22 @@ export class QuizEditComponent implements OnDestroy {
     );
   }
 
+  // Die einfache Redaktion darf auch einen unveränderten Entwurf freigeben.
+  canManageQuizLink(): boolean {
+    return (
+      this.clickInstance &&
+      this.workspace.simple() &&
+      !this.workspace.readOnly() &&
+      !this.hasPendingChanges() &&
+      this.questions().some((q) => q.enabled !== false) &&
+      !['conflict', 'uncertain'].includes(this.workspace.status())
+    );
+  }
+
+  manageQuizLink(): void {
+    if (this.canManageQuizLink() && !this.workspace.busy()) void this.persistDraft(false, true);
+  }
+
   saveAll(persist = true): boolean | Promise<boolean> {
     if (
       !this.quiz() ||
@@ -2557,7 +2623,10 @@ export class QuizEditComponent implements OnDestroy {
     const shouldShowSaveConfirmation =
       shouldSaveMetadata || shouldSaveSettings || shouldSaveQuestion;
 
-    if (!shouldShowSaveConfirmation) return !persist || this.persistDraft(false);
+    if (!shouldShowSaveConfirmation) {
+      if (this.clickInstance && !this.workspace.dirty()) return true;
+      return !persist || this.persistDraft(false);
+    }
 
     if (shouldSaveMetadata && !this.validateMetadataForm()) {
       return false;
@@ -2628,7 +2697,14 @@ export class QuizEditComponent implements OnDestroy {
         const host = this.host.nativeElement;
         const target =
           (saved ? host.querySelector<HTMLElement>('app-quiz-link button') : null) ??
-          host.querySelector<HTMLElement>('.quiz-edit__bottom-actions-save');
+          host.querySelector<HTMLElement>(
+            this.clickInstance
+              ? '.quiz-edit__manage-link, .quiz-edit__bottom-actions-save:enabled'
+              : '.quiz-edit__bottom-actions-save',
+          ) ??
+          (this.clickInstance
+            ? host.querySelector<HTMLElement>('.quiz-edit__bottom-actions a')
+            : null);
         if (
           target?.isConnected &&
           !target.closest('[inert],[hidden]') &&
@@ -2642,8 +2718,8 @@ export class QuizEditComponent implements OnDestroy {
     );
   }
 
-  private persistDraft(showConfirmation: boolean): boolean | Promise<boolean> {
-    const result = this.workspace.save();
+  private persistDraft(showConfirmation: boolean, linkOnly = false): boolean | Promise<boolean> {
+    const result = linkOnly ? this.workspace.save('link') : this.workspace.save();
     if (result instanceof Promise)
       return result.then((ok) => {
         if (!ok) {

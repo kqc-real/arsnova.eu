@@ -249,6 +249,9 @@ describe('AppComponent', () => {
       fixture.componentInstance.isHomeRoute.set(true);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('.app-layout')?.classList.contains('app-layout--click')).toBe(
+        visible,
+      );
       expect(root.querySelector('.app-test-server')).toBeNull();
       expect(root.querySelector('.top-toolbar a.top-toolbar__test')?.getAttribute('href')).toBe(
         visible ? 'https://arsnova.eu/de/' : undefined,

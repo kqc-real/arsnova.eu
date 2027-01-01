@@ -2,6 +2,210 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="es" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="click.contact" datatype="html">
+        <source>Kontaktformular auf arsnova.eu öffnen</source>
+        <target>Abrir el formulario de contacto en arsnova.eu</target>
+      </trans-unit>
+      <trans-unit id="click.link" datatype="html">
+        <source>Quizlink</source>
+        <target>Enlace del cuestionario</target>
+      </trans-unit>
+      <trans-unit id="click.edit" datatype="html">
+        <source>Quiz bearbeiten</source>
+        <target>Editar cuestionario</target>
+      </trans-unit>
+      <trans-unit id="click.teach" datatype="html">
+        <source>Ich unterrichte</source>
+        <target>Soy docente</target>
+      </trans-unit>
+      <trans-unit id="click.teachHelp" datatype="html">
+        <source>Öffne den Quizlink oder scanne den QR-Code zum Quiz. Prüfe die Fragen und öffne den Warteraum. Zeige deiner Klasse den Teilnahmecode und starte dann die erste Frage.</source>
+        <target>Abre el enlace del cuestionario o escanea su código QR. Revisa las preguntas y abre la sala de espera. Muestra a tu clase el código de acceso e inicia la primera pregunta.</target>
+      </trans-unit>
+      <trans-unit id="click.tryQuiz" datatype="html">
+        <source>Unterrichtsquiz ausprobieren</source>
+        <target>Probar un cuestionario de clase</target>
+      </trans-unit>
+      <trans-unit id="click.join" datatype="html">
+        <source>Ich mache mit</source>
+        <target>Participo</target>
+      </trans-unit>
+      <trans-unit id="click.joinHelp" datatype="html">
+        <source>Gib auf der Startseite den sechsstelligen Code deiner Lehrkraft ein oder scanne den QR-Code im Warteraum mit deiner Kamera.</source>
+        <target>Introduce en la página de inicio el código de seis caracteres que te ha dado tu docente o escanea el código QR de la sala de espera con la cámara.</target>
+      </trans-unit>
+      <trans-unit id="click.author" datatype="html">
+        <source>Ich erstelle Quizze</source>
+        <target>Creo cuestionarios</target>
+      </trans-unit>
+      <trans-unit id="click.authorHelp" datatype="html">
+        <source>Melde dich in der Redaktion an. Lege ein Quiz an und füge Fragen hinzu. Beim Speichern kannst du einen Quizlink für Lehrkräfte freigeben.</source>
+        <target>Inicia sesión en el área editorial. Crea un cuestionario y añade preguntas. Al guardarlo, puedes compartir un enlace con el profesorado.</target>
+      </trans-unit>
+      <trans-unit id="click.editorial" datatype="html">
+        <source>Zur Redaktion</source>
+        <target>Área editorial</target>
+      </trans-unit>
+      <trans-unit id="click.trouble" datatype="html">
+        <source>Prüfe den Code und deine Internetverbindung. Wenn du noch keine Frage siehst, frag deine Lehrkraft, ob das Quiz schon begonnen hat.</source>
+        <target>Comprueba el código y tu conexión a Internet. Si aún no ves ninguna pregunta, consulta con tu docente si ya ha comenzado el cuestionario.</target>
+      </trans-unit>
+      <trans-unit id="click.legalNote" datatype="html">
+        <source>Du bist auf der Testseite arsnova.click. Die folgenden Angaben beziehen sich auf arsnova.eu. Fragen zur Testseite kannst du an das Projektteam richten.</source>
+        <target>Estás en el sitio de pruebas arsnova.click. La información siguiente corresponde a arsnova.eu. Si tienes dudas sobre el sitio de pruebas, contacta con el equipo del proyecto.</target>
+      </trans-unit>
+      <trans-unit id="click.prepare" datatype="html">
+        <source>Quiz für den Unterricht vorbereiten</source>
+        <target>Preparar un cuestionario para la clase</target>
+      </trans-unit>
+      <trans-unit id="click.enterQuizPassword" datatype="html">
+        <source>Gib das Quizpasswort ein, um die Fragen anzusehen.</source>
+        <target>Introduce la contraseña del cuestionario para ver las preguntas.</target>
+      </trans-unit>
+      <trans-unit id="click.openLobby" datatype="html">
+        <source>Warteraum öffnen</source>
+        <target>Abrir sala de espera</target>
+      </trans-unit>
+      <trans-unit id="click.closePreview" datatype="html">
+        <source>Vorschau schließen</source>
+        <target>Cerrar vista previa</target>
+      </trans-unit>
+      <trans-unit id="click.required" datatype="html">
+        <source>Fülle dieses Feld aus.</source>
+        <target>Rellena este campo.</target>
+      </trans-unit>
+      <trans-unit id="click.availability" datatype="html">
+        <source>Verfügbarkeit erneut prüfen</source>
+        <target>Volver a comprobar la disponibilidad</target>
+      </trans-unit>
+      <trans-unit id="click.review" datatype="html">
+        <source>Sieh dir die Fragen vor dem Start an.</source>
+        <target>Revisa las preguntas antes de empezar.</target>
+      </trans-unit>
+      <trans-unit id="click.signedIn" datatype="html">
+        <source>Angemeldet als <x id="INTERPOLATION" equiv-text="{{ user.displayName }}"/></source>
+        <target>Sesión iniciada como <x id="INTERPOLATION" equiv-text="{{ user.displayName }}"/></target>
+      </trans-unit>
+      <trans-unit id="click.currentPassword" datatype="html">
+        <source>Aktuelles Passwort</source>
+        <target>Contraseña actual</target>
+      </trans-unit>
+      <trans-unit id="click.confirm" datatype="html">
+        <source>Neues Passwort bestätigen</source>
+        <target>Confirmar la nueva contraseña</target>
+      </trans-unit>
+      <trans-unit id="click.enterCurrent" datatype="html">
+        <source>Gib dein aktuelles Passwort ein.</source>
+        <target>Introduce tu contraseña actual.</target>
+      </trans-unit>
+      <trans-unit id="click.repeat" datatype="html">
+        <source>Bestätige dein neues Passwort.</source>
+        <target>Confirma tu nueva contraseña.</target>
+      </trans-unit>
+      <trans-unit id="click.cover" datatype="html">
+        <source>Titelbild (optional)</source>
+        <target>Portada (opcional)</target>
+      </trans-unit>
+      <trans-unit id="click.credit" datatype="html">
+        <source>Bildquelle (optional)</source>
+        <target>Fuente (opcional)</target>
+      </trans-unit>
+      <trans-unit id="click.game" datatype="html">
+        <source>Spielablauf und Auswertung</source>
+        <target>Desarrollo y resultados</target>
+      </trans-unit>
+      <trans-unit id="click.peer" datatype="html">
+        <source>Zwei Abstimmungsrunden ermöglichen</source>
+        <target>Permitir dos rondas de votación</target>
+      </trans-unit>
+      <trans-unit id="click.rewards" datatype="html">
+        <source>Belohnungseffekte anzeigen</source>
+        <target>Mostrar efectos de recompensa</target>
+      </trans-unit>
+      <trans-unit id="click.encourage" datatype="html">
+        <source>Ermutigende Nachrichten anzeigen</source>
+        <target>Mostrar mensajes de ánimo</target>
+      </trans-unit>
+      <trans-unit id="click.indicators" datatype="html">
+        <source>Anzeigen, ob eine oder mehrere Antworten möglich sind</source>
+        <target>Indicar si se pueden elegir una o varias respuestas</target>
+      </trans-unit>
+      <trans-unit id="click.personalTime" datatype="html">
+        <source>Individuelle Antwortzeit</source>
+        <target>Tiempo de respuesta individual</target>
+      </trans-unit>
+      <trans-unit id="click.timerEnd" datatype="html">
+        <source>Die Lehrkraft entscheidet, wann die Frage endet.</source>
+        <target>El docente decide cuándo se cierra la pregunta.</target>
+      </trans-unit>
+      <trans-unit id="click.names" datatype="html">
+        <source>Vorgegebene Namen</source>
+        <target>Nombres predefinidos</target>
+      </trans-unit>
+      <trans-unit id="click.nickname" datatype="html">
+        <source>Selbst gewählter Name</source>
+        <target>Nombre de libre elección</target>
+      </trans-unit>
+      <trans-unit id="click.theme" datatype="html">
+        <source>Namensgruppe</source>
+        <target>Grupo de nombres</target>
+      </trans-unit>
+      <trans-unit id="click.teamNames" datatype="html">
+        <source>Eigene Teamnamen (optional)</source>
+        <target>Nombres de equipo personalizados (opcional)</target>
+      </trans-unit>
+      <trans-unit id="click.teamHint" datatype="html">
+        <source>Ein Name pro Zeile. Ohne Eintrag heißen die Teams A, B, C …</source>
+        <target>Un nombre por línea. Si lo dejas en blanco, los equipos se llamarán A, B, C…</target>
+      </trans-unit>
+      <trans-unit id="click.teams" datatype="html">
+        <source>Teamübersicht</source>
+        <target>Resumen de equipos</target>
+      </trans-unit>
+      <trans-unit id="click.sound" datatype="html">
+        <source>Ton</source>
+        <target>Sonido</target>
+      </trans-unit>
+      <trans-unit id="click.effects" datatype="html">
+        <source>Soundeffekte</source>
+        <target>Efectos de sonido</target>
+      </trans-unit>
+      <trans-unit id="click.bonus" datatype="html">
+        <source>Bonus-Codes</source>
+        <target>Códigos de bonificación</target>
+      </trans-unit>
+      <trans-unit id="click.bonusHint" datatype="html">
+        <source>Die Bestplatzierten erhalten nach dem Quiz einen persönlichen Bonus-Code. Sie können ihn freiwillig bei ihrer Lehrkraft einreichen.</source>
+        <target>Al terminar el cuestionario, quienes hayan obtenido los mejores resultados recibirán un código de bonificación personal. Pueden entregárselo a su docente si lo desean.</target>
+      </trans-unit>
+      <trans-unit id="click.ranks" datatype="html">
+        <source>Anzahl der prämierten Plätze</source>
+        <target>Número de puestos premiados</target>
+      </trans-unit>
+      <trans-unit id="click.addQuestion" datatype="html">
+        <source>Frage hinzufügen</source>
+        <target>Añadir pregunta</target>
+      </trans-unit>
+      <trans-unit id="click.firstQuestion" datatype="html">
+        <source>Erste Frage hinzufügen</source>
+        <target>Añadir la primera pregunta</target>
+      </trans-unit>
+      <trans-unit id="click.backToList" datatype="html">
+        <source>Zur Quizübersicht</source>
+        <target>Volver a los cuestionarios</target>
+      </trans-unit>
+      <trans-unit id="click.discard" datatype="html">
+        <source>Änderungen verwerfen</source>
+        <target>Descartar cambios</target>
+      </trans-unit>
+      <trans-unit id="click.animals" datatype="html">
+        <source>Bunte Tiersymbole</source>
+        <target>Iconos de animales de colores</target>
+      </trans-unit>
+      <trans-unit id="click.compass" datatype="html">
+        <source>Sobald die ersten Ergebnisse vorliegen, erhältst du Hinweise für die weitere Besprechung.</source>
+        <target>En cuanto lleguen los primeros resultados, verás sugerencias para continuar el debate.</target>
+      </trans-unit>
       <trans-unit id="simple.save" datatype="html">
         <source>Quiz speichern</source>
         <target>Guardar cuestionario</target>

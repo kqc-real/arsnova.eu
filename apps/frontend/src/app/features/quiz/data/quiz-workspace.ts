@@ -30,6 +30,7 @@ type LocalQuizTools = Pick<
 >;
 
 export interface QuizDraftSnapshot {
+  linkOnly?: boolean;
   quiz: QuizDocument;
   objectives: ReturnType<QuizDraftEditor['getLearningObjectiveBundle']>;
   revision: number;
@@ -388,7 +389,7 @@ export class QuizWorkspaceFacade {
     this.undoPreview = undefined;
   }
 
-  save(): boolean | Promise<boolean> {
+  save(action?: 'link'): boolean | Promise<boolean> {
     const draft = this.current();
     if (
       !draft ||
@@ -398,12 +399,14 @@ export class QuizWorkspaceFacade {
       this.status() === 'conflict'
     )
       return false;
+    if (action === 'link' && (this.dirty() || !draft.simpleAddress)) return false;
     if ('local' in draft || (!this.dirty() && !draft.simpleAddress)) return true;
-    return this.persist(draft);
+    return this.persist(draft, action === 'link');
   }
 
   private async persist(
     draft: Extract<QuizWorkspaceDraft, { revision: number }>,
+    linkOnly: boolean,
   ): Promise<boolean> {
     const quiz = this.quiz();
     if (!quiz) return false;
@@ -417,7 +420,7 @@ export class QuizWorkspaceFacade {
       const objectives = this.objectives(quiz.id);
       if (objectives.quizId !== quiz.id) throw new Error();
       const result = await draft.save(
-        structuredClone({ quiz, objectives, revision }),
+        structuredClone({ quiz, objectives, revision, ...(linkOnly && { linkOnly }) }),
         operation.signal,
       );
       if (

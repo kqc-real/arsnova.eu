@@ -194,13 +194,19 @@
     </div>
   } @else {
     <div class="moderation-compass-dialog__empty" role="status">
-      <p i18n="@@sessionHost.moderationEmptyHint">
-        Noch keine Hinweise. Sobald Fragen, Ergebnisse oder Tempo-Rückmeldungen vorliegen,
-        unterstützt dich der Kompass bei der Wahl des nächsten Schritts.
-      </p>
-      <p i18n="@@sessionHost.moderationDialogIntroDecide">
-        Du entscheidest, was du als Nächstes aufgreifst.
-      </p>
+      @if (clickInstance) {
+        <p i18n="@@click.compass">
+          Sobald die ersten Ergebnisse vorliegen, erhältst du Hinweise für die weitere Besprechung.
+        </p>
+      } @else {
+        <p i18n="@@sessionHost.moderationEmptyHint">
+          Noch keine Hinweise. Sobald Fragen, Ergebnisse oder Tempo-Rückmeldungen vorliegen,
+          unterstützt dich der Kompass bei der Wahl des nächsten Schritts.
+        </p>
+        <p i18n="@@sessionHost.moderationDialogIntroDecide">
+          Du entscheidest, was du als Nächstes aufgreifst.
+        </p>
+      }
     </div>
   }
 
