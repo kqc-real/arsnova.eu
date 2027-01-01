@@ -1,6 +1,7 @@
 <div
   class="app-layout"
   [class.app-layout--click]="clickPage()"
+  [class.app-layout--click-theme]="clickInstance"
   [class.app-layout--immersive-host]="hideAppChrome()"
   [class.app-layout--staging]="staging"
   [class.app-layout--offline]="!isOnline()"
@@ -171,7 +172,7 @@
       [attr.inert]="homeOverlayOpen() ? '' : null"
     >
       <img src="assets/icons/favicon.svg" width="24" height="24" alt="" />
-      <span>Powered by <strong>arsnova.eu</strong></span>
+      <span>Powered by arsnova.eu</span>
     </a>
   }
   @if (footerVisible()) {

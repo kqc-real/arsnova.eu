@@ -264,6 +264,7 @@ describe('AppComponent', () => {
           expect(credit()?.nextElementSibling?.classList.contains('app-footer')).toBe(true);
           expect(credit()?.href).toBe(`https://arsnova.eu/${locale}/`);
           expect(credit()?.textContent?.trim()).toBe('Powered by arsnova.eu');
+          expect(credit()?.querySelector('strong, b')).toBeNull();
           expect(credit()?.querySelector('img')?.getAttribute('alt')).toBe('');
           const motd = TestBed.inject(MotdHeaderStateService);
           motd.setOverlayOpen(true);
@@ -304,6 +305,7 @@ describe('AppComponent', () => {
       expect(root.querySelector('.app-layout')?.classList.contains('app-layout--click')).toBe(
         visible,
       );
+      expect(!!root.querySelector('.app-layout--click-theme')).toBe(visible);
       expect(root.querySelector('.top-toolbar__quiz-title')?.textContent).toBe(
         visible ? 'Live-Quiz' : undefined,
       );
@@ -315,23 +317,23 @@ describe('AppComponent', () => {
         fixture.detectChanges();
         await fixture.whenStable();
       };
-      if (visible) {
-        fixture.componentInstance.appearance.apply({
-          version: 8,
-          appearance: 'SCHOOLBOOK',
-          locales: ['de'],
-          creation: 'EDITORIAL',
-          editorialAccess: true,
-          branding: {
-            name: 'Westermann',
-            logoKey: 'schoolbook',
-            primaryColor: '#006a65',
-            design: { whiteLabel: true },
-          },
-        });
-        fixture.detectChanges();
+      fixture.componentInstance.appearance.apply({
+        version: 8,
+        appearance: 'SCHOOLBOOK',
+        locales: ['de'],
+        creation: 'EDITORIAL',
+        editorialAccess: true,
+        branding: {
+          name: 'Westermann',
+          logoKey: 'schoolbook',
+          primaryColor: '#006a65',
+          design: { whiteLabel: true },
+        },
+      });
+      fixture.detectChanges();
+      expect(!!root.querySelector('.app-layout--click-theme')).toBe(visible);
+      if (visible)
         expect(root.querySelector('.top-toolbar__quiz-title')?.textContent).toBe('Live-Quiz');
-      }
       await toggleMenu();
       expect(testLink()?.href).toBe(visible ? 'https://arsnova.eu/de/' : undefined);
       if (visible) {
@@ -343,6 +345,7 @@ describe('AppComponent', () => {
       fixture.componentInstance.isHomeRoute.set(false);
       fixture.detectChanges();
       expect(root.querySelector('.top-toolbar__quiz-title')).toBeNull();
+      expect(!!root.querySelector('.app-layout--click-theme')).toBe(visible);
       await toggleMenu();
       expect(testLink()).toBeNull();
       await toggleMenu();

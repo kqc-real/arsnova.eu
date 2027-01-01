@@ -204,13 +204,17 @@
   max-inline-size: calc(100% - 2rem);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-label-large);
-  text-decoration: none;
+  font-weight: 400;
   overflow-wrap: anywhere;
 
-  &:hover strong,
-  &:focus-visible strong {
+  span {
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  &:hover span,
+  &:focus-visible span {
+    text-decoration-thickness: 2px;
   }
 }
 

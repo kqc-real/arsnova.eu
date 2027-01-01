@@ -249,6 +249,8 @@ Seitennavigation erreichbar.
 
 ## Schulbuchprofil
 
+Auf allen Seiten von arsnova.click kapselt `.app-layout--click-theme` die hellen und dunklen Farbpaare in [`_click-theme.scss`](../../apps/frontend/src/styles/_click-theme.scss). `--click-paper` und `--click-line` bestimmen die Flächen und Konturen, `--click-ink` die Akzente. `--click-arc`, `--click-wave`, `--click-edge` und `--click-dots` zeichnen den dekorativen Hintergrund. Bei erzwungenen Systemfarben entfällt das Muster.
+
 Die Klasse `html.schoolbook` folgt dem öffentlichen Profilfeld `appearance`. Sie kapselt Material-Farbrollen für beide Farbschemata. `--school-paper` und `--school-ink` bilden das Flächen- und Textpaar, `--school-mark` dient der dekorativen Markierung und `--school-heading` den Überschriften. Komponenten verwenden weiterhin die Material-Rollen. Das Profil ändert weder die persönliche Preset-Wahl noch die Bewegungspräferenz.
 
 Die [Laufzeitrollen](../implementation/phase-0c/0c.1-startschutz.md#gestaltung-ohne-neuen-frontend-build) unter `branding.design.colors` überschreiben die Material-Rollen für beide Presets auf der Dokumentwurzel. Sie gelten auch in Dialogen und Menüs. Die App folgt der gespeicherten Hell-/Dunkelwahl und bei »System« dem Medienabgleich. Ohne gespeicherte Preset-Wahl gilt »Spielerisch«. Beide Profile verwenden den gemeinsamen 145-Grad-Verlauf in `--app-bg-root` und den Verlauf der Fußleiste mit ihren jeweiligen Material-Farben. Profilwerte dürfen den Hintergrund des Presets nicht durch eine Vollfarbe ersetzen. Beim Entfernen der Gestaltung gibt der Dienst seine Schrift-, Farb- und Bildvorgaben wieder frei.

@@ -3030,7 +3030,7 @@ html.schoolbook:root {
       outline-variant: light-dark(#c0cfc8, #4c6663),
     )
   );
-  // Die Hintergrundverläufe für »Spielerisch« stammen aus demselben Preset wie bei STANDARD.
+  // arsnova.click erhält eigene Flächen in styles/_click-theme.scss.
   &:not(.preset-playful) {
     .app-footer,
     .top-toolbar.top-toolbar--fixed {
@@ -3084,3 +3084,5 @@ html.schoolbook:root:not(.preset-playful) {
     box-shadow: 0 0.32rem 0 var(--mat-sys-primary-container);
   }
 }
+
+@include meta.load-css('styles/click-theme');

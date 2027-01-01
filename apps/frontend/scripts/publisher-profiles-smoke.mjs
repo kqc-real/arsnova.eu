@@ -94,6 +94,7 @@ async function checkWordmarkNavigation(context, base) {
         await page.waitForURL(base + path);
         await page.locator('.school-cover').waitFor({ state: 'detached' });
         assert.deepEqual(await boxes(), home, 'Position der Wortmarke auf ' + path);
+        await assertInstanceBackground(page, true);
         await page.locator('.top-toolbar__brand').click();
         await page.locator('.school-cover').waitFor();
         assert.deepEqual(await boxes(), home);
@@ -246,7 +247,30 @@ async function teacherScreen(page, screenshots, name) {
   await page.mouse.move(1, 1);
 }
 
-async function assertPlayfulBackground(page) {
+async function assertInstanceBackground(page, school) {
+  if (school) {
+    const surfaces = await page
+      .locator('.app-layout--click-theme')
+      .evaluate((layout) => [
+        getComputedStyle(layout, '::before').backgroundImage,
+        getComputedStyle(layout, '::after').backgroundImage,
+        getComputedStyle(document.body).backgroundImage,
+        getComputedStyle(layout.querySelector('.app-footer') ?? layout).backgroundImage,
+        getComputedStyle(layout.querySelector('.top-toolbar')).backgroundImage,
+      ]);
+    for (const layer of surfaces.slice(0, 3)) assert.match(layer, /^radial-gradient\(/);
+    assert.deepEqual(surfaces.slice(3), ['none', 'none']);
+    if (await page.locator('.school-cover').count()) {
+      const images = await page.evaluate(() =>
+        ['.school-cover', '#participant-entry'].map(
+          (selector) => getComputedStyle(document.querySelector(selector)).backgroundImage,
+        ),
+      );
+      assert.match(images[0], /^radial-gradient\(/);
+      assert.equal(images[1], 'none');
+    }
+    return;
+  }
   const images = await page.evaluate(() =>
     [document.body, document.querySelector('.app-footer')].map(
       (element) => getComputedStyle(element).backgroundImage,
@@ -277,6 +301,7 @@ async function seriousScreens(context, base, school, domain, screenshots, source
       assert.equal(await page.locator('html.' + theme + ':not(.preset-playful)').count(), 1);
       assert.equal(await page.locator('.school-cards').count(), 0);
       if (school) {
+        await assertInstanceBackground(page, true);
         assert.equal(await page.locator('.home-preset').count(), 0);
         assert.ok(await page.locator('.top-toolbar__theme-btn').isVisible());
       } else {
@@ -584,6 +609,13 @@ async function browserCheck(browser, instance, lesson, school) {
       assert.equal(await credit.count(), design?.poweredByArsnova ? 1 : 0);
       if (design?.poweredByArsnova) {
         assert.equal(await credit.innerText(), 'Powered by arsnova.eu');
+        assert.deepEqual(
+          await credit.locator('span').evaluate((text) => {
+            const style = getComputedStyle(text);
+            return [style.fontWeight, style.textDecorationLine];
+          }),
+          ['400', 'underline'],
+        );
         assert.equal(await credit.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
         await credit.locator('img').evaluate((img) => img.decode());
         await credit.focus();
@@ -738,7 +770,7 @@ async function browserCheck(browser, instance, lesson, school) {
         await checkTeacherActions(page);
         await checkDemo(context, base, locale, screenshots);
       }
-      if (index === 0) await assertPlayfulBackground(page);
+      if (index === 0) await assertInstanceBackground(page, school);
       if (screenshots && index === 0)
         await page.screenshot({
           path: join(screenshots, school ? 'arsnova.click.png' : 'arsnova.eu.png'),
@@ -749,7 +781,7 @@ async function browserCheck(browser, instance, lesson, school) {
             await teacherScreen(page, screenshots, 'arsnova.click');
             await page.setViewportSize({ width: 390, height: 844 });
             await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').waitFor();
-            await assertPlayfulBackground(page);
+            await assertInstanceBackground(page, school);
             await page.screenshot({ path: join(screenshots, 'arsnova.click-mobil-dunkel.png') });
             await teacherScreen(page, screenshots, 'arsnova.click-mobil-dunkel');
             await page.setViewportSize({ width, height: 900 });
@@ -823,7 +855,7 @@ async function browserCheck(browser, instance, lesson, school) {
         await page.waitForLoadState('networkidle');
         if (await close.isVisible()) await close.press('Enter');
         await page.locator('.home-motd-sheet').waitFor({ state: 'hidden' });
-        await assertPlayfulBackground(page);
+        await assertInstanceBackground(page, school);
         if (screenshots)
           await page.screenshot({ path: join(screenshots, instance.profile.domain + '-hell.png') });
         if (school) {
@@ -832,7 +864,7 @@ async function browserCheck(browser, instance, lesson, school) {
           await page.setViewportSize({ width: 390, height: 844 });
           await page.locator('.top-toolbar__controls .top-toolbar__lang-btn').waitFor();
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-          await assertPlayfulBackground(page);
+          await assertInstanceBackground(page, school);
           if (screenshots)
             await page.screenshot({ path: join(screenshots, 'arsnova.click-mobil.png') });
           await teacherScreen(page, screenshots, 'arsnova.click-mobil');
