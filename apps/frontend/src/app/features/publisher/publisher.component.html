@@ -61,6 +61,7 @@
             autocorrect="off"
             autocomplete="current-password"
             required
+            (invalid)="visiblePassword.set(null)"
             [readOnly]="pending()"
             [attr.aria-invalid]="invalidField() === 'currentPassword'"
             [attr.aria-errormessage]="
@@ -96,6 +97,7 @@
             autocorrect="off"
             autocomplete="new-password"
             required
+            (invalid)="visiblePassword.set(null)"
             [readOnly]="pending()"
             aria-describedby="password-rules"
             [attr.aria-invalid]="invalidField() === 'newPassword'"
@@ -136,6 +138,7 @@
             autocorrect="off"
             autocomplete="new-password"
             required
+            (invalid)="visiblePassword.set(null)"
             [readOnly]="pending()"
             [attr.aria-invalid]="invalidField() === 'confirmation'"
             [attr.aria-errormessage]="invalidField() === 'confirmation' ? 'publisher-error' : null"
@@ -269,6 +272,7 @@
           autocomplete="username"
           autocapitalize="none"
           required
+          (invalid)="visiblePassword.set(null)"
           maxlength="64"
           [readOnly]="pending()"
           [attr.aria-invalid]="clickInstance && invalidField() === 'username' ? 'true' : null"
@@ -296,6 +300,7 @@
           autocorrect="off"
           autocomplete="current-password"
           required
+          (invalid)="visiblePassword.set(null)"
           maxlength="256"
           [readOnly]="pending()"
           [attr.aria-invalid]="clickInstance && invalidField() === 'password' ? 'true' : null"

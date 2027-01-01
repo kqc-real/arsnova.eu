@@ -200,6 +200,61 @@ describe('Verlagszugang', () => {
     expect(eye.disabled).toBe(false);
   });
 
+  it.each(['username', 'password'])(
+    'verdeckt das Passwort bei der nativen Anmeldeprüfung für %s',
+    (missing) => {
+      const { root, fixture } = setup();
+      const form = root.querySelector('form')!;
+      const password = root.querySelector<HTMLInputElement>('[name=password]')!;
+      root.querySelector<HTMLInputElement>('[name=username]')!.value =
+        missing === 'username' ? '' : 'mara';
+      const value = missing === 'password' ? '' : 'test-only';
+      password.value = value;
+      const eye = visibilityButton(password);
+      eye.click();
+      fixture.detectChanges();
+      expect(password.type).toBe('text');
+      expect(form.noValidate).toBe(false);
+
+      form.requestSubmit();
+      fixture.detectChanges();
+      expect(password.type).toBe('password');
+      expect(password.value).toBe(value);
+      expect(eye.getAttribute('aria-label')).toBe('Passwort anzeigen');
+      expect(api.login.mutate).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['currentPassword', 'newPassword'],
+    ['newPassword', 'confirmation'],
+    ['confirmation', 'currentPassword'],
+  ])(
+    'verdeckt beim Passwortwechsel mit leerem Feld %s das eingeblendete Feld %s',
+    async (missing, visible) => {
+      const { root, field, fixture } = await passwordForm();
+      field('currentPassword').value = 'old-value';
+      field('newPassword').value = field('confirmation').value = 'a-new-long-password';
+      field(missing).value = '';
+      const password = field(visible);
+      const value = password.value;
+      const eye = visibilityButton(password);
+      eye.click();
+      fixture.detectChanges();
+      expect(password.type).toBe('text');
+      const onSubmit = vi.fn();
+      root.querySelector('form')!.addEventListener('submit', onSubmit);
+
+      root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      fixture.detectChanges();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(password.type).toBe('password');
+      expect(password.value).toBe(value);
+      expect(eye.getAttribute('aria-label')).toBe('Passwort anzeigen');
+      expect(api.changePassword.mutate).not.toHaveBeenCalled();
+    },
+  );
+
   it('zeigt beim Ändern nur ein Passwort und setzt die Anzeige bei Fehler und Abbruch zurück', async () => {
     const { field, fixture, save, open, root } = await passwordForm();
     const toggle = (name: string) => {
