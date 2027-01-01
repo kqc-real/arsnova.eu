@@ -1,0 +1,164 @@
+@use '@angular/material' as mat;
+
+// Instanzweit, auch bei direktem Einstieg in eine Sitzung oder die Redaktion.
+// Die getrennte Klasse --click steuert nur die Abstände auf Inhaltsseiten.
+html:root:has(.app-layout--click-theme) {
+  --app-bg-root:
+    radial-gradient(ellipse at 48% 32%, light-dark(#fbfeff, #103843), transparent 54%),
+    linear-gradient(165deg, light-dark(#f3fafd, #0e2028) 32%, light-dark(#d9ecf2, #0c1a21));
+}
+
+html:root .app-layout.app-layout--click-theme {
+  --click-paper: light-dark(#ffffffed, #18333ded);
+  --click-line: light-dark(#1c63751f, #a7e4f128);
+  --click-ink: light-dark(#065e70, #a9ecf6);
+  --click-arc: light-dark(#46b2c214, #2dbcc00a);
+  --click-wave: light-dark(#44b1c01a, #2dbcc00f);
+  --click-edge: light-dark(#087e9726, #6cdddf1c);
+  --click-dots: light-dark(#137d9140, #79ddea24);
+
+  isolation: isolate;
+  // Die Muster liegen außerhalb des Scrollbereichs und bewegen sich beim Aufklappen nicht.
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  &::before {
+    background: radial-gradient(circle, var(--click-dots) 1px, transparent 1.35px) center / 20px
+      20px;
+    mask-image: radial-gradient(
+      ellipse 63% 55% at center,
+      light-dark(#0004, transparent) 10%,
+      light-dark(#000c, #0007) 68%,
+      #000
+    );
+  }
+
+  &::after {
+    --arc-top: 71% 76% at -22% -23%;
+    --arc-left: 82% 59% at -36% 112%;
+    --arc-right: 80% 56% at 112% 104%;
+    --arc-bottom: 112% 59% at 101% 116%;
+
+    background:
+      radial-gradient(
+        ellipse var(--arc-top),
+        var(--click-arc) 97%,
+        var(--click-edge) 97.08%,
+        transparent 97.28%
+      ),
+      radial-gradient(
+        ellipse var(--arc-left),
+        var(--click-wave) 99%,
+        var(--click-edge) 99.08%,
+        transparent 99.28%
+      ),
+      radial-gradient(
+        ellipse var(--arc-right),
+        var(--click-arc) 97%,
+        var(--click-edge) 97.08%,
+        transparent 97.28%
+      ),
+      radial-gradient(
+        ellipse var(--arc-bottom),
+        var(--click-wave) 99%,
+        var(--click-edge) 99.08%,
+        transparent 99.28%
+      );
+
+    @media (max-width: 600px) {
+      --arc-top: 118% 43% at -25% -15%;
+      --arc-left: 145% 37% at -62% 101%;
+      --arc-right: 126% 44% at 121% 104%;
+      --arc-bottom: 205% 46% at 154% 116%;
+    }
+  }
+
+  .top-toolbar.top-toolbar--fixed {
+    background: var(--click-paper);
+    border-color: var(--click-line);
+    border-radius: var(--mat-sys-corner-large);
+    box-shadow: 0 3px 14px light-dark(#002c3b0a, #030e1219);
+  }
+
+  .top-toolbar__quiz-title,
+  .school-teacher summary,
+  .home-powered-by,
+  .app-footer__icon {
+    color: var(--click-ink);
+  }
+
+  .top-toolbar__controls {
+    @include mat.icon-button-overrides(
+      (
+        icon-color: var(--click-ink),
+      )
+    );
+  }
+
+  .app-footer {
+    background: light-dark(#ffffff9c, #0b1c2499);
+    border-color: var(--click-line);
+  }
+
+  .home-role-divider {
+    border-color: color-mix(in srgb, var(--click-ink) 32%, transparent);
+  }
+
+  app-home .school-cover {
+    --school-accent: #c92331;
+    --school-on-accent: #ffffff;
+
+    color: light-dark(#073e4d, #f0feff);
+    border-inline-start-color: transparent;
+    background:
+      radial-gradient(circle at 99% 111%, light-dark(#ffffff4d, #8dfff524) 16%, transparent 16.15%),
+      radial-gradient(circle at 92% -45%, light-dark(#ffffff50, #adfff51a) 26%, transparent 26.15%),
+      linear-gradient(110deg, light-dark(#d9f1fb, #064c60) 15%, light-dark(#baeaed, #006a76) 95%);
+    background-origin: border-box;
+
+    p {
+      color: light-dark(#194b5b, #c9f3fa);
+    }
+  }
+
+  app-home .home-card#participant-entry {
+    background: var(--click-paper);
+    border-color: var(--click-line);
+    box-shadow:
+      0 10px 38px light-dark(#00586c13, #030e1233),
+      0 2px 6px light-dark(#0033420f, #030e1219);
+
+    .home-cta--join:disabled:not([aria-busy]) {
+      @include mat.button-overrides(
+        (
+          outlined-disabled-label-text-color: light-dark(#48636a, #a7c0c6),
+          outlined-disabled-outline-color: transparent,
+        )
+      );
+      background-color: light-dark(#e9eff1, #28434b);
+    }
+  }
+
+  .home-code-segments:not(
+      .home-code-segments--focused,
+      .home-code-segments--shake,
+      .home-code-segments--joining
+    )
+    .home-code-segment:not(.home-code-segment--filled, .home-code-segment--active) {
+    background: light-dark(#f4fafb, #0f2831);
+    border: 1px solid light-dark(#528390, #80a7af);
+  }
+
+  @media (forced-colors: active) {
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+}

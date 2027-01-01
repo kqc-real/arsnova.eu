@@ -73,7 +73,7 @@ Aktuell globale Tokens in `styles.scss`:
 | `--app-qr-size`                | Standardgröße für QR-Flächen                              | Layout-Konstante                                                         |
 | `--app-qr-size-compact`        | kompakte QR-Größe                                         | Layout-Konstante                                                         |
 
-**Ausnahme für die Testinstanz.** Damit die Testumgebung beim Wechsel von Preset oder Hell-/Dunkelmodus erkennbar bleibt, verwendet nur die Kennzeichnung »TEST« in der Kopfzeile der Startseite das feste Farbpaar `--app-test-bg` und `--app-test-fg`. Der Link zu arsnova.eu übernimmt die Textfarbe der Kopfzeile und unterstreicht die Domain. Im Modus für erzwungene Farben gelten die Systemfarben. Für allgemeine Warnungen bleiben die beiden `--app-color-warning-*`-Tokens verbindlich.
+**Ausnahme für die Testinstanz.** Damit die Testumgebung beim Wechsel von Preset oder Hell-/Dunkelmodus erkennbar bleibt, verwendet nur die Kennzeichnung »TEST« im Menü »Mehr« der Startseite das feste Farbpaar `--app-test-bg` und `--app-test-fg`. Der Link zu arsnova.eu übernimmt die Textfarbe der übrigen Menüeinträge. Im Modus für erzwungene Farben gelten die Systemfarben. Für allgemeine Warnungen bleiben die beiden `--app-color-warning-*`-Tokens verbindlich.
 
 Komponentenspezifische Tokens:
 
@@ -248,6 +248,8 @@ die Seiteneinteilung nie mit Höhe 0; lange Inhalte bleiben über die vorhandene
 Seitennavigation erreichbar.
 
 ## Schulbuchprofil
+
+Auf allen Seiten von arsnova.click kapselt `.app-layout--click-theme` die hellen und dunklen Farbpaare in [`_click-theme.scss`](../../apps/frontend/src/styles/_click-theme.scss). `--click-paper` und `--click-line` bestimmen die Flächen und Konturen, `--click-ink` die Akzente. `--click-arc`, `--click-wave`, `--click-edge` und `--click-dots` zeichnen den dekorativen Hintergrund. Bei erzwungenen Systemfarben entfällt das Muster. Für die Quizkarten der Begrüßung steuern `--school-accent` und `--school-on-accent` das W-Rot und Weiß. Die beiden Buchsymbole `westermann-book.svg` und `westermann-book-dark.svg` verwenden dasselbe Rot für das Lesezeichen.
 
 Die Klasse `html.schoolbook` folgt dem öffentlichen Profilfeld `appearance`. Sie kapselt Material-Farbrollen für beide Farbschemata. `--school-paper` und `--school-ink` bilden das Flächen- und Textpaar, `--school-mark` dient der dekorativen Markierung und `--school-heading` den Überschriften. Komponenten verwenden weiterhin die Material-Rollen. Das Profil ändert weder die persönliche Preset-Wahl noch die Bewegungspräferenz.
 

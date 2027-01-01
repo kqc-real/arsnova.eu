@@ -216,6 +216,7 @@ class PlanTest(unittest.TestCase):
             (9, 10), (10, 9), (9, 11), (11, 9), (10, 11), (11, 10),
             (11, 12), (12, 11), (10, 12), (12, 9), (12, 13), (13, 12),
             (11, 13), (13, 11), (9, 13), (13, 10), (13, 14), (14, 13), (11, 14), (14, 11),
+            (14, 15), (15, 14), (13, 15), (15, 13), (11, 15), (15, 11),
         ]:
             profile, preview = profile_change()
             profile["version"] = preview["proposedVersion"] = target
@@ -224,8 +225,8 @@ class PlanTest(unittest.TestCase):
                 if {current, target} == {11, 12}:
                     preview["changes"].clear()
                 preview["changes"].append({"field": "classroomDemo"})
-            if 14 in (current, target):
-                if 13 in (current, target):
+            if min(current, target) < 14 <= max(current, target):
+                if {current, target} == {13, 14}:
                     preview["changes"].clear()
                 preview["changes"].append({"field": "editorialMode"})
             if 9 in (current, target):
@@ -689,6 +690,7 @@ class SwitchTest(unittest.TestCase):
         self.replace_services.assert_not_called()
 
     def test_profile_activation_only_behind_closed_gateway(self):
+        self.idle.return_value = frozenset()
         profile, preview = profile_change()
         ids = self.services.return_value
         self.read_env.return_value = line(TARGET)
@@ -696,7 +698,7 @@ class SwitchTest(unittest.TestCase):
         self.public.return_value = 9
         self.command.side_effect = [json.dumps(preview), "", '{"version":9}', ""]
         r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
-        self.assertEqual(self.idle.call_args_list, [call(ids), call(ids, frozenset())])
+        self.assertEqual(self.idle.call_args_list, [call(ids, frozenset())] * 2)
         self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
         self.inspect.assert_called_once_with("gateway-id", "State.Running")
         self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
@@ -894,6 +896,51 @@ class SwitchTest(unittest.TestCase):
         guards.enter_context(patch.object(r, "database_status", side_effect=states))
         self.stage = guards.enter_context(patch.object(r, "quiz_stage", return_value=r.RESTORE))
         self.migrate = guards.enter_context(patch.object(r, "migrate_quiz"))
+
+    def test_automatic_app_rename_preserves_quiet_sessions(self):
+        state = "open:" + "a" * 64
+        self.prepare_open_session([state, state])
+        ids = self.services.return_value
+        self.read_env.return_value = line(TARGET)
+        self.inspect.side_effect = [False]
+        self.public.return_value = 15
+        profile, preview = profile_change()
+        profile["version"] = preview["proposedVersion"] = 15
+        preview["activeVersion"] = 14
+        with patch.object(r, "profile_request", side_effect=[preview, {"version": 15}]) as op:
+            r.switch_profile("profile-sync", TARGET, ids, profile, "gateway-id", line(TARGET))
+        self.assertEqual(self.idle.call_args_list, [call(ids, None), call(ids, {"a" * 64})])
+        op.assert_called_with("a", "activateIfLinksUnchanged", profile, 14)
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.replace_services.assert_not_called()
+
+    def test_automatic_rename_rejects_changed_session_and_reopens_gateway(self):
+        self.prepare_open_session(["open:" + "a" * 64, "open:" + "b" * 64])
+        self.inspect.side_effect = [False]
+        self.read_env.return_value = line(TARGET)
+        profile, preview = profile_change()
+        profile["version"] = preview["proposedVersion"] = 15
+        preview["activeVersion"] = 14
+        with (patch.object(r, "profile_request", return_value=preview) as op,
+              self.assertRaisesRegex(RuntimeError, "geänderte Sitzung")):
+            r.switch_profile("profile-sync", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+        op.assert_called_once_with("a", "preview", profile)
+        self.command.assert_called_with("docker", "start", "gateway-id")
+
+    def test_other_profile_changes_and_manual_rename_require_closed_sessions(self):
+        self.prepare_open_session(["open:" + "a" * 64] * 4)
+        for action, old, new in (("profile-sync", 12, 13), ("profile-sync", 13, 15),
+                                 ("profile-activate", 14, 15), ("profile-activate", 15, 14)):
+            profile, preview = profile_change()
+            profile["version"] = preview["proposedVersion"] = new
+            preview["activeVersion"] = old
+            if old == 13:
+                preview["changes"].append({"field": "editorialMode"})
+            with (patch.object(r, "profile_request", return_value=preview) as op,
+                  self.assertRaisesRegex(RuntimeError, "geschlossene Sitzungen")):
+                r.switch_profile(action, TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
+            op.assert_called_once_with("a", "preview", profile)
+        self.command.assert_not_called()
 
     def test_compatible_update_preserves_open_sessions_and_checks_after_replacement(self):
         state = "open:" + "a" * 64

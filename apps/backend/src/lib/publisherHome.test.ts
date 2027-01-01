@@ -31,7 +31,8 @@ const template =
 describe('Startseiten-Branding vor der Angular-Initialisierung', () => {
   it.each([
     ['https://schule.example.org', ''],
-    ['https://arsnova.click', '[TEST] '],
+    ['https://arsnova.click', ''],
+    ['https://www.arsnova.click', ''],
     ['https://staging.arsnova.eu', '[STAGING] '],
   ])(
     'liefert für %s reine Textwerte und lässt den Offline-Index unverändert',

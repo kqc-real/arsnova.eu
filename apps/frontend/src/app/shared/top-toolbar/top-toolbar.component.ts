@@ -1,3 +1,4 @@
+import { PublisherWordmarkComponent } from '../publisher-wordmark.component';
 import { PublisherAppearance } from '../../core/publisher-appearance';
 import { DeviceCheckService } from '../../core/device-check.service';
 import {
@@ -32,7 +33,7 @@ import {
   localeIdToSupported,
   SUPPORTED_LOCALES,
 } from '../../core/locale-from-path';
-import { getInstanceName, isClickTestServer } from '../../core/instance-name';
+import { isClickTestServer } from '../../core/instance-name';
 import { formatLocaleCount } from '../../core/locale-number.util';
 import { MotdHeaderStateService } from '../../core/motd-header-state.service';
 import { MotdArchiveDialogComponent } from '../motd-archive-dialog/motd-archive-dialog.component';
@@ -47,7 +48,16 @@ import {
 @Component({
   selector: 'app-top-toolbar',
   standalone: true,
-  imports: [RouterLink, MatIconButton, MatMenu, MatMenuItem, MatMenuTrigger, MatIcon, MatTooltip],
+  imports: [
+    PublisherWordmarkComponent,
+    RouterLink,
+    MatIconButton,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatIcon,
+    MatTooltip,
+  ],
   templateUrl: './top-toolbar.component.html',
   styleUrls: ['./top-toolbar.component.scss'],
 })
@@ -126,9 +136,7 @@ export class TopToolbarComponent {
   @Input() scrolled = false;
 
   readonly home = input(false);
-  protected readonly productionHome = isClickTestServer(getInstanceName())
-    ? `https://arsnova.eu/${getEffectiveLocale(localeIdToSupported(this.localeId))}/`
-    : null;
+  protected readonly clickInstance = isClickTestServer();
   readonly compactControls = computed(
     () =>
       this.home() ||

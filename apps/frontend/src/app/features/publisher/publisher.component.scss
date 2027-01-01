@@ -27,7 +27,8 @@ li {
   font: var(--mat-sys-body-large);
   line-height: 1.5;
 }
-button {
+button:not([mat-icon-button]),
+a[matButton] {
   justify-self: start;
   max-width: 100%;
   min-height: 44px;
@@ -36,9 +37,28 @@ button {
   color: var(--mat-sys-error);
 }
 
-.password-actions {
+.password-actions,
+.account-actions {
   display: contents;
 }
+
+.l-page:has(.personal-quizzes) {
+  max-width: 36rem;
+}
+
+.account-actions--personal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+a.personal-quizzes,
+.account-actions--personal button {
+  justify-self: stretch;
+  min-height: 48px;
+  padding-block: 0.625rem;
+}
+
 :host-context(.app-layout--click) {
   .l-page > [role='status']:empty {
     display: none;
@@ -49,8 +69,8 @@ button {
     gap: 0.75rem;
     align-items: center;
   }
-  button,
-  a {
+  button:not([mat-icon-button]),
+  a[matButton] {
     height: auto;
     white-space: normal;
   }

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { isClickTestServer } from '../../core/instance-name';
 import {
   ChangeDetectionStrategy,
@@ -14,7 +15,9 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import type {
   PublisherMember,
   PublisherWhoAmI,
@@ -33,7 +36,15 @@ import {
 @Component({
   selector: 'app-publisher',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatTooltipModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './publisher.component.html',
   styleUrl: './publisher.component.scss',
@@ -67,6 +78,9 @@ export class PublisherComponent {
   readonly error = signal('');
   readonly notice = signal('');
   readonly changingPassword = signal(false);
+  readonly visiblePassword = signal<string | null>(null);
+  readonly showPasswordLabel = $localize`:@@publisher.showPassword:Passwort anzeigen`;
+  readonly hidePasswordLabel = $localize`:@@publisher.hidePassword:Passwort ausblenden`;
   readonly invalidField = signal('');
   readonly roles: Record<PublisherWorkspaceInfo['role'], string> = {
     ADMIN: $localize`:@@publisher.admin:Administration`,
@@ -109,6 +123,7 @@ export class PublisherComponent {
     this.token = null;
     if (this.generation === publisherGeneration()) changePublisherSession(null);
     this.generation = publisherGeneration();
+    this.visiblePassword.set(null);
     this.changingPassword.set(false);
     this.invalidField.set('');
     this.notice.set('');
@@ -151,6 +166,7 @@ export class PublisherComponent {
   login(event: SubmitEvent, username: HTMLInputElement, password: HTMLInputElement) {
     event.preventDefault();
     if (this.pending()) return;
+    this.visiblePassword.set(null);
     const input = { username: username.value.trim(), password: password.value };
     if (this.clickInstance && (!input.username || !input.password)) {
       this.invalidField.set(!input.username ? 'username' : 'password');
@@ -204,9 +220,15 @@ export class PublisherComponent {
     this.invalidField.set('');
   }
 
+  togglePasswordVisibility(name: string) {
+    if (this.pending()) return;
+    this.visiblePassword.update((current) => (current === name ? null : name));
+  }
+
   togglePassword(open: boolean) {
     if (this.pending()) return;
     this.clearFieldError();
+    this.visiblePassword.set(null);
     this.changingPassword.set(open);
     this.focusAfterRender(open ? 'currentPassword' : 'changeButton');
   }
@@ -219,6 +241,7 @@ export class PublisherComponent {
   ) {
     event.preventDefault();
     if (this.pending() || !this.changingPassword() || !this.token) return;
+    this.visiblePassword.set(null);
     this.clearFieldError();
     const invalid = (field: HTMLInputElement, message: string) => {
       this.invalidField.set(field.name);

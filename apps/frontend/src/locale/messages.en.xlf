@@ -1398,6 +1398,14 @@
         <source>Passwort</source>
         <target>Password</target>
       </trans-unit>
+      <trans-unit id="publisher.showPassword" datatype="html">
+        <source>Passwort anzeigen</source>
+        <target>Show password</target>
+      </trans-unit>
+      <trans-unit id="publisher.hidePassword" datatype="html">
+        <source>Passwort ausblenden</source>
+        <target>Hide password</target>
+      </trans-unit>
       <trans-unit id="publisher.login" datatype="html">
         <source>Anmelden</source>
         <target>Sign in</target>
@@ -1529,6 +1537,10 @@
       <trans-unit id="compassVideo.transcript" datatype="html">
         <source>Transkript</source>
         <target>Transcript</target>
+      </trans-unit>
+      <trans-unit id="click.liveQuiz" datatype="html">
+        <source>Live-Quiz</source>
+        <target>Live quiz</target>
       </trans-unit>
       <trans-unit id="click.teaching" datatype="html">
         <source>Unterricht auf</source>

@@ -325,7 +325,7 @@ describe('SeoService', () => {
 
       TestBed.inject(SeoService).applyFromRouter();
 
-      expect(document.title.startsWith('[TEST] ')).toBe(origin === 'https://arsnova.click');
+      expect(document.title).not.toContain('[TEST]');
       expect(document.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe(
         'en_GB',
       );
@@ -368,12 +368,12 @@ describe('SeoService', () => {
       const service = TestBed.inject(SeoService);
       service.applyFromRouter();
       expect(document.title).toBe(
-        host === 'arsnova.click' ? '[TEST] Verlagsredaktion · Beispiel' : 'Beispiel',
+        host === 'arsnova.click' ? 'Verlagsredaktion · Beispiel' : 'Beispiel',
       );
       route.mockReturnValue('/publisher/book/abc');
       service.applyFromRouter();
       expect(document.title).toBe(
-        host === 'arsnova.click' ? '[TEST] Quizvorschau · Beispiel' : 'Beispiel',
+        host === 'arsnova.click' ? 'Quizvorschau · Beispiel' : 'Beispiel',
       );
     },
   );

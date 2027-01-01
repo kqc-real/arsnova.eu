@@ -2581,25 +2581,6 @@
   }
 }
 
-.home-powered-by {
-  display: inline-flex;
-  align-self: center;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 44px;
-  max-inline-size: 100%;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-
-  &:hover strong,
-  &:focus-visible strong {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-}
-
 .school-teacher {
   inline-size: min(100%, 34rem);
   margin-inline: auto;
@@ -2691,6 +2672,36 @@
   .home-main {
     gap: clamp(0.75rem, 2.5svh, 1.5rem);
   }
+
+  // Nur die Fensterhöhe bestimmt den Zusatzabstand. Der Inhalt der
+  // Lehrkräftekarte wächst unabhängig davon unter der Überschrift.
+  .home-main:has(> .school-teacher) {
+    --home-extra-space: clamp(0rem, (100svh - 45rem) / 4, 8rem);
+    padding-block-start: calc(0.75 * var(--home-extra-space));
+    gap: 0;
+
+    #home-join-instructions {
+      text-wrap: balance;
+    }
+
+    #participant-entry {
+      margin-block: calc(1.5rem + 1.25 * var(--home-extra-space))
+        calc(1.5rem + 1.5 * var(--home-extra-space));
+
+      .home-card__content:first-child {
+        padding-block: var(--home-host-card-pad, 1rem);
+      }
+    }
+
+    .school-teacher {
+      margin-block-start: 0.75rem;
+
+      > p:first-of-type {
+        margin-block: 0.25rem 1rem;
+      }
+    }
+  }
+
   .home-hero-band:has(.school-cover) {
     --click-cover-offset: 0px;
     margin-block: 0;

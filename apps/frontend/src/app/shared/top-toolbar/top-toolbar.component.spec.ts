@@ -573,6 +573,33 @@ describe('TopToolbarComponent', () => {
     expect(document.activeElement).toBe(link);
   });
 
+  it('behält das W bei Seiten- und Farbwechsel am Schriftzug und lässt andere Logos ungeteilt', () => {
+    const fixture = createToolbar();
+    const root: HTMLElement = fixture.nativeElement;
+    const link = root.querySelector<HTMLAnchorElement>('.top-toolbar__brand')!;
+    const signet = () => link.querySelector<HTMLImageElement>('app-publisher-wordmark .signet');
+    link.focus();
+    for (const tone of ['grau', 'weiss']) {
+      const path = '/publisher-assets/westermann-' + tone + '.png';
+      fixture.componentRef.setInput('homeBrand', path);
+      fixture.componentRef.setInput('home', true);
+      fixture.detectChanges();
+      const mark = signet();
+      expect(mark?.getAttribute('src')).toBe(path);
+      expect(mark?.alt).toBe('');
+      fixture.componentRef.setInput('home', false);
+      fixture.detectChanges();
+      expect(signet()).toBe(mark);
+      expect(link.querySelectorAll('img:not([alt=""])')).toHaveLength(1);
+      expect(document.activeElement).toBe(link);
+    }
+    fixture.componentRef.setInput('homeBrand', '/publisher-assets/andere-marke.png');
+    fixture.detectChanges();
+    expect(signet()).toBeNull();
+    expect(link.querySelectorAll('img')).toHaveLength(1);
+    expect(document.activeElement).toBe(link);
+  });
+
   it('zeigt das runde Markenlogo mit dem kleinen Stern unten rechts', () => {
     const fixture = createToolbar();
     const logo = fixture.nativeElement.querySelector('.top-toolbar__brand-icon') as SVGSVGElement;

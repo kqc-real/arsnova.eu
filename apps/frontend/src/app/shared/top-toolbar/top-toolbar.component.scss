@@ -194,12 +194,21 @@ $toolbar-circle-size: 40px;
 }
 
 .top-toolbar__home-brand {
-  display: block;
   width: clamp(8rem, 42vw, 11.25rem);
   max-width: 100%;
   height: $toolbar-circle-size;
-  object-fit: contain;
   object-position: left center;
+
+  &.publisher-wordmark--compact {
+    // Gleiche Platzreserve für Titel und Bedienung, auch auf Seiten ohne Titel.
+    width: clamp(90px, 100cqi - 12.25rem, 168px);
+  }
+}
+
+.top-toolbar__start:has(.publisher-wordmark--compact) {
+  align-self: start;
+  min-height: 48px;
+  flex-shrink: 0;
 }
 
 .top-toolbar__brand-icon {
@@ -629,19 +638,17 @@ $toolbar-circle-size: 40px;
   }
 
   @media (min-width: 840px) {
-    &:not(:has(.top-toolbar__test)) {
+    &:not(:has(.top-toolbar__quiz-title)) {
       grid-template-columns: minmax(0, max-content) auto max-content;
     }
   }
 }
 
-.top-toolbar:has(.top-toolbar__test) {
-  container: test-home / inline-size;
+.top-toolbar:has(.publisher-wordmark--compact, .top-toolbar__quiz-title) {
+  container: quiz-toolbar / inline-size;
+}
 
-  .top-toolbar__row {
-    column-gap: 8px;
-  }
-
+.top-toolbar:has(.top-toolbar__quiz-title) {
   .top-toolbar__controls .top-toolbar__icon-btn {
     @include mat.icon-button-overrides(
       (
@@ -651,67 +658,61 @@ $toolbar-circle-size: 40px;
   }
 }
 
-.top-toolbar__test {
-  display: inline-flex;
-  align-items: center;
-  justify-self: center;
-  flex-shrink: 0;
-  gap: 0.25rem;
-  min-height: 44px;
-  color: inherit;
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
+.top-toolbar__row--home:has(.top-toolbar__quiz-title) {
+  --quiz-gap: 1rem;
+  --controls-gap: 0.5rem;
+  display: flex;
+  column-gap: var(--quiz-gap);
 
-  &:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
+  .top-toolbar__controls {
+    gap: var(--controls-gap);
+  }
+
+  @container quiz-toolbar (width < 25rem) {
+    --controls-gap: 0px;
+  }
+
+  @container quiz-toolbar (width < 19rem) {
+    --quiz-gap: 0.625rem;
   }
 }
 
-.top-toolbar__test-badge {
-  padding: 0.125rem 0.375rem;
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--app-test-bg);
-  color: var(--app-test-fg);
-  font: var(--mat-sys-label-medium);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.top-toolbar__quiz-title {
+  // Gleiche Abstände zur Marke links und zur Schaltflächengruppe rechts.
+  margin-inline: auto;
+  min-width: 0;
+  font: var(--mat-sys-title-large);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  // 90 px für die Marke, zwei 48-px-Buttons mit 12 px Randausgleich und die Abstände.
+  max-inline-size: calc(100cqi - 90px - 84px - 2 * var(--quiz-gap) - var(--controls-gap));
 
-  @container test-home (width >= 32rem) {
-    margin-inline-end: 0.25rem;
+  @container quiz-toolbar (width < 25rem) {
+    font: var(--mat-sys-title-medium);
+    line-height: 1.35;
+  }
+
+  @container quiz-toolbar (16.25rem <= width < 17rem) {
+    font: var(--mat-sys-title-small);
   }
 }
 
-.top-toolbar__test-domain {
-  text-decoration: underline;
-  text-underline-offset: 0.16em;
-}
-
-@container test-home (width < 32rem) {
-  .top-toolbar__test {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.125rem;
-    font: var(--mat-sys-label-medium);
-  }
-
-  .top-toolbar__test-context {
-    display: none;
-  }
-}
-
-/* Bei stark vergrößerter Schrift bekommen Marke und Bedienelemente die erste Zeile. */
-@container test-home (width < 13rem) {
-  .top-toolbar__row--home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+// Bei stark vergrößerter Schrift bekommen Marke und Bedienelemente die erste Zeile.
+@container quiz-toolbar (width < 16.25rem) {
+  .top-toolbar__row--home:has(.top-toolbar__quiz-title) {
+    flex-wrap: wrap;
     row-gap: 0;
   }
 
-  .top-toolbar__test {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-flow: row wrap;
+  .top-toolbar__start {
+    flex: 1 1 0;
+  }
+
+  .top-toolbar__quiz-title {
+    order: 1;
+    flex-basis: 100%;
+    max-inline-size: 100%;
   }
 }
 

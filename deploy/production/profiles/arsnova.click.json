@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": 14,
+  "version": 15,
   "editorialMode": "SIMPLE",
   "domain": "arsnova.click",
   "branding": {
@@ -166,8 +166,8 @@
         "themeSwitcher": true
       },
       "pwa": {
-        "name": "Westermann Quiz (Test)",
-        "shortName": "Westermann Quiz",
+        "name": "Live Quiz",
+        "shortName": "Live Quiz",
         "icon192": "/publisher-assets/westermann-192.png",
         "icon512": "/publisher-assets/westermann-512.png",
         "themeColor": "#007289",

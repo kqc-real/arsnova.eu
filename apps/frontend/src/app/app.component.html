@@ -1,6 +1,7 @@
 <div
   class="app-layout"
   [class.app-layout--click]="clickPage()"
+  [class.app-layout--click-theme]="clickInstance"
   [class.app-layout--immersive-host]="hideAppChrome()"
   [class.app-layout--staging]="staging"
   [class.app-layout--offline]="!isOnline()"
@@ -161,6 +162,17 @@
       <router-outlet />
     </div>
   </main>
+  @if (isHomeRoute() && appearance.design()?.poweredByArsnova) {
+    <div
+      class="home-powered-by"
+      lang="en"
+      translate="no"
+      [attr.inert]="homeOverlayOpen() ? '' : null"
+    >
+      <img src="assets/icons/favicon.svg" width="24" height="24" alt="" />
+      <span>Powered by <a [href]="productionHome" rel="noreferrer">arsnova.eu</a></span>
+    </div>
+  }
   @if (footerVisible()) {
     <footer
       #appFooter
@@ -268,6 +280,21 @@
         yPosition="above"
         xPosition="before"
       >
+        @if (isHomeRoute() && clickPage()) {
+          <a
+            mat-menu-item
+            class="app-footer__test-link"
+            [href]="productionHome"
+            rel="noreferrer"
+            title="Du bist auf dem Testserver. Für den Unterricht zu arsnova.eu wechseln."
+            i18n-title="@@click.testHint"
+          >
+            <span class="app-footer__test-badge" translate="no">TEST</span>
+            <span i18n="@@click.teaching">Unterricht auf</span>&ngsp;<span translate="no"
+              >arsnova.eu</span
+            >
+          </a>
+        }
         @for (
           link of appearance.texts()?.learner ? [] : (appearance.texts()?.links ?? []);
           track $index

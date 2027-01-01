@@ -3030,7 +3030,7 @@ html.schoolbook:root {
       outline-variant: light-dark(#c0cfc8, #4c6663),
     )
   );
-  // Die Hintergrundverläufe für »Spielerisch« stammen aus demselben Preset wie bei STANDARD.
+  // arsnova.click erhält eigene Flächen in styles/_click-theme.scss.
   &:not(.preset-playful) {
     .app-footer,
     .top-toolbar.top-toolbar--fixed {
@@ -3057,7 +3057,6 @@ html.schoolbook:root {
 
     // Ab 1200 px hält das Desktop-Layout der Startseite die feste Toolbar frei.
     @media (width < 1200px) {
-      // Unter 20 rem Breite braucht der Testhinweis bei großer Schrift eine zweite Zeile.
       margin-block-start: var(--click-cover-offset, clamp(1rem, 5rem - 20vw, 2rem));
     }
   }
@@ -3085,3 +3084,5 @@ html.schoolbook:root:not(.preset-playful) {
     box-shadow: 0 0.32rem 0 var(--mat-sys-primary-container);
   }
 }
+
+@include meta.load-css('styles/click-theme');

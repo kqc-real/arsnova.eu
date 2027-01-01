@@ -150,3 +150,51 @@ it('beachtet die Freigabe von Name und Bildmarke unabhängig voneinander', () =>
   }
   appearance.apply(null);
 });
+
+it('verwendet das rote Lesezeichen nur für die Westermann-Buchsymbole auf arsnova.click', () => {
+  const appearance = TestBed.inject(PublisherAppearance);
+  const theme = TestBed.inject(ThemePresetService);
+  const previous = theme.theme();
+  const meta = document.createElement('meta');
+  meta.name = 'arsnova-instance-url';
+  document.head.append(meta);
+  const applyBook = (logoPath = '/publisher-assets/buch-192.png') =>
+    appearance.apply({
+      version: 15,
+      locales: ['de'],
+      creation: 'EDITORIAL',
+      editorialAccess: true,
+      appearance: 'SCHOOLBOOK',
+      branding: {
+        name: 'Westermann',
+        logoKey: 'schoolbook',
+        primaryColor: '#007289',
+        logoPath,
+        design: {
+          logoDarkPath: '/publisher-assets/buch-nacht.png',
+          homeBrand: {
+            light: '/publisher-assets/westermann-grau.png',
+            dark: '/publisher-assets/westermann-weiss.png',
+          },
+        },
+      },
+    });
+  try {
+    theme.setTheme('light');
+    meta.content = 'https://arsnova.eu';
+    applyBook();
+    expect(appearance.logo()).toBe('/publisher-assets/buch-192.png');
+    meta.content = 'https://arsnova.click';
+    applyBook();
+    expect(appearance.logo()).toBe('assets/icons/westermann-book.svg');
+    theme.setTheme('dark');
+    expect(appearance.logo()).toBe('assets/icons/westermann-book-dark.svg');
+    theme.setTheme('light');
+    applyBook('/publisher-assets/anderes-logo.png');
+    expect(appearance.logo()).toBe('/publisher-assets/anderes-logo.png');
+  } finally {
+    meta.remove();
+    appearance.apply(null);
+    theme.setTheme(previous);
+  }
+});

@@ -113,6 +113,7 @@ class ConnectionBannerHostDirective {
 export class AppComponent implements OnInit, OnDestroy {
   readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
+  readonly clickInstance = isClickTestServer(this.instanceName);
   readonly clickPage = signal(false);
   readonly staging = this.instanceName === 'staging.arsnova.eu';
   readonly infoLandingAria = $localize`:@@app.footer.infoLandingAria:Was ${this.instanceName}:INTERPOLATION: kann (öffnet sich in einem neuen Tab)`;
@@ -132,6 +133,8 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly pwaUpdates = inject(PwaUpdateService);
   readonly updateAvailable = this.pwaUpdates.available;
   private readonly motdHeaderState = inject(MotdHeaderStateService);
+  protected readonly homeOverlayOpen = this.motdHeaderState.overlayOpen;
+  protected readonly productionHome = `https://arsnova.eu/${getEffectiveLocale(localeIdToSupported(this.localeId))}/`;
   private readonly updateBannerSuppression = inject(UpdateBannerSuppressionService);
   /**
    * Kein Update-Banner, solange eine neue MOTD entschieden wird oder offen ist,
@@ -1182,7 +1185,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.isClassroomRoute.set(/^\/(session|join)\//.test(path));
     this.isHomeRoute.set(path === '/');
     this.clickPage.set(
-      isClickTestServer(this.instanceName) &&
+      this.clickInstance &&
         (this.isHomeRoute() ||
           this.isContentOverlayRoute() ||
           /^\/(publisher|demo)(\/|$)/.test(path)),

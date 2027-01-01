@@ -1,5 +1,7 @@
 <div class="l-page l-section">
-  <h1 #heading tabindex="-1" i18n="@@publisher.title">Verlagsredaktion</h1>
+  <h1 #heading class="app-content-focus-target" tabindex="-1" i18n="@@publisher.title">
+    Verlagsredaktion
+  </h1>
   <div role="status" aria-live="polite">
     @if (pending()) {
       <span i18n="@@publisher.pending">Bitte warten …</span>
@@ -38,6 +40,7 @@
         </p>
         <mat-form-field
           appearance="outline"
+          floatLabel="always"
           [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
         >
           <mat-label>
@@ -50,16 +53,26 @@
           <input
             matInput
             #currentPassword
+            id="publisher-currentPassword"
             name="currentPassword"
-            type="password"
+            [type]="visiblePassword() === 'currentPassword' ? 'text' : 'password'"
+            spellcheck="false"
+            autocapitalize="off"
+            autocorrect="off"
             autocomplete="current-password"
             required
+            (invalid)="visiblePassword.set(null)"
             [readOnly]="pending()"
             [attr.aria-invalid]="invalidField() === 'currentPassword'"
             [attr.aria-errormessage]="
               invalidField() === 'currentPassword' ? 'publisher-error' : null
             "
             (input)="clearFieldError()"
+          />
+          <ng-container
+            matIconSuffix
+            [ngTemplateOutlet]="passwordVisibility"
+            [ngTemplateOutletContext]="{ $implicit: currentPassword }"
           />
           @if (clickInstance && invalidField() === 'currentPassword') {
             <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
@@ -69,21 +82,32 @@
         </mat-form-field>
         <mat-form-field
           appearance="outline"
+          floatLabel="always"
           [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
         >
           <mat-label i18n="@@publisher.newPassword">Neues Passwort</mat-label>
           <input
             matInput
             #newPassword
+            id="publisher-newPassword"
             name="newPassword"
-            type="password"
+            [type]="visiblePassword() === 'newPassword' ? 'text' : 'password'"
+            spellcheck="false"
+            autocapitalize="off"
+            autocorrect="off"
             autocomplete="new-password"
             required
+            (invalid)="visiblePassword.set(null)"
             [readOnly]="pending()"
             aria-describedby="password-rules"
             [attr.aria-invalid]="invalidField() === 'newPassword'"
             [attr.aria-errormessage]="invalidField() === 'newPassword' ? 'publisher-error' : null"
             (input)="clearFieldError()"
+          />
+          <ng-container
+            matIconSuffix
+            [ngTemplateOutlet]="passwordVisibility"
+            [ngTemplateOutletContext]="{ $implicit: newPassword }"
           />
           @if (clickInstance && invalidField() === 'newPassword') {
             <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
@@ -93,6 +117,7 @@
         </mat-form-field>
         <mat-form-field
           appearance="outline"
+          floatLabel="always"
           [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
         >
           <mat-label>
@@ -105,14 +130,24 @@
           <input
             matInput
             #confirmation
+            id="publisher-confirmation"
             name="confirmation"
-            type="password"
+            [type]="visiblePassword() === 'confirmation' ? 'text' : 'password'"
+            spellcheck="false"
+            autocapitalize="off"
+            autocorrect="off"
             autocomplete="new-password"
             required
+            (invalid)="visiblePassword.set(null)"
             [readOnly]="pending()"
             [attr.aria-invalid]="invalidField() === 'confirmation'"
             [attr.aria-errormessage]="invalidField() === 'confirmation' ? 'publisher-error' : null"
             (input)="clearFieldError()"
+          />
+          <ng-container
+            matIconSuffix
+            [ngTemplateOutlet]="passwordVisibility"
+            [ngTemplateOutletContext]="{ $implicit: confirmation }"
           />
           @if (clickInstance && invalidField() === 'confirmation') {
             <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
@@ -164,9 +199,13 @@
         }
         <a
           matButton="filled"
+          [class.personal-quizzes]="personal"
           [routerLink]="pending() ? null : quizCommands()"
-          [attr.aria-disabled]="pending()"
+          [disabled]="pending()"
         >
+          @if (personal) {
+            <mat-icon aria-hidden="true">quiz</mat-icon>
+          }
           @if (personal) {
             <span i18n="@@simple.mine">Meine Quizze</span>
           } @else {
@@ -192,25 +231,31 @@
           }
         }
       }
-      <button
-        matButton="tonal"
-        type="button"
-        name="changeButton"
-        [disabled]="pending()"
-        (click)="togglePassword(true)"
-        i18n="@@publisher.passwordTitle"
-      >
-        Passwort ändern
-      </button>
-      <button
-        matButton="outlined"
-        type="button"
-        [disabled]="pending()"
-        (click)="logout()"
-        i18n="@@publisher.logout"
-      >
-        Abmelden
-      </button>
+      <div class="account-actions" [class.account-actions--personal]="personal">
+        <button
+          matButton="tonal"
+          type="button"
+          name="changeButton"
+          [disabled]="pending()"
+          (click)="togglePassword(true)"
+        >
+          @if (personal) {
+            <mat-icon aria-hidden="true">key</mat-icon>
+          }
+          <span i18n="@@publisher.passwordTitle">Passwort ändern</span>
+        </button>
+        <button
+          [matButton]="personal ? 'tonal' : 'outlined'"
+          type="button"
+          [disabled]="pending()"
+          (click)="logout()"
+        >
+          @if (personal) {
+            <mat-icon aria-hidden="true">logout</mat-icon>
+          }
+          <span i18n="@@publisher.logout">Abmelden</span>
+        </button>
+      </div>
     }
   } @else {
     <form
@@ -227,6 +272,7 @@
           autocomplete="username"
           autocapitalize="none"
           required
+          (invalid)="visiblePassword.set(null)"
           maxlength="64"
           [readOnly]="pending()"
           [attr.aria-invalid]="clickInstance && invalidField() === 'username' ? 'true' : null"
@@ -246,10 +292,15 @@
         <input
           matInput
           #password
+          id="publisher-password"
           name="password"
-          type="password"
+          [type]="visiblePassword() === 'password' ? 'text' : 'password'"
+          spellcheck="false"
+          autocapitalize="off"
+          autocorrect="off"
           autocomplete="current-password"
           required
+          (invalid)="visiblePassword.set(null)"
           maxlength="256"
           [readOnly]="pending()"
           [attr.aria-invalid]="clickInstance && invalidField() === 'password' ? 'true' : null"
@@ -257,6 +308,11 @@
             clickInstance && invalidField() === 'password' ? 'publisher-error' : null
           "
           (input)="clickInstance && clearFieldError()"
+        />
+        <ng-container
+          matIconSuffix
+          [ngTemplateOutlet]="passwordVisibility"
+          [ngTemplateOutletContext]="{ $implicit: password }"
         />
         @if (clickInstance && invalidField() === 'password') {
           <mat-hint id="publisher-error" class="publisher-error" role="alert">{{
@@ -270,3 +326,20 @@
     </form>
   }
 </div>
+
+<ng-template #passwordVisibility let-field>
+  @let visible = visiblePassword() === field.name;
+  @let label = visible ? hidePasswordLabel : showPasswordLabel;
+  <button
+    mat-icon-button
+    type="button"
+    [disabled]="pending()"
+    [attr.aria-controls]="field.id"
+    [attr.aria-label]="label"
+    [matTooltip]="label"
+    (mousedown)="$event.preventDefault()"
+    (click)="$event.stopPropagation(); togglePasswordVisibility(field.name)"
+  >
+    <mat-icon aria-hidden="true">{{ visible ? 'visibility_off' : 'visibility' }}</mat-icon>
+  </button>
+</ng-template>

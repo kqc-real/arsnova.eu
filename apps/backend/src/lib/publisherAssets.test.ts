@@ -29,7 +29,8 @@ it('0c.1 · verwendet dasselbe Profil für Schulbuch, Webmanifest und Bericht', 
   const presentation = presentationFor();
   expect(publisherManifest(null, 'de')).toBeNull();
   expect(publisherManifest(presentation, 'en')).toMatchObject({
-    name: presentation.branding.design?.pwa?.name,
+    name: 'Live Quiz',
+    short_name: 'Live Quiz',
     start_url: '/en/?homescreen=1',
     id: '/',
   });

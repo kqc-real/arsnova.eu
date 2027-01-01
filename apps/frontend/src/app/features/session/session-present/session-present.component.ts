@@ -1,3 +1,4 @@
+import { PublisherWordmarkComponent } from '../../../shared/publisher-wordmark.component';
 import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { ClosingReportStore, closingOptions } from '../closing-report';
 import { acceptsRun, runRequest, runUpdate } from '../quiz-run';
@@ -277,6 +278,7 @@ type PresenterFreetextWordCloudMode = 'LEXICAL' | 'SEMANTIC';
   selector: 'app-session-present',
   standalone: true,
   imports: [
+    PublisherWordmarkComponent,
     FeedbackScrollHintComponent,
     WordCloudWordSelectionComponent,
     DecimalPipe,

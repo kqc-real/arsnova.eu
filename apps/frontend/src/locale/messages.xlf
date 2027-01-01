@@ -1049,6 +1049,12 @@
       <trans-unit id="publisher.password" datatype="html">
         <source>Passwort</source>
       </trans-unit>
+      <trans-unit id="publisher.showPassword" datatype="html">
+        <source>Passwort anzeigen</source>
+      </trans-unit>
+      <trans-unit id="publisher.hidePassword" datatype="html">
+        <source>Passwort ausblenden</source>
+      </trans-unit>
       <trans-unit id="publisher.login" datatype="html">
         <source>Anmelden</source>
       </trans-unit>
@@ -1147,6 +1153,9 @@
       </trans-unit>
       <trans-unit id="compassVideo.transcript" datatype="html">
         <source>Transkript</source>
+      </trans-unit>
+      <trans-unit id="click.liveQuiz" datatype="html">
+        <source>Live-Quiz</source>
       </trans-unit>
       <trans-unit id="click.teaching" datatype="html">
         <source>Unterricht auf</source>
