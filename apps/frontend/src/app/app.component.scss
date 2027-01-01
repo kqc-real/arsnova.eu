@@ -207,9 +207,12 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 
-  text-decoration: none;
-
-  &__domain {
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: inherit;
+    font: inherit;
     text-decoration: underline 1px;
     text-underline-offset: 0.2em;
   }

@@ -163,17 +163,15 @@
     </div>
   </main>
   @if (isHomeRoute() && appearance.design()?.poweredByArsnova) {
-    <a
+    <div
       class="home-powered-by"
-      [href]="productionHome"
-      rel="noreferrer"
       lang="en"
       translate="no"
       [attr.inert]="homeOverlayOpen() ? '' : null"
     >
       <img src="assets/icons/favicon.svg" width="24" height="24" alt="" />
-      <span>Powered by <span class="home-powered-by__domain">arsnova.eu</span></span>
-    </a>
+      <span>Powered by <a [href]="productionHome" rel="noreferrer">arsnova.eu</a></span>
+    </div>
   }
   @if (footerVisible()) {
     <footer

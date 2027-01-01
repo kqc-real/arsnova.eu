@@ -241,7 +241,7 @@ describe('AppComponent', () => {
       const app = fixture.componentInstance;
       app.isHomeRoute.set(true);
       const credit = () =>
-        (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.home-powered-by');
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.home-powered-by');
       fixture.detectChanges();
       expect(credit()).toBeNull();
       for (const poweredByArsnova of [true, false, undefined]) {
@@ -262,12 +262,12 @@ describe('AppComponent', () => {
         if (poweredByArsnova) {
           expect(credit()?.previousElementSibling?.id).toBe('main-content');
           expect(credit()?.nextElementSibling?.classList.contains('app-footer')).toBe(true);
-          expect(credit()?.href).toBe(`https://arsnova.eu/${locale}/`);
+          expect(credit()?.querySelector('a')?.href).toBe(`https://arsnova.eu/${locale}/`);
           expect(credit()?.textContent?.trim()).toBe('Powered by arsnova.eu');
           expect(credit()?.querySelector('strong, b')).toBeNull();
-          expect(credit()?.querySelector('.home-powered-by__domain')?.textContent).toBe(
-            'arsnova.eu',
-          );
+          expect(credit()?.querySelectorAll('a')).toHaveLength(1);
+          expect(credit()?.querySelector('a')?.textContent).toBe('arsnova.eu');
+          expect(credit()?.querySelector('img')?.closest('a')).toBeNull();
           expect(credit()?.querySelector('img')?.getAttribute('alt')).toBe('');
           const motd = TestBed.inject(MotdHeaderStateService);
           motd.setOverlayOpen(true);

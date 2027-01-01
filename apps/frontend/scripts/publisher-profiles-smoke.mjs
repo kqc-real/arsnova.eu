@@ -609,8 +609,9 @@ async function browserCheck(browser, instance, lesson, school) {
       assert.equal(await credit.count(), design?.poweredByArsnova ? 1 : 0);
       if (design?.poweredByArsnova) {
         assert.equal(await credit.innerText(), 'Powered by arsnova.eu');
+        const link = credit.getByRole('link', { name: 'arsnova.eu', exact: true });
         assert.deepEqual(
-          await credit.locator('.home-powered-by__domain').evaluate((domain) => {
+          await link.evaluate((domain) => {
             const style = getComputedStyle(domain);
             return [
               domain.textContent,
@@ -618,15 +619,15 @@ async function browserCheck(browser, instance, lesson, school) {
               style.textDecorationLine,
               style.textDecorationThickness,
               getComputedStyle(domain.parentElement).textDecorationLine,
-              getComputedStyle(domain.closest('a')).textDecorationLine,
+              domain.getBoundingClientRect().height >= 44,
             ];
           }),
-          ['arsnova.eu', '400', 'underline', '1px', 'none', 'none'],
+          ['arsnova.eu', '400', 'underline', '1px', 'none', true],
         );
-        assert.equal(await credit.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
+        assert.equal(await link.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
         await credit.locator('img').evaluate((img) => img.decode());
-        await credit.focus();
-        assert.ok(await credit.evaluate((el) => document.activeElement === el));
+        await link.focus();
+        assert.ok(await link.evaluate((el) => document.activeElement === el));
       }
       if (index === 0)
         assert.equal(await page.evaluate(() => localStorage.getItem('home-preset')), null);
