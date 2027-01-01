@@ -1,3 +1,4 @@
+import { PublisherWordmarkComponent } from '../../../shared/publisher-wordmark.component';
 import { PublisherAppearance } from '../../../core/publisher-appearance';
 import { brandedCsv, closingOptions, ClosingReportStore } from '../closing-report';
 import { ClosingReportActionsComponent } from '../closing-report-actions.component';
@@ -701,6 +702,7 @@ function musicTracksForPhase(
   selector: 'app-session-host',
   standalone: true,
   imports: [
+    PublisherWordmarkComponent,
     CompassVideoComponent,
     ClosingReportActionsComponent,
     WordCloudWordSelectionComponent,

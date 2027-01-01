@@ -95,7 +95,11 @@
       <mat-card-content class="session-present__lobby">
         <div class="session-present__lobby-brand">
           @if (appearance.classroomBrand(); as brand) {
-            <img class="session-present__lobby-wordmark" [src]="brand" [alt]="appearance.name()" />
+            <app-publisher-wordmark
+              class="session-present__lobby-wordmark"
+              [src]="brand"
+              [alt]="appearance.name()"
+            />
           } @else {
             @if (appearance.design()?.classroom?.showLogo !== false) {
               @if (appearance.classroomIcon(); as logo) {
@@ -222,7 +226,7 @@
             }
             <div class="session-present__finish-brand-copy">
               @if (appearance.classroomBrand(); as brand) {
-                <img
+                <app-publisher-wordmark
                   class="session-present__finish-wordmark"
                   [src]="brand"
                   [alt]="appearance.name()"

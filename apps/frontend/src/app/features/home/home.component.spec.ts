@@ -485,43 +485,6 @@ describe('HomeComponent', () => {
   });
 
   describe('Host-Szenario', () => {
-    it.each(SUPPORTED_LOCALES)(
-      'verlinkt arsnova.eu in %s nur bei aktiviertem Hinweis',
-      (locale) => {
-        TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
-        const fixture = createHomeFixture();
-        const credit = () =>
-          (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-            '.home-powered-by',
-          );
-        fixture.detectChanges();
-        expect(credit()).toBeNull();
-        for (const poweredByArsnova of [true, false, undefined]) {
-          fixture.componentInstance.appearance.apply({
-            version: 9,
-            locales: [locale],
-            editorialAccess: true,
-            creation: 'EDITORIAL',
-            appearance: 'SCHOOLBOOK',
-            branding: {
-              name: 'Schule',
-              logoKey: 'schule',
-              primaryColor: '#006a65',
-              design: { whiteLabel: true, poweredByArsnova },
-            },
-          });
-          fixture.detectChanges();
-          if (poweredByArsnova) {
-            expect(credit()?.href).toBe(`https://arsnova.eu/${locale}/`);
-            expect(credit()?.textContent?.trim()).toBe('Powered by arsnova.eu');
-            expect(credit()?.querySelector('img')?.getAttribute('alt')).toBe('');
-          } else {
-            expect(credit()).toBeNull();
-          }
-        }
-      },
-    );
-
     it.each([
       [true, true],
       [true, false],
@@ -1450,6 +1413,83 @@ describe('HomeComponent', () => {
       expect(document.activeElement).toBe(sentinel);
       sentinel.remove();
     });
+
+    it.each(['arsnova.click', 'www.arsnova.click', 'arsnova.eu'])(
+      'bündelt den Einstieg beim Laden des Schulbuchprofils auf %s und erhält das Eingabefeld',
+      (host) => {
+        const meta = document.createElement('meta');
+        meta.name = 'arsnova-instance-url';
+        meta.content = 'https://' + host;
+        document.head.append(meta);
+        try {
+          const fixture = createHomeFixture();
+          const root = fixture.nativeElement as HTMLElement;
+          fixture.detectChanges();
+          const input = root.querySelector<HTMLInputElement>('#home-session-code-input')!;
+          const submit = root.querySelector<HTMLButtonElement>('.home-cta--join')!;
+          expect(submit.disabled).toBe(true);
+          input.focus();
+          input.value = 'AB1234';
+          input.dispatchEvent(new Event('input'));
+          const subtitle = 'Gib deinen Code ein oder scanne den QR-Code.';
+          fixture.componentInstance.appearance.apply({
+            version: 14,
+            locales: ['de'],
+            editorialAccess: true,
+            creation: 'EDITORIAL',
+            appearance: 'SCHOOLBOOK',
+            branding: {
+              name: 'Schule',
+              logoKey: 'schule',
+              primaryColor: '#006a65',
+              design: {
+                texts: {
+                  de: {
+                    title: 'Bist du bereit?',
+                    subtitle,
+                    welcome: 'Live mit deiner Klasse',
+                    learner: {
+                      joinTitle: 'Mitmachen',
+                      codePrompt: 'Dein Code hat 6 Zeichen.',
+                      teacherTitle: 'Für Lehrkräfte',
+                      teacherHint: 'Quizlink öffnen',
+                    },
+                  },
+                },
+              },
+            },
+          });
+          fixture.detectChanges();
+          expect(document.activeElement).toBe(input);
+          expect(input.value).toBe('AB1234');
+          expect(input.getAttribute('aria-label')).toBe('Session-Code, 6 Zeichen');
+          expect(root.querySelector('#home-join-instructions')?.textContent).toBe(subtitle);
+          expect(submit.disabled).toBe(false);
+          expect(root.querySelector('.home-cta--join')).toBe(submit);
+          if (host === 'arsnova.eu') {
+            expect(root.querySelector('.school-imprint')?.textContent).toBe(
+              'Live mit deiner Klasse',
+            );
+            expect(root.querySelector('#participant-entry h2')?.textContent).toBe('Mitmachen');
+            expect(root.querySelector('.home-code-prompt')?.textContent).toContain(
+              'Dein Code hat 6 Zeichen.',
+            );
+            expect(submit.textContent).toContain('Los geht’s');
+            expect(input.hasAttribute('aria-describedby')).toBe(false);
+          } else {
+            expect(
+              root.querySelector('.school-imprint, #participant-entry h2, .home-code-prompt'),
+            ).toBeNull();
+            expect(input.getAttribute('aria-describedby')).toBe('home-join-instructions');
+            expect(submit.textContent).toContain('Mitmachen');
+            expect(root.textContent?.match(/Mitmachen/g)).toHaveLength(1);
+            expect(submit.textContent).not.toContain('Los geht’s');
+          }
+        } finally {
+          meta.remove();
+        }
+      },
+    );
 
     it('verwendet für den Session-Code nur das native Eingabefeld als Tabstopp', () => {
       const fixture = createHomeFixture();

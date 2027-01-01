@@ -181,7 +181,41 @@
   outline-offset: 2px;
 }
 
+.app-footer__test-badge {
+  display: inline-block;
+  margin-inline-end: 0.5rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--app-test-bg);
+  color: var(--app-test-fg);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.home-powered-by {
+  display: inline-flex;
+  flex: none;
+  margin-block-end: 0.5rem;
+  align-self: center;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  max-inline-size: calc(100% - 2rem);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover strong,
+  &:focus-visible strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
 .app-layout:has(.join-keyboard-compact) > app-top-toolbar,
+.app-layout:has(.join-keyboard-open) > .home-powered-by,
 .app-layout:has(.join-keyboard-open) > .app-footer {
   display: none;
 }
@@ -997,6 +1031,12 @@
   .app-main {
     padding-top: 0;
     scroll-padding-block: 0.75rem;
+
+    // Beim Aufklappen darf eine klassische Scrollleiste die Karten nicht verschieben.
+    &:has(app-home.route-home) {
+      scrollbar-gutter: stable both-edges;
+    }
+
     @media (height > 32rem) {
       margin-block-end: var(--click-editor-reserve, 0px);
     }

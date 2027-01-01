@@ -14,7 +14,11 @@
         @if (!appearance.brandResolved()) {
           <mat-icon aria-hidden="true">home</mat-icon>
         } @else if (homeBrand(); as image) {
-          <img class="top-toolbar__home-brand" [src]="image" [alt]="appearance.name()" />
+          <app-publisher-wordmark
+            class="top-toolbar__home-brand"
+            [src]="image"
+            [alt]="appearance.name()"
+          />
         } @else {
           @if (!classroom() || appearance.design()?.classroom?.showLogo !== false) {
             @if (classroom() ? appearance.classroomIcon() : appearance.logo(); as logo) {
@@ -88,17 +92,8 @@
       }
     </div>
 
-    @if (home() && productionHome) {
-      <a
-        class="top-toolbar__test"
-        [href]="productionHome"
-        matTooltip="Du bist auf dem Testserver. Für den Unterricht zu arsnova.eu wechseln."
-        i18n-matTooltip="@@click.testHint"
-      >
-        <span class="top-toolbar__test-badge" translate="no">TEST</span>
-        <span class="top-toolbar__test-context" i18n="@@click.teaching">Unterricht auf</span>
-        <span class="top-toolbar__test-domain" translate="no">arsnova.eu</span>
-      </a>
+    @if (home() && clickInstance) {
+      <span class="top-toolbar__quiz-title" i18n="@@click.liveQuiz">Live-Quiz</span>
     }
 
     @if (!compactControls()) {

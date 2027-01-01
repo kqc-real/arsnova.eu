@@ -2945,7 +2945,7 @@ describe('SessionPresentComponent', () => {
     const fixture = TestBed.createComponent(SessionPresentComponent);
     const component = fixture.componentInstance;
     const root = fixture.nativeElement as HTMLElement;
-    const mark = '/publisher-assets/marke.png';
+    const mark = '/publisher-assets/westermann-weiss.png';
     const icon = '/publisher-assets/zeichen.png';
     component.appearance.apply({
       version: 9,
@@ -2967,6 +2967,7 @@ describe('SessionPresentComponent', () => {
       const area = root.querySelector('.session-present__' + phase + '-brand');
       expect(area?.querySelector('img')?.getAttribute('src')).toBe(mark);
       expect(area?.querySelector('img')?.alt).toBe('Verlag');
+      expect(area?.querySelector('app-publisher-wordmark .signet')?.getAttribute('src')).toBe(mark);
       expect(area?.textContent).not.toContain('Verlag');
       expect(root.querySelector('.session-present__view-actions img')).toBeNull();
     };

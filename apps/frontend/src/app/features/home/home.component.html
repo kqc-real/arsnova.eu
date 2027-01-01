@@ -1,3 +1,4 @@
+@let quizEntry = clickInstance ? appearance.texts()?.learner : null;
 <div class="l-page" [class.l-page--host-open]="visibleHostPanel() !== null">
   <div class="home-main" [attr.inert]="motd() ? '' : null">
     @if (syncLinkVisible()) {
@@ -20,10 +21,12 @@
             <img [src]="logo" alt="" width="76" height="76" />
           }
           <div>
-            <p class="school-imprint">{{ appearance.texts()?.welcome ?? appearance.name() }}</p>
+            @if (!quizEntry) {
+              <p class="school-imprint">{{ appearance.texts()?.welcome ?? appearance.name() }}</p>
+            }
             @if (appearance.texts(); as copy) {
               <h1 id="home-hero-title">{{ copy.title }}</h1>
-              <p>{{ copy.subtitle }}</p>
+              <p id="home-join-instructions">{{ copy.subtitle }}</p>
             } @else {
               <h1 id="home-hero-title" i18n="@@school.title">Quiz für die Klasse</h1>
               <p i18n="@@school.join">
@@ -179,23 +182,25 @@
       class="home-card home-card--stage-main"
       [attr.inert]="syncLinkVisible() ? '' : null"
     >
-      <mat-card-header class="home-card__header">
-        <div class="home-card__heading">
-          <span class="home-card__icon-wrap" aria-hidden="true">
-            <mat-icon class="home-card__icon">meeting_room</mat-icon>
-          </span>
-          <div class="home-card__header-copy">
-            @if (appearance.texts()?.learner; as learner) {
-              <h2 mat-card-title class="home-card__title">{{ learner.joinTitle }}</h2>
-            } @else {
-              <p class="home-card__eyebrow" i18n="@@homeJoinCard.eyebrow">Für Teilnehmende</p>
-              <h2 mat-card-title class="home-card__title" i18n="@@homeJoinCard.title">
-                Session beitreten
-              </h2>
-            }
+      @if (!quizEntry) {
+        <mat-card-header class="home-card__header">
+          <div class="home-card__heading">
+            <span class="home-card__icon-wrap" aria-hidden="true">
+              <mat-icon class="home-card__icon">meeting_room</mat-icon>
+            </span>
+            <div class="home-card__header-copy">
+              @if (appearance.texts()?.learner; as learner) {
+                <h2 mat-card-title class="home-card__title">{{ learner.joinTitle }}</h2>
+              } @else {
+                <p class="home-card__eyebrow" i18n="@@homeJoinCard.eyebrow">Für Teilnehmende</p>
+                <h2 mat-card-title class="home-card__title" i18n="@@homeJoinCard.title">
+                  Session beitreten
+                </h2>
+              }
+            </div>
           </div>
-        </div>
-      </mat-card-header>
+        </mat-card-header>
+      }
 
       <mat-card-content class="home-card__content">
         @if (recentSessionCodes().length > 0) {
@@ -229,13 +234,15 @@
           </div>
         }
 
-        <p class="home-code-prompt">
-          @if (!clickInstance && appearance.texts()?.learner; as learner) {
-            {{ learner.codePrompt }}
-          } @else {
-            <span i18n="@@home.step1">6-stelligen Code eingeben</span>
-          }
-        </p>
+        @if (!quizEntry) {
+          <p class="home-code-prompt">
+            @if (appearance.texts()?.learner; as learner) {
+              {{ learner.codePrompt }}
+            } @else {
+              <span i18n="@@home.step1">6-stelligen Code eingeben</span>
+            }
+          </p>
+        }
 
         <div class="home-join-row">
           <div class="home-code-entry">
@@ -276,6 +283,7 @@
                 autocapitalize="characters"
                 autocomplete="off"
                 spellcheck="false"
+                [attr.aria-describedby]="quizEntry ? 'home-join-instructions' : null"
                 i18n-aria-label="@@home.sessionCodeAria"
                 aria-label="Session-Code, 6 Zeichen"
               />
@@ -301,7 +309,11 @@
                 [disabled]="!isValidSessionCode()"
               >
                 <mat-icon class="home-cta__icon" aria-hidden="true">login</mat-icon>
-                <span i18n="@@homeJoinCard.joinCta">Los geht’s</span>
+                @if (quizEntry) {
+                  <span>{{ quizEntry.joinTitle }}</span>
+                } @else {
+                  <span i18n="@@homeJoinCard.joinCta">Los geht’s</span>
+                }
               </button>
             }
           </div>
@@ -1027,12 +1039,6 @@
         </mat-card>
       </div>
     </ng-template>
-    @if (appearance.design()?.poweredByArsnova) {
-      <a class="home-powered-by" [href]="productionHome" rel="noreferrer" lang="en" translate="no">
-        <img src="assets/icons/favicon.svg" width="24" height="24" alt="" />
-        <span>Powered by <strong>arsnova.eu</strong></span>
-      </a>
-    }
   </div>
 
   @if (motd()) {

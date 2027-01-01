@@ -52,6 +52,7 @@ PROFILES = {
     12: "433ceeaef7b163108275eadf6b9162f95af2749ae1e3fb2422755e18f6cc2ee6",
     13: "977537a2723ae15ccbed08c8d0579998e71adcf614618c2cb8b42aeec4cc7a8e",
     14: "2fe9084c9433479aa0a6a5a998080405ced16292a41d8ac0951c8cd8079b127b",
+    15: "e2694a59cbeae1b2b2c884183d99de7ed021a1839c1e817c0c09e76d89426ffc",
 }
 # SHA-256 über die geordneten Zeilen migrationsname|prüfsumme ohne abschließendes LF.
 HISTORY_BEFORE = "7c2fcefecc4f78246bda502e61bb226f2100eddf799098695a543a29c37ad786"
@@ -894,10 +895,11 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if automatic:
         require(target > current and preview["previouslyActivated"] is False,
                 "Keine neue Profilrevision")
-    if max(current, target) <= 14:
+    if max(current, target) <= 15:
         # 11 ergänzt das Berichtslogo, 12 die Demo, 13 entfernt den Portallink, 14 vereinfacht die Redaktion.
+        # 15 ändert ausschließlich den langen und kurzen App-Namen.
         low, high = sorted((current, target))
-        expected_fields = ["branding"] if low < 11 or low < 13 <= high else []
+        expected_fields = ["branding"] if low < 11 or low < 13 <= high or low < 15 <= high else []
         if low < 14 <= high:
             expected_fields.append("editorialMode")
         if low < 12 <= high:
@@ -908,9 +910,14 @@ def switch_profile(action, release, ids, profile, edge, raw):
     if action == "profile-preview":
         return
     require(automatic or action == "profile-activate", "Ungültiger Profilauftrag")
-    idle(ids)
+    # Nur die geprüften Vorlagen 14 → 15 unterscheiden sich ausschließlich im
+    # App-Namen. Wie beim App-Update bleibt jede Live-Aktivität ein Abbruchgrund.
+    rename_only = automatic and (current, target) == (14, 15)
+    sessions = idle(ids, None if rename_only else frozenset())
+    if sessions:
+        print("App-Name mit offenen Sitzungen ohne Live-Aktivität:", len(sessions), flush=True)
     try:
-        close_idle_gateway(edge, ids, raw)
+        close_idle_gateway(edge, ids, raw, sessions)
         operation = "activateIfLinksUnchanged" if automatic else "activateIfEnabledLinksUnchanged"
         result = profile_request(ids["app-a"], operation, profile, current)
     finally:

@@ -8,6 +8,7 @@ import { SwUpdate, type VersionEvent } from '@angular/service-worker';
 import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app.component';
+import { SUPPORTED_LOCALES } from './core/locale-from-path';
 import { MotdHeaderStateService } from './core/motd-header-state.service';
 import { UpdateBannerSuppressionService } from './core/update-banner-suppression.service';
 import { ThemePresetService } from './core/theme-preset.service';
@@ -231,13 +232,64 @@ describe('AppComponent', () => {
     );
   });
 
+  it.each(SUPPORTED_LOCALES)(
+    'zeigt den aktivierten Hinweis in %s nur auf der Startseite über der Fußleiste',
+    (locale) => {
+      configureAppTestBed();
+      TestBed.overrideProvider(LOCALE_ID, { useValue: locale });
+      const fixture = TestBed.createComponent(AppComponent);
+      const app = fixture.componentInstance;
+      app.isHomeRoute.set(true);
+      const credit = () =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.home-powered-by');
+      fixture.detectChanges();
+      expect(credit()).toBeNull();
+      for (const poweredByArsnova of [true, false, undefined]) {
+        app.appearance.apply({
+          version: 9,
+          locales: [locale],
+          editorialAccess: true,
+          creation: 'EDITORIAL',
+          appearance: 'SCHOOLBOOK',
+          branding: {
+            name: 'Schule',
+            logoKey: 'schule',
+            primaryColor: '#006a65',
+            design: { whiteLabel: true, poweredByArsnova },
+          },
+        });
+        fixture.detectChanges();
+        if (poweredByArsnova) {
+          expect(credit()?.previousElementSibling?.id).toBe('main-content');
+          expect(credit()?.nextElementSibling?.classList.contains('app-footer')).toBe(true);
+          expect(credit()?.href).toBe(`https://arsnova.eu/${locale}/`);
+          expect(credit()?.textContent?.trim()).toBe('Powered by arsnova.eu');
+          expect(credit()?.querySelector('img')?.getAttribute('alt')).toBe('');
+          const motd = TestBed.inject(MotdHeaderStateService);
+          motd.setOverlayOpen(true);
+          fixture.detectChanges();
+          expect(credit()?.hasAttribute('inert')).toBe(true);
+          motd.setOverlayOpen(false);
+          fixture.detectChanges();
+          expect(credit()?.hasAttribute('inert')).toBe(false);
+          app.isHomeRoute.set(false);
+          fixture.detectChanges();
+          expect(credit()).toBeNull();
+          app.isHomeRoute.set(true);
+        } else {
+          expect(credit()).toBeNull();
+        }
+      }
+    },
+  );
+
   it.each([
     ['arsnova.click', true],
     ['www.arsnova.click', true],
     ['arsnova.eu', false],
     ['staging.arsnova.eu', false],
     ['arsnova.click.example.org', false],
-  ] as const)('kennzeichnet den Testserver auf %s', (host, visible) => {
+  ] as const)('zeigt Quiz-Titel und Testlink auf der Startseite von %s', async (host, visible) => {
     const meta = document.createElement('meta');
     meta.name = 'arsnova-instance-url';
     meta.content = 'https://' + host;
@@ -252,10 +304,17 @@ describe('AppComponent', () => {
       expect(root.querySelector('.app-layout')?.classList.contains('app-layout--click')).toBe(
         visible,
       );
-      expect(root.querySelector('.app-test-server')).toBeNull();
-      expect(root.querySelector('.top-toolbar a.top-toolbar__test')?.getAttribute('href')).toBe(
-        visible ? 'https://arsnova.eu/de/' : undefined,
+      expect(root.querySelector('.top-toolbar__quiz-title')?.textContent).toBe(
+        visible ? 'Live-Quiz' : undefined,
       );
+      expect(root.querySelector('.top-toolbar a[href^="https://arsnova.eu/"]')).toBeNull();
+      const more = root.querySelector<HTMLButtonElement>('[data-footer-focus="footer-more"]')!;
+      const testLink = () => document.querySelector<HTMLAnchorElement>('.app-footer__test-link');
+      const toggleMenu = async () => {
+        more.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+      };
       if (visible) {
         fixture.componentInstance.appearance.apply({
           version: 8,
@@ -271,22 +330,22 @@ describe('AppComponent', () => {
           },
         });
         fixture.detectChanges();
-        expect(root.querySelector('.app-test-server')).toBeNull();
-        const links = root.querySelectorAll<HTMLAnchorElement>('.top-toolbar a.top-toolbar__test');
-        expect(links).toHaveLength(1);
-        expect(links[0]?.href).toBe('https://arsnova.eu/de/');
-        expect(links[0]?.querySelector('.top-toolbar__test-badge')?.textContent).toBe('TEST');
-        expect(links[0]?.querySelector('.top-toolbar__test-context')?.textContent).toBe(
-          'Unterricht auf',
-        );
-        expect(links[0]?.querySelector('.top-toolbar__test-domain')?.textContent).toBe(
-          'arsnova.eu',
-        );
+        expect(root.querySelector('.top-toolbar__quiz-title')?.textContent).toBe('Live-Quiz');
       }
+      await toggleMenu();
+      expect(testLink()?.href).toBe(visible ? 'https://arsnova.eu/de/' : undefined);
+      if (visible) {
+        expect(testLink()?.querySelector('.app-footer__test-badge')?.textContent).toBe('TEST');
+        expect(testLink()?.textContent).toContain('Unterricht auf arsnova.eu');
+        expect(testLink()?.title).toContain('Testserver');
+      }
+      await toggleMenu();
       fixture.componentInstance.isHomeRoute.set(false);
       fixture.detectChanges();
-      expect(root.querySelector('.app-test-server')).toBeNull();
-      expect(root.querySelector('.top-toolbar__test')).toBeNull();
+      expect(root.querySelector('.top-toolbar__quiz-title')).toBeNull();
+      await toggleMenu();
+      expect(testLink()).toBeNull();
+      await toggleMenu();
     } finally {
       meta.remove();
     }
@@ -574,7 +633,7 @@ describe('AppComponent', () => {
       fixture.detectChanges();
     };
     const host = fixture.nativeElement as HTMLElement;
-    const brand = () => host.querySelector('.top-toolbar__home-brand');
+    const brand = () => host.querySelector('.top-toolbar__home-brand img');
     try {
       fixture.detectChanges();
       await fixture.whenStable();

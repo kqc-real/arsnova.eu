@@ -6,7 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 async function checkHeader(page, branding, dark) {
   const link = page.locator('.top-toolbar__brand');
   assert.ok((await link.getAttribute('aria-label')).includes(branding.name));
-  const image = link.locator('.top-toolbar__home-brand');
+  const image = link.locator('.top-toolbar__home-brand img:first-child');
   const pair = branding.design?.homeBrand;
   if (branding.design?.navigation?.presetSwitcher === false) {
     assert.equal(
@@ -41,20 +41,67 @@ async function checkHeader(page, branding, dark) {
     await link.locator('.top-toolbar__brand-title, .top-toolbar__brand-icon').count(),
     0,
   );
-  const a = await image.boundingBox();
+  const a = await link.boundingBox();
   assert.ok(a && a.width >= 90 && a.height > 0 && a.x >= 0);
   const controls = await page
     .locator('.top-toolbar__controls:visible, .top-toolbar__menu-btn:visible')
     .first()
     .boundingBox();
   assert.ok(controls && a.x + a.width <= controls.x);
-  const notice = page.locator('a.top-toolbar__test');
-  if (await notice.count()) {
-    const hint = await notice.boundingBox();
-    assert.ok(hint && hint.height >= 44 && hint.width >= 44);
-    assert.ok(a.x + a.width <= hint.x && hint.x + hint.width <= controls.x);
+  const signet = link.locator('app-publisher-wordmark .signet');
+  if (pair.light === '/publisher-assets/westermann-grau.png') {
+    const word = await image.boundingBox();
+    const mark = await signet.boundingBox();
+    assert.equal(await signet.getAttribute('src'), await image.getAttribute('src'));
+    assert.equal(await signet.getAttribute('alt'), '');
+    assert.ok(mark.x > word.x + word.width && mark.x - word.x - word.width < 8);
+    assert.ok(Math.abs(mark.height - word.height) < 1);
+  }
+  const heading = page.locator('.top-toolbar__quiz-title');
+  if (await heading.isVisible()) {
+    const title = await heading.boundingBox();
+    const start = await page.locator('.top-toolbar__start').boundingBox();
+    const availableCenter = (start.x + start.width + controls.x) / 2;
+    assert.ok(Math.abs(title.x + title.width / 2 - availableCenter) < 1);
+    assert.ok(a.x + a.width + 9 <= title.x && title.x + title.width + 9 <= controls.x);
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
+async function checkWordmarkNavigation(context, base) {
+  const page = await context.newPage();
+  try {
+    const mark = page.locator('.top-toolbar__brand app-publisher-wordmark img');
+    const boxes = async () => {
+      await mark.last().waitFor();
+      await mark.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+      await page.evaluate(() => document.fonts.ready);
+      return mark.evaluateAll((images) =>
+        images.map((image) => {
+          const { x, y, width, height } = image.getBoundingClientRect();
+          return [x, y, width, height];
+        }),
+      );
+    };
+    for (const width of [390, 1200]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(base);
+      await page.locator('.school-cover').waitFor();
+      const home = await boxes();
+      for (const path of ['demo', 'publisher/login']) {
+        await page.locator('.school-teacher summary').press('Enter');
+        await page.locator('.school-teacher a[href$="/' + path + '"]').click();
+        await page.waitForURL(base + path);
+        await page.locator('.school-cover').waitFor({ state: 'detached' });
+        assert.deepEqual(await boxes(), home, 'Position der Wortmarke auf ' + path);
+        await page.locator('.top-toolbar__brand').click();
+        await page.locator('.school-cover').waitFor();
+        assert.deepEqual(await boxes(), home);
+      }
+    }
+  } finally {
+    await page.close();
+  }
 }
 
 async function checkEditorialHeader(context, base, branding, lesson, screenshots) {
@@ -66,7 +113,7 @@ async function checkEditorialHeader(context, base, branding, lesson, screenshots
     const password = login.locator('[name=password]');
     await password.waitFor();
     await checkHeader(page, branding, false);
-    assert.equal(await page.locator('.top-toolbar__test').count(), 0);
+    assert.equal(await page.locator('.top-toolbar__quiz-title').count(), 0);
     await login.locator('[name=username]').fill(lesson.login.username);
     await password.fill(lesson.login.password);
     await password.press('Enter');
@@ -97,9 +144,45 @@ async function checkEditorialHeader(context, base, branding, lesson, screenshots
   }
 }
 
+async function teacherLayout(page) {
+  return page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const cover = box('.school-cover');
+    const join = box('#participant-entry');
+    const divider = box('.home-role-divider');
+    const summary = box('.school-teacher summary');
+    const credit = box('.home-powered-by');
+    return {
+      positions: [cover, join, divider, summary].map((rect) => [
+        Math.round(rect.left),
+        Math.round(rect.top),
+        Math.round(rect.width),
+      ]),
+      beforeJoin: join.top - cover.bottom,
+      beforeDivider: divider.top - join.bottom,
+      afterDivider: summary.top - divider.bottom,
+      creditTop: credit.top,
+      contentBottom: box('#main-content').bottom,
+      footerGap: box('.app-footer').top - credit.bottom,
+    };
+  });
+}
+
 async function checkTeacherActions(page) {
   const summary = page.locator('.school-teacher summary');
+  // Auf sehr kurzen Bildschirmen zuerst zum Auslöser scrollen, dann im Fenster messen.
+  await summary.scrollIntoViewIfNeeded();
+  const closed = await teacherLayout(page);
+  assert.ok(closed.beforeJoin >= 24);
+  if (page.viewportSize().height >= 900) assert.ok(closed.beforeJoin >= 72);
+  assert.ok(closed.beforeDivider >= closed.beforeJoin - 1);
+  assert.ok(closed.beforeJoin > closed.afterDivider);
   await summary.press('Enter');
+  const open = await teacherLayout(page);
+  assert.deepEqual(open.positions, closed.positions);
+  assert.equal(open.creditTop, closed.creditTop);
+  assert.ok(open.contentBottom <= open.creditTop && open.footerGap >= 0);
+  assert.ok(open.footerGap <= 16);
   const links = page.locator('.school-teacher a');
   assert.equal(await links.count(), 2);
   assert.match(await links.first().getAttribute('href'), /\/demo$/);
@@ -130,6 +213,7 @@ async function checkTeacherActions(page) {
     assert.ok(login.x >= demo.x + demo.width + 12);
   }
   await summary.press('Enter');
+  assert.deepEqual(await teacherLayout(page), closed);
 }
 
 async function teacherScreen(page, screenshots, name) {
@@ -150,7 +234,7 @@ async function teacherScreen(page, screenshots, name) {
       const rect = el.getBoundingClientRect();
       return (
         rect.top >= document.querySelector('.top-toolbar').getBoundingClientRect().bottom &&
-        rect.bottom <= document.querySelector('.app-footer').getBoundingClientRect().top
+        rect.bottom <= document.querySelector('.home-powered-by').getBoundingClientRect().top
       );
     }),
   );
@@ -248,7 +332,7 @@ async function checkDelayedPresentation(context, base, profile) {
   page.setDefaultTimeout(15000);
   const design = profile.branding.design;
   const expected = {
-    title: '[TEST] ' + design.seo.de.title,
+    title: design.seo.de.title,
     description: design.seo.de.description,
     image: 'https://' + profile.domain + design.shareImagePath,
     schema: false,
@@ -478,7 +562,7 @@ async function browserCheck(browser, instance, lesson, school) {
           }));
         }, html);
         for (const data of head) {
-          assert.equal(data.title, (school ? '[TEST] ' : '') + seo.title);
+          assert.equal(data.title, seo.title);
           assert.equal(data.meta['og:site_name'], branding.name);
           if (design.whiteLabel) assert.equal(data.schema, false);
           if (seo.description) assert.equal(data.meta.description, seo.description);
@@ -494,8 +578,8 @@ async function browserCheck(browser, instance, lesson, school) {
         }
       }
       assert.equal(await page.locator('.app-test-server').count(), 0);
-      const homeLink = page.locator('a.top-toolbar__test');
-      assert.equal(await homeLink.count(), Number(school));
+      const quizTitle = page.locator('.top-toolbar__quiz-title');
+      assert.equal(await quizTitle.count(), Number(school));
       const credit = page.locator('.home-powered-by');
       assert.equal(await credit.count(), design?.poweredByArsnova ? 1 : 0);
       if (design?.poweredByArsnova) {
@@ -547,16 +631,44 @@ async function browserCheck(browser, instance, lesson, school) {
         const presets = page.locator('.school-teacher .home-preset');
         assert.equal(await presets.count(), 0);
         assert.equal(await presets.isVisible(), false);
+        const titles = {
+          de: 'Live-Quiz',
+          en: 'Live quiz',
+          fr: 'Quiz en direct',
+          es: 'Quiz en directo',
+          it: 'Quiz in diretta',
+        };
+        assert.equal(await quizTitle.innerText(), titles[locale]);
+        // Auch am Übergang zur größeren Titelschrift dürfen längere Übersetzungen
+        // weder die Wortmarke noch die Sprach- und Farbauswahl überdecken.
+        await page.evaluate(() => document.fonts.ready);
+        for (const testWidth of [320, 394, 450]) {
+          await page.setViewportSize({ width: testWidth, height: 900 });
+          await checkHeader(page, branding, dark);
+        }
+        await page.setViewportSize({ width, height: 900 });
+        const more = page.locator('[data-footer-focus="footer-more"]');
+        await more.press('Enter');
+        const homeLink = page.locator('.app-footer__test-link');
+        await homeLink.waitFor();
         assert.equal(await homeLink.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
-        assert.equal(await homeLink.locator('.top-toolbar__test-badge').innerText(), 'TEST');
+        assert.equal(await homeLink.locator('.app-footer__test-badge').innerText(), 'TEST');
+        await page.locator('.app-footer__test-link:focus').waitFor();
+        await page.keyboard.press('Escape');
+        await homeLink.waitFor({ state: 'hidden' });
+        assert.ok(await more.evaluate((button) => button === document.activeElement));
+        assert.equal(await page.locator('#home-join-instructions').innerText(), copy.subtitle);
         assert.equal(
-          await homeLink.locator('.top-toolbar__test-context').isVisible(),
-          width >= 600,
+          await page.locator('.school-imprint, #participant-entry h2, .home-code-prompt').count(),
+          0,
         );
-        assert.equal(await homeLink.locator('.top-toolbar__test-domain').innerText(), 'arsnova.eu');
-        await homeLink.focus();
-        assert.ok(await homeLink.evaluate((link) => document.activeElement === link));
-        await homeLink.evaluate((link) => link.blur());
+        const join = page.getByRole('button', { name: copy.learner.joinTitle, exact: true });
+        assert.ok(await join.isVisible());
+        assert.ok(await join.isDisabled());
+        assert.equal(
+          await page.locator('#home-session-code-input').getAttribute('aria-describedby'),
+          'home-join-instructions',
+        );
         assert.equal(await page.locator('#home-hero-title').innerText(), copy.title);
         assert.equal(await page.locator('.home-host-chooser').isVisible(), false);
         assert.equal(
@@ -589,6 +701,11 @@ async function browserCheck(browser, instance, lesson, school) {
           return data;
         });
         assert.equal(manifest.name, design.pwa.name);
+        assert.equal(manifest.short_name, design.pwa.shortName);
+        assert.equal(
+          await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'),
+          design.pwa.shortName,
+        );
         assert.equal(manifest.start_url, '/' + locale + '/?homescreen=1');
         assert.equal(manifest.background_color, design.pwa.backgroundColor);
         assert.equal(manifest.theme_color, design.pwa.themeColor);
@@ -611,6 +728,13 @@ async function browserCheck(browser, instance, lesson, school) {
       );
       assert.equal(await page.locator('.school-teacher a[href$="/demo"]').count(), Number(school));
       if (school) {
+        if (index === 0) {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await checkTeacherActions(page);
+          await page.setViewportSize({ width: 320, height: 640 });
+          await checkTeacherActions(page);
+          await page.setViewportSize({ width, height: 900 });
+        }
         await checkTeacherActions(page);
         await checkDemo(context, base, locale, screenshots);
       }
@@ -742,8 +866,7 @@ async function browserCheck(browser, instance, lesson, school) {
               .waitFor();
             await checkHeader(page, profile.branding, false);
             assert.equal(await credit.count(), profile.branding.design?.poweredByArsnova ? 1 : 0);
-            if (seo)
-              assert.equal((await page.title()) === '[TEST] ' + seo.title, profile === original);
+            if (seo) assert.equal((await page.title()) === seo.title, profile === original);
             assert.equal(await main(), build);
             assert.equal(
               await page.locator('html.schoolbook').count(),
@@ -759,8 +882,10 @@ async function browserCheck(browser, instance, lesson, school) {
         if (school) {
           await checkMissingBootstrap(context, base);
           await checkDelayedPresentation(context, base, instance.profile);
-          if (design?.homeBrand)
+          if (design?.homeBrand) {
+            await checkWordmarkNavigation(context, base);
             await checkEditorialHeader(context, base, branding, lesson, screenshots);
+          }
         }
         await seriousScreens(context, base, school, instance.profile.domain, screenshots, page);
         await page.goto(origin + new URL(lesson.address).pathname);
@@ -785,7 +910,7 @@ async function browserCheck(browser, instance, lesson, school) {
         const lobby = page.locator('.session-present__lobby-brand');
         await lobby.waitFor();
         if (design?.homeBrand) {
-          const brand = lobby.locator('.session-present__lobby-wordmark');
+          const brand = lobby.locator('.session-present__lobby-wordmark img:first-child');
           await brand.evaluate((img) => img.decode());
           assert.equal(await brand.getAttribute('src'), design.homeBrand.light);
           assert.equal(await brand.getAttribute('alt'), branding.name);
@@ -802,7 +927,7 @@ async function browserCheck(browser, instance, lesson, school) {
           const dialog = page.locator('#session-host-join-info');
           if (!(await dialog.isVisible()))
             await page.locator('.session-host__live-join-control').press('Enter');
-          const mark = dialog.locator('.session-host__join-menu-brand');
+          const mark = dialog.locator('.session-host__join-menu-brand img:first-child');
           assert.equal(await mark.getAttribute('src'), design.homeBrand.light);
           assert.equal(await mark.getAttribute('alt'), branding.name);
           assert.ok(!(await dialog.innerText()).includes(new URL(origin).host));
@@ -1007,11 +1132,51 @@ export async function checkSimpleUI(instance, login) {
         await page.goto(origin + '/' + locale + '/publisher/login');
         await page.locator('app-publisher [name=username]').fill(login.username);
         const password = page.locator('app-publisher [name=password]');
+        const visibility = page.locator('app-publisher mat-form-field button[mat-icon-button]');
+        assert.equal(await password.getAttribute('type'), 'password');
+        assert.equal(
+          await visibility.getAttribute('aria-controls'),
+          await password.getAttribute('id'),
+        );
+        await visibility.press('Enter');
+        await page.locator('app-publisher [name=password][type=text]').waitFor();
+        assert.ok(await visibility.evaluate((button) => document.activeElement === button));
+        await page.keyboard.press('Space');
+        await page.locator('app-publisher [name=password][type=password]').waitFor();
         await password.fill(login.password);
         await password.press('Enter');
         const library = page.locator('app-publisher-library');
         await library.locator('app-quiz-link').waitFor();
         assert.equal(await library.locator('a[href$="/release"]').count(), 0);
+
+        // Bei bestehender Anmeldung zeigt die Karte den Link »Meine Quizze«.
+        await page.goto(origin + '/' + locale + '/publisher/login');
+        const account = page.locator('app-publisher');
+        const quizzes = account.locator('a[matButton="filled"][href*="/publisher/quiz/"]');
+        await quizzes.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const linkBox = await quizzes.boundingBox();
+        const passwordBox = await account.locator('button[name=changeButton]').boundingBox();
+        const logoutBox = await account.locator('button').last().boundingBox();
+        assert.ok(linkBox && passwordBox && logoutBox);
+        for (const box of [linkBox, passwordBox, logoutBox]) {
+          assert.ok(box.height >= 48 && box.x >= 0 && box.x + box.width <= width + 1);
+        }
+        assert.ok(Math.abs(linkBox.x - passwordBox.x) < 1);
+        assert.ok(Math.abs(linkBox.x + linkBox.width - logoutBox.x - logoutBox.width) < 1);
+        assert.ok(Math.abs(passwordBox.width - logoutBox.width) < 1);
+        assert.ok(linkBox.y + linkBox.height < passwordBox.y);
+        if (width >= 600) {
+          assert.equal(passwordBox.y, logoutBox.y);
+          assert.ok(passwordBox.x + passwordBox.width < logoutBox.x);
+        } else {
+          assert.ok(passwordBox.y + passwordBox.height < logoutBox.y);
+          assert.ok(Math.abs(linkBox.width - passwordBox.width) < 1);
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await quizzes.press('Enter');
+        await library.locator('app-quiz-link').waitFor();
+
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await library.locator('.entry a').first().press('Enter');
         const save = page.locator('.quiz-edit__bottom-actions-save');

@@ -157,7 +157,18 @@ test('arsnova.click · Vorlage für die automatische Aktivierung ist gültig', (
     ),
   );
   assert.deepEqual(previousDemo, { ...demo, version: 13 });
-  assert.deepEqual(profile, { ...previousDemo, version: 14, editorialMode: 'SIMPLE' });
+  const simple = JSON.parse(
+    readFileSync(
+      new URL('../../deploy/production/profiles/rollback/arsnova.click-14.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.deepEqual(simple, { ...previousDemo, version: 14, editorialMode: 'SIMPLE' });
+  const expected = structuredClone(simple);
+  expected.version = 15;
+  expected.branding.design.pwa.name = 'Live Quiz';
+  expected.branding.design.pwa.shortName = 'Live Quiz';
+  assert.deepEqual(profile, expected);
   assert.equal(profile.creation, 'EDITORIAL');
   assert.equal(profile.features.editorialAccess, true);
   assert.equal(profile.appearance, 'SCHOOLBOOK');

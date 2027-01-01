@@ -132,6 +132,8 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly pwaUpdates = inject(PwaUpdateService);
   readonly updateAvailable = this.pwaUpdates.available;
   private readonly motdHeaderState = inject(MotdHeaderStateService);
+  protected readonly homeOverlayOpen = this.motdHeaderState.overlayOpen;
+  protected readonly productionHome = `https://arsnova.eu/${getEffectiveLocale(localeIdToSupported(this.localeId))}/`;
   private readonly updateBannerSuppression = inject(UpdateBannerSuppressionService);
   /**
    * Kein Update-Banner, solange eine neue MOTD entschieden wird oder offen ist,

@@ -506,7 +506,6 @@ app-session-projection-quiz,
   width: clamp(8rem, 25vmin, 16rem);
   max-width: 100%;
   height: clamp(1.85rem, 5.5vmin, 3.5rem);
-  object-fit: contain;
 }
 
 .session-present__lobby-brand-icon {
@@ -2152,7 +2151,6 @@ app-session-projection-quiz,
 .session-present__finish-wordmark {
   width: min(70vw, 85vmin, 46rem);
   height: min(16vw, 19vmin, 10rem);
-  object-fit: contain;
 }
 
 .session-present__finish-brand-title {

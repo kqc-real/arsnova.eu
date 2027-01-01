@@ -77,6 +77,36 @@ describe('Verlagszugang', () => {
     expect(root.textContent).not.toContain('Mitglieder anzeigen');
   });
 
+  it('gruppiert beim erneuten Öffnen der persönlichen Redaktion die Kontoaktionen unter der Quizliste', async ({
+    onTestFinished,
+  }) => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+    onTestFinished(() => meta.remove());
+    sessionStorage.setItem(key, 'reload');
+    api.whoami.query.mockResolvedValue({
+      ...identity(),
+      editorialMode: 'SIMPLE',
+      workspaces: [{ workspaceId: 'a', name: 'Team', role: 'EDITOR', actions: ['VIEW', 'EDIT'] }],
+    });
+    const { root, fixture, settled } = setup();
+    await settled();
+    const quizzes = root.querySelector('a[matButton="filled"]')!;
+    expect(quizzes.getAttribute('href')).toContain('/publisher/quiz/a');
+    expect(quizzes.textContent).toContain('Meine Quizze');
+    const actions = root.querySelector('.account-actions--personal')!;
+    expect(actions.querySelectorAll('button')).toHaveLength(2);
+    expect(root.querySelectorAll('mat-icon[aria-hidden="true"]')).toHaveLength(3);
+    actions.querySelector<HTMLButtonElement>('[name=changeButton]')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(root.querySelector('[name=currentPassword]'));
+    root.querySelector<HTMLButtonElement>('.password-actions button[type=button]')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(root.querySelector('[name=changeButton]'));
+  });
+
   it('prüft vor Anzeige, wechselt den Arbeitsbereich ohne alte Mitglieder und meldet ab', async () => {
     const { submit, component, root, fixture, settled } = setup();
     submit();
@@ -89,6 +119,7 @@ describe('Verlagszugang', () => {
       expect.objectContaining({ context: { publisherToken: 'test-session' } }),
     );
     expect(root.textContent).toContain('Testverlag A');
+    expect(root.querySelector('.account-actions--personal')).toBeNull();
     await component.showMembers();
     fixture.detectChanges();
     expect(root.textContent).toContain('Andere Person');
@@ -136,6 +167,64 @@ describe('Verlagszugang', () => {
     return { ...group, field, open, save };
   }
 
+  function visibilityButton(field: HTMLInputElement) {
+    return field
+      .closest('mat-form-field')!
+      .querySelector<HTMLButtonElement>('button[mat-icon-button]')!;
+  }
+
+  it('zeigt das Passwort nur auf Wunsch und verdeckt es beim Anmeldeversuch wieder', async () => {
+    api.login.mutate.mockRejectedValueOnce(new Error());
+    const { root, fixture, submit, settled } = setup();
+    const password = root.querySelector<HTMLInputElement>('[name=password]')!;
+    const eye = visibilityButton(password);
+    expect(password.type).toBe('password');
+    expect(eye.type).toBe('button');
+    expect(eye.getAttribute('aria-controls')).toBe(password.id);
+    expect(eye.getAttribute('aria-label')).toBe('Passwort anzeigen');
+    password.value = 'test-only';
+    eye.focus();
+    eye.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(eye);
+    expect(password.type).toBe('text');
+    expect(password.value).toBe('test-only');
+    expect(eye.getAttribute('aria-label')).toBe('Passwort ausblenden');
+    expect(api.login.mutate).not.toHaveBeenCalled();
+    submit();
+    expect(password.type).toBe('password');
+    expect(eye.disabled).toBe(true);
+    await settled();
+    expect(password.type).toBe('password');
+    expect(password.value).toBe('');
+    expect(eye.disabled).toBe(false);
+  });
+
+  it('zeigt beim Ändern nur ein Passwort und setzt die Anzeige bei Fehler und Abbruch zurück', async () => {
+    const { field, fixture, save, open, root } = await passwordForm();
+    const toggle = (name: string) => {
+      visibilityButton(field(name)).click();
+      fixture.detectChanges();
+    };
+    toggle('currentPassword');
+    expect(field('currentPassword').type).toBe('text');
+    toggle('newPassword');
+    expect(field('currentPassword').type).toBe('password');
+    expect(field('newPassword').type).toBe('text');
+    toggle('newPassword');
+    expect(field('newPassword').type).toBe('password');
+    toggle('confirmation');
+    expect(field('confirmation').type).toBe('text');
+    save('test', 'a-new-long-password', 'mismatch');
+    expect(field('confirmation').type).toBe('password');
+    toggle('confirmation');
+    root.querySelector<HTMLButtonElement>('.password-actions button[type=button]')!.click();
+    fixture.detectChanges();
+    open();
+    expect(field('confirmation').type).toBe('password');
+    expect(api.changePassword.mutate).not.toHaveBeenCalled();
+  });
+
   it('ändert auch mit Lesezugang das eigene Passwort und verlangt eine neue Anmeldung', async () => {
     const { field, root, save, settled, component } = await passwordForm();
     expect(field('currentPassword').autocomplete).toBe('current-password');
@@ -178,7 +267,7 @@ describe('Verlagszugang', () => {
     expect(document.activeElement).toBe(field('confirmation'));
     expect(root.querySelector('[role=alert]')!.textContent).toContain('nicht überein');
     expect(api.changePassword.mutate).not.toHaveBeenCalled();
-    root.querySelector<HTMLButtonElement>('form button[type=button]')!.click();
+    root.querySelector<HTMLButtonElement>('.password-actions button[type=button]')!.click();
     fixture.detectChanges();
     expect(document.activeElement).toBe(field('changeButton'));
     open();

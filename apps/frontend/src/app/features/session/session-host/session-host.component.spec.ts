@@ -2809,7 +2809,7 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
       editorialAccess: true,
     };
     const branding = { name: 'Verlag', logoKey: 'demo', primaryColor: '#006a65' };
-    const mark = '/publisher-assets/marke.png';
+    const mark = '/publisher-assets/westermann-grau.png';
     host.appearance.apply({
       ...profile,
       branding: {
@@ -2830,9 +2830,14 @@ describe('SessionHostComponent', { timeout: 60_000 }, () => {
     const dialog = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
       '#session-host-join-info',
     )!;
-    const image = dialog.querySelector<HTMLImageElement>('.session-host__join-menu-brand');
+    const image = dialog.querySelector<HTMLImageElement>(
+      '.session-host__join-menu-brand img:first-child',
+    );
     expect(image?.getAttribute('src')).toBe(mark);
     expect(image?.alt).toBe(branding.name);
+    expect(
+      dialog.querySelector('.session-host__join-menu-brand .signet')?.getAttribute('src'),
+    ).toBe(mark);
     expect(dialog.querySelector<HTMLImageElement>('.session-host__join-menu-qr')?.alt).toBe(
       'Verlag · Session-Code ABC123',
     );
