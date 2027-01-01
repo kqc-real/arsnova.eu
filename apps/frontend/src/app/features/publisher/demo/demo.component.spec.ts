@@ -58,6 +58,9 @@ it('trennt die Demo-Adresse vom Probelauf und zeigt beide PDF-Varianten und das 
   expect(el.querySelector('.cube-head img')?.getAttribute('src')).toBe(
     '/assets/demo/cube-3x3.webp',
   );
+  expect(el.querySelector('#cube + p')?.textContent?.replace(/\s+/g, ' ')).toContain(
+    'drei Seiten mit je neun Farbfeldern',
+  );
   const results = el.querySelector('article')?.textContent?.replace(/\s+/g, ' ');
   expect(results).toContain('12 wählten 27. Davon gaben 9');
   expect(results).toContain('In der ersten Runde wählten 12 von 30 die richtige Antwort 26 (40 %)');

@@ -315,8 +315,8 @@
         <target>Con un 40 % de aciertos, puedes iniciar la «Fase de debate». Mantén ocultos los resultados. «Explicad por parejas cómo contar cada pieza una sola vez al girar el cubo». Elige «Segunda votación». Después, pide a la clase que señale las ocho esquinas, las doce aristas y los seis centros.</target>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest?</source>
-        <target>¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados?</target>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
+        <target>¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados? En la imagen se ven tres caras con nueve casillas de color cada una.</target>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>

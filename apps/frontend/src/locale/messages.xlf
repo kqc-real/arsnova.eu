@@ -237,7 +237,7 @@
         <source>Bei 40 % richtigen Antworten kannst du die »Diskussionsphase« starten. Lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.« Wähle dann »Zweite Abstimmung«. Erst danach zeigt die Klasse am Würfel die acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine.</source>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest?</source>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>

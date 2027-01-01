@@ -315,8 +315,8 @@
         <target>Avec 40 % de bonnes réponses, tu peux lancer la « Phase de discussion ». Garde les résultats masqués. « Expliquez à votre binôme comment compter chaque pièce une seule fois en tournant le cube. » Choisis ensuite « Deuxième vote ». Après ce vote, fais montrer les huit coins, les douze arêtes et les six centres.</target>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest?</source>
-        <target>Combien de petits cubes différents vois-tu en tout si tu observes le Rubik’s Cube 3×3 de tous les côtés ?</target>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
+        <target>Combien de petits cubes différents vois-tu en tout si tu observes le Rubik’s Cube 3×3 de tous les côtés ? L’image montre trois faces de neuf cases colorées chacune.</target>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>

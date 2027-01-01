@@ -315,8 +315,8 @@
         <target>Con il 40% di risposte corrette puoi avviare la «Fase di discussione». Tieni nascosti i risultati. «Spiegatevi a vicenda come contare ogni pezzo una sola volta girando il cubo». Scegli «Seconda votazione». Poi chiedi alla classe di mostrare gli otto angoli, i dodici spigoli e i sei centri.</target>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest?</source>
-        <target>Quanti cubetti diversi vedi in tutto se guardi il cubo di Rubik 3×3 da tutti i lati?</target>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
+        <target>Quanti cubetti diversi vedi in tutto se guardi il cubo di Rubik 3×3 da tutti i lati? Nell’immagine si vedono tre facce con nove caselle colorate ciascuna.</target>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>

@@ -315,8 +315,8 @@
         <target>With 40% correct, you can start the “Discussion phase”. Keep the results hidden. “Explain to a partner how you count each piece just once as you turn the cube.” Select “Second vote”. Afterwards, ask the class to point out the eight corners, twelve edges and six centres.</target>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest?</source>
-        <target>How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side?</target>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
+        <target>How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side? The picture shows three faces with nine coloured squares on each face.</target>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>

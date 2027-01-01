@@ -54,9 +54,33 @@ function fnv1a32Hex(input: string): string {
   return (h >>> 0).toString(16);
 }
 
+// Fingerprints der Würfeltexte bis a816848c. Die früheren Weblinks bleiben aus der App heraus.
+const previousCubeTextHash: Record<SupportedLocale, string> = {
+  de: '6c447d1f',
+  en: '82ef4216',
+  fr: '7ad38582',
+  es: '3440f7b4',
+  it: '6d82a7a5',
+};
+
+export function isPreviousDemoCube(
+  locale: SupportedLocale,
+  text: string,
+  answers: readonly { text: string; isCorrect: boolean }[],
+): boolean {
+  const previous = ['28', '26', '24', '22'];
+  return (
+    fnv1a32Hex(text) === previousCubeTextHash[locale] &&
+    answers.length === previous.length &&
+    answers.every(
+      (answer, i) => answer.text === previous[i] && answer.isCorrect === (answer.text === '26'),
+    )
+  );
+}
+
 /**
  * Stabiler Vergleichswert für localStorage: wechselt mit Locale und Inhalt der Showcase-JSON.
- * Der volle Payload-Hash stellt sicher, dass auch reine Fragen-/Antwort-Updates ein Reseed auslösen.
+ * Ob ein gespeichertes Quiz ersetzt werden darf, entscheidet der Inhaltsvergleich im Store.
  */
 export function getDemoQuizSeedFingerprint(locale: SupportedLocale): string {
   const p = getDemoQuizPayload(locale);

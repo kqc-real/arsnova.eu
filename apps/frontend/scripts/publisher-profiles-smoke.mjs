@@ -224,6 +224,25 @@ async function seriousScreens(context, base, school, domain, screenshots, source
   }
 }
 
+async function checkMissingBootstrap(context, base) {
+  const page = await context.newPage();
+  try {
+    const bundle = /\/main[-.][^/]*\.js$/;
+    await page.route(bundle, (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed', (request) => bundle.test(request.url()));
+    await page.goto(base);
+    await failed;
+    await page.locator('app-home').waitFor({ timeout: 5000 });
+    assert.equal(await page.locator('.home-loading').isVisible(), false);
+    assert.equal(await page.locator('html.defer-home').count(), 0);
+    await page.unroute(bundle);
+    await page.reload();
+    await page.locator('.school-cover').waitFor();
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkDelayedPresentation(context, base, profile) {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -738,6 +757,7 @@ async function browserCheck(browser, instance, lesson, school) {
           console.log('OK · Profilwechsel und Rücknahme mit unverändertem Frontend');
         }
         if (school) {
+          await checkMissingBootstrap(context, base);
           await checkDelayedPresentation(context, base, instance.profile);
           if (design?.homeBrand)
             await checkEditorialHeader(context, base, branding, lesson, screenshots);
