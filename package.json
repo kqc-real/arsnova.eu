@@ -218,7 +218,7 @@
     "ip-address": "$ip-address",
     "js-yaml": "$js-yaml",
     "katex": "0.19.2",
-    "minimatch": "^11.0.5",
+    "minimatch": "^11.0.31",
     "mysql2": "^3.25.0",
     "nanoid": "3.3.18",
     "postcss": "8.5.28",
