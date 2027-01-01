@@ -610,11 +610,18 @@ async function browserCheck(browser, instance, lesson, school) {
       if (design?.poweredByArsnova) {
         assert.equal(await credit.innerText(), 'Powered by arsnova.eu');
         assert.deepEqual(
-          await credit.locator('span').evaluate((text) => {
-            const style = getComputedStyle(text);
-            return [style.fontWeight, style.textDecorationLine];
+          await credit.locator('.home-powered-by__domain').evaluate((domain) => {
+            const style = getComputedStyle(domain);
+            return [
+              domain.textContent,
+              style.fontWeight,
+              style.textDecorationLine,
+              style.textDecorationThickness,
+              getComputedStyle(domain.parentElement).textDecorationLine,
+              getComputedStyle(domain.closest('a')).textDecorationLine,
+            ];
           }),
-          ['400', 'underline'],
+          ['arsnova.eu', '400', 'underline', '1px', 'none', 'none'],
         );
         assert.equal(await credit.getAttribute('href'), 'https://arsnova.eu/' + locale + '/');
         await credit.locator('img').evaluate((img) => img.decode());

@@ -265,6 +265,9 @@ describe('AppComponent', () => {
           expect(credit()?.href).toBe(`https://arsnova.eu/${locale}/`);
           expect(credit()?.textContent?.trim()).toBe('Powered by arsnova.eu');
           expect(credit()?.querySelector('strong, b')).toBeNull();
+          expect(credit()?.querySelector('.home-powered-by__domain')?.textContent).toBe(
+            'arsnova.eu',
+          );
           expect(credit()?.querySelector('img')?.getAttribute('alt')).toBe('');
           const motd = TestBed.inject(MotdHeaderStateService);
           motd.setOverlayOpen(true);

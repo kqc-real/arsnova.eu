@@ -207,14 +207,11 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 
-  span {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
+  text-decoration: none;
 
-  &:hover span,
-  &:focus-visible span {
-    text-decoration-thickness: 2px;
+  &__domain {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.2em;
   }
 }
 
