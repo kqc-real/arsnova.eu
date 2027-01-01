@@ -394,8 +394,9 @@ def services(release):
     return result
 
 
-# Nur den Freigabestatus abfragen. Die Readiness öffnet kurz einen unbenannten
-# pg.Client. Nur in diesem Fall einmal neu prüfen und stets exakte Übereinstimmung fordern.
+# Die Readiness öffnet kurz einen unbenannten pg.Client. Nur dann einmal neu prüfen.
+# Pro offener Sitzung nur einen Vergleichswert zurückgeben. Keine Codes oder IDs
+# ausgeben. Ein neuer Raum, Beitritt oder Phasenwechsel ändert die Menge.
 IDLE_SQL = f"""
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
@@ -404,8 +405,12 @@ WITH connected AS (
   WHERE datname=current_database() AND usename='arsnova_publisher_app'
 )
 SELECT CASE
-  WHEN EXISTS (SELECT FROM "Session" WHERE status <> 'FINISHED') THEN 'f'
-  WHEN names=replicas THEN 't'
+  WHEN names=replicas THEN COALESCE((
+    SELECT 'open:' || string_agg(encode(sha256(convert_to(json_build_array(
+      id, status, "statusChangedAt", "currentQuestion", "currentRound",
+      "sessionLifecycleRevision", "participantRevision", "qaRankingRevision"
+    )::text, 'UTF8')), 'hex'), ',') FROM "Session" WHERE status <> 'FINISHED'
+  ), 't')
   WHEN names=array_prepend(''::text, replicas) THEN 'probe'
   ELSE 'f'
 END
@@ -437,11 +442,28 @@ for (const tab of ["/proc/net/tcp", "/proc/net/tcp6"]) {
 }
 """
 )
-FEEDBACK = """
+# Dieselben Zeitfenster wie presence.ts (auch HTTP) und loadSignal.ts.
+# Ausschließlich lesen, insbesondere keine Einträge beim Zählen bereinigen.
+ACTIVITY = """
+async function recentlyActive(redis, now) {
+  if (await redis.zcount("load:countdown:sessions", now - 360000, "+inf")) return true;
+  let cursor = "0";
+  do {
+    const [next, keys] = await redis.scan(cursor, "MATCH", "presence:session:*", "COUNT", 200);
+    cursor = next;
+    for (const key of keys) {
+      if (await redis.zcount(key, now - 180000, "+inf")) return true;
+    }
+  } while (cursor !== "0");
+  return false;
+}
+"""
+FEEDBACK = ACTIVITY + """
 import Redis from "ioredis";
 const redis=new Redis(process.env.REDIS_URL,{connectTimeout:3000,maxRetriesPerRequest:1,retryStrategy:()=>null});
 redis.on("error",()=>{});
 try {
+  if(checkActivity && await recentlyActive(redis, Date.now())) process.exit(1);
   let n="0";
   do {
     const [next,keys]=await redis.scan(n,"MATCH","qf:*","COUNT",200);
@@ -531,24 +553,29 @@ def migrate_quiz(postgres, image, required):
     print("OK · Testdatenbank auf Schemastand", required)
 
 
-def idle(ids):
+def idle(ids, allowed_sessions=frozenset()):
     ok = database_status(ids["postgres"])
     if ok == "probe":
         time.sleep(1)
         ok = database_status(ids["postgres"])
-    require(ok == "t", "Klasse aktiv oder Profil bzw. Replikate abweichend")
+    sessions = frozenset()
+    if ok != "t":
+        require(re.fullmatch(r"open:[0-9a-f]{64}(?:,[0-9a-f]{64})*", ok),
+                "Profil, Replikate oder Datenbankantwort abweichend")
+        sessions = frozenset(ok.removeprefix("open:").split(","))
+        if allowed_sessions is not None:
+            require(allowed_sessions, "Dieser Wechsel erfordert geschlossene Sitzungen")
+            require(sessions <= allowed_sessions, "Neue oder geänderte Sitzung während des Wechsels")
     for service in (*APPS, "yjs-relay"):
-        script = CONNECTIONS + (FEEDBACK if service == "app-a" else "")
-        command(
-            "docker",
-            "exec",
-            "-i",
-            ids[service],
-            "node",
-            "--input-type=module",
-            "-",
-            stdin=script,
-        )
+        script = CONNECTIONS
+        if service == "app-a":
+            script += f"const checkActivity={json.dumps(bool(sessions))};\n" + FEEDBACK
+        try:
+            command("docker", "exec", "-i", ids[service], "node", "--input-type=module", "-", stdin=script)
+        except RuntimeError as err:
+            raise RuntimeError(f"{service}: aktive Verbindung, Teilnahme, Countdown, Feedback "
+                               "oder fehlgeschlagene Betriebsprüfung") from err
+    return sessions
 
 
 def public(release):
@@ -723,32 +750,38 @@ def replace_services(release, previous, videos=None):
     return current
 
 
-def close_idle_gateway(edge, ids, raw):
+def close_idle_gateway(edge, ids, raw, allowed_sessions=frozenset()):
     # Hinter dem geschlossenen Zugang auch inzwischen gestartete Klassen erkennen.
     command("docker", "stop", "-t", "15", edge)
     require(inspect(edge, "State.Running") is False, "Zugang noch offen")
-    idle(ids)
+    remaining = idle(ids, allowed_sessions)
     require(read_env() == raw and fixed_files() == edge, "Konfiguration geändert")
+    return remaining
 
 
-def transition(source, target, edge, ids, raw, extended, videos, manifest):
+def transition(source, target, edge, ids, raw, extended, videos, manifest, *, preserve_sessions):
     previous_videos = video_mount(ids)
     replacement = change_env(raw, source, target)
     require(
         read_env() == raw and fixed_files() == edge and services(source) == ids, "Ausgangslage geändert"
     )
-    idle(ids)
+    # Nur der erste Blick vor einem kompatiblen App-Update darf den Bestand festlegen.
+    sessions = idle(ids, None if preserve_sessions else frozenset())
+    if sessions:
+        print("App-Update mit offenen Sitzungen ohne Live-Aktivität:", len(sessions), flush=True)
     recovery = "reopen"
     try:
-        close_idle_gateway(edge, ids, raw)
-        if extended:
+        sessions = close_idle_gateway(edge, ids, raw, sessions)
+        if preserve_sessions:
+            require(quiz_stage(ids["postgres"]) == extended, "Schemastand geändert")
+        elif extended:
             migrate_quiz(ids["postgres"], target.image, extended)
         recovery = "restore"
         current = replace_services(target, ids, videos)
         # Sobald neue Nutzer sichtbar sind oder die Zuordnung unklar wird,
         # keine weiteren Container automatisch ersetzen.
         recovery = "stop"
-        idle(current)
+        idle(current, sessions)
         require(fixed_files() == edge, "Sperre oder Testzugang geändert")
         recovery = "restore"
         require(video_mount(current) == videos, "Videokopie fehlt")
@@ -762,7 +795,7 @@ def transition(source, target, edge, ids, raw, extended, videos, manifest):
         )
         if recovery == "restore":
             restored = replace_services(source, ids, previous_videos)
-            idle(restored)
+            idle(restored, sessions)
         start_gateway(edge, source)
         raise
     # Ab hier können wieder Klassen starten. Kein ungeprüfter Rückwechsel bei HTTP-Fehlern.
@@ -937,14 +970,13 @@ def operate(action):
         # Der Vorgänger kann das neue strikte Profil nicht einlesen.
         # Vor dem App-Rollback zuerst die alte Markenrevision aktivieren.
         verified_profile(target, profile_version)
-    if extended:
-        stage = quiz_stage(ids["postgres"])
-        if stage < extended:
-            require(source != target and action == "activate", "Zielschema fehlt")
-            if profile_version != 2:
-                require(stage == PROTECTION and extended == RESTORE and
-                        command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == PROTECTION_TREE,
-                        "Unerwarteter Ausgangsstand für Buchlinkmigration")
+    stage = quiz_stage(ids["postgres"]) if extended else 0
+    if stage < extended:
+        require(source != target and action == "activate", "Zielschema fehlt")
+        if profile_version != 2:
+            require(stage == PROTECTION and extended == RESTORE and
+                    command("git", "rev-parse", f"{source.sha}:prisma", cwd=ORIGINAL) == PROTECTION_TREE,
+                    "Unerwarteter Ausgangsstand für Buchlinkmigration")
     if source != target:
         require(source.sha != target.sha and source.image != target.image, "Uneindeutiger Wechsel")
         if action == "activate":
@@ -953,7 +985,13 @@ def operate(action):
         manifest = video_manifest(target) if extended else {}
         videos = prepare_videos(manifest) if manifest else None
         check_config(target.image, videos)
-        transition(source, target, edge, ids, raw, extended, videos, manifest)
+        # Beim Vorwärtswechsel mit bekanntem Schema und beidseitig geprüftem
+        # Profil bleiben PostgreSQL und Redis samt Sitzungen unverändert in Betrieb.
+        preserve_sessions = (
+            action == "activate" and extended == RESTORE and stage == RESTORE and profile_version >= 9
+        )
+        transition(source, target, edge, ids, raw, extended, videos, manifest,
+                   preserve_sessions=preserve_sessions)
     elif extended:
         manifest = video_manifest(target)
         check_video_copy(video_mount(ids), manifest)
