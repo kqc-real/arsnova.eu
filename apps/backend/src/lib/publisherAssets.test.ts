@@ -2,7 +2,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { PublisherProfileV2Schema, SessionExportDTOSchema } from '@arsnova/shared-types';
+import {
+  APP_LOCALES,
+  PublisherProfileV2Schema,
+  SessionExportDTOSchema,
+} from '@arsnova/shared-types';
 import {
   buildSessionResultsReportHtml,
   getSessionResultsReportLabelsDe,
@@ -41,6 +45,9 @@ it('0c.1 · verwendet dasselbe Profil für Schulbuch, Webmanifest und Bericht', 
     JSON.parse(readFileSync('assets/instance-branding/reports/de.json', 'utf8')),
   );
   const report = buildSessionResultsReportHtml(data, getSessionResultsReportLabelsDe(), { brand });
+  expect(report).toContain('Die falsche Option »27« wurde 9-mal mit hoher Sicherheit gewählt.');
+  expect(report).not.toContain('9 wählten zusätzlich');
+  expect(report).toContain('6 wählten zusätzlich');
   expect(report).toContain(brand!.header);
   expect(report).toContain(brand!.footer);
   expect(report).toContain(westermann);
@@ -76,3 +83,30 @@ it('liest Berichtslogos bis einschließlich 256 KiB und verwirft größere statt
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it.each(APP_LOCALES)(
+  'übernimmt Würfelbild, Stimmen und Sicherheit im Beispielplan (%s)',
+  (locale) => {
+    const data = SessionExportDTOSchema.parse(
+      JSON.parse(readFileSync(`assets/instance-branding/reports/${locale}.json`, 'utf8')),
+    );
+    const cube = data.questions.find((q) => q.questionOrder === 5)!;
+    const summary = data.confidenceSummary?.questions.find((q) => q.questionOrder === 5);
+    expect(cube.questionTextFull).toContain('/assets/demo/cube-3x3.webp');
+    expect(cube.questionTextFull).not.toContain('https://');
+    expect(cube.questionTextShort).toBe(cube.questionTextFull?.split('\n')[0]);
+    expect(cube.optionDistribution?.map((o) => [o.text, o.count, o.isCorrect])).toEqual([
+      ['19', 3, false],
+      ['27', 12, false],
+      ['26', 12, true],
+      ['54', 3, false],
+    ]);
+    expect(cube).toMatchObject({ correctCount: 12, correctPercentage: 40, aggregationRound: 1 });
+    expect(cube.confidenceResult?.highConfidenceWrongOptions).toMatchObject([
+      { text: '27', count: 9 },
+    ]);
+    expect(cube.confidenceResult?.crossTab).toMatchObject({ correctHigh: 6, incorrectHigh: 9 });
+    expect(cube.questionTextFull).toMatch(/40\s?%/);
+    expect(summary?.result).toEqual(cube.confidenceResult);
+  },
+);

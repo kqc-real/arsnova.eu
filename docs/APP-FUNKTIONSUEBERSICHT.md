@@ -163,6 +163,8 @@ Die Sammlung unterstützt:
 - Erkennung, ob ein Quiz gerade live verwendet wird; auch nach Löschen und erneutem Anlegen einer normalen lokalen Quizkarte führt **Starten** mit vorhandenem Hostzugang zurück in die laufende Session derselben Quiz-Historie. Fehlt der Browserzugang, stehen **Als Kopie neu starten** und **Host-Zugang wiederherstellen** zur Wahl. Die lokale Quizkarte kann unabhängig davon gelöscht werden; eine laufende Session wird dadurch nicht beendet. Ein gelöschtes Demo-Quiz wird beim nächsten Laden als frische Demo-Instanz mit eigener Historie angelegt.
 - Zugriff auf vergangene Bonuscodes und letztes Session-Feedback pro Quiz-Historie
 
+Frage 6 im Demo-Quiz zeigt ein lokal eingebundenes [Bild des Zauberwürfels](../apps/frontend/src/assets/demo/cube-3x3.webp) ohne externen Link. Beim Laden der persönlichen Sammlung aktualisiert die App veraltete Auswahlfragen im unveränderten Demo-Quiz. Selbst bearbeitete Demo-Quiz bleiben erhalten.
+
 ### 3.3 Quiz-Metadaten
 
 Jedes Quiz kann folgende Metadaten besitzen:

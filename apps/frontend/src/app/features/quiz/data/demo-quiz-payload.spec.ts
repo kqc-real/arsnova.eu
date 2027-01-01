@@ -337,11 +337,7 @@ describe('getDemoQuizSeedFingerprint', () => {
         value >= (question?.numericIntervalLeft ?? Number.POSITIVE_INFINITY) &&
         value <= (question?.numericIntervalRight ?? Number.NEGATIVE_INFINITY);
       const multipleChoice = questions.find((question) => question.type === 'MULTIPLE_CHOICE');
-      const cube = questions.find(
-        (question) =>
-          question.type === 'SINGLE_CHOICE' &&
-          question.answers?.some((answer) => answer.text === '26' && answer.isCorrect),
-      );
+      const cube = questions[5];
       const processing = questions.find((question) =>
         question.answers?.some((answer) => answer.text === 'Processing' && answer.isCorrect),
       );
@@ -356,7 +352,16 @@ describe('getDemoQuizSeedFingerprint', () => {
       expect(isInInterval(revolution, 1790)).toBe(false);
       expect(multipleChoice?.answers?.filter((answer) => answer.isCorrect)).toHaveLength(2);
       expect(multipleChoice?.answers?.filter((answer) => !answer.isCorrect)).toHaveLength(2);
+      expect(cube?.type).toBe('SINGLE_CHOICE');
       expect(cube?.text).toMatch(/3×3/u);
+      expect(cube?.text).toMatch(/!\[[^\]]+\]\(\/assets\/demo\/cube-3x3\.webp\)$/u);
+      expect(cube?.text).not.toMatch(/https?:|(?<!!)\[[^\]]+\]\(/iu);
+      expect(cube?.answers?.map(({ text, isCorrect }) => [text, isCorrect])).toEqual([
+        ['19', false],
+        ['27', false],
+        ['26', true],
+        ['54', false],
+      ]);
       expect(processing?.text?.toLowerCase()).toMatch(
         /environment|umgebung|environnement|entorno|ambiente/u,
       );

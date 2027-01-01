@@ -338,13 +338,18 @@ trpcDodIt(
       expect(report.questions[5]).toMatchObject({
         questionOrder: 5,
         participantCount: 30,
-        correctCount: 3,
-        optionDistribution: expect.arrayContaining([
-          expect.objectContaining({ text: '26', isCorrect: true, count: 3 }),
-          expect.objectContaining({ text: '22', isCorrect: false, count: 24 }),
-        ]),
+        correctCount: 12,
+        correctPercentage: 40,
+        aggregationRound: 1,
+        optionDistribution: [
+          { text: '19', isCorrect: false, count: 3 },
+          { text: '27', isCorrect: false, count: 12 },
+          { text: '26', isCorrect: true, count: 12 },
+          { text: '54', isCorrect: false, count: 3 },
+        ],
         confidenceResult: {
-          highConfidenceWrongOptions: [expect.objectContaining({ text: '22', count: 24 })],
+          highConfidenceWrongCount: 9,
+          highConfidenceWrongOptions: [expect.objectContaining({ text: '27', count: 9 })],
         },
       });
       expect(snapshot.motifImageUrl).toContain('https://arsnova.click/assets/demo/');

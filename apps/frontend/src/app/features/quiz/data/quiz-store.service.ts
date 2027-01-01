@@ -1179,6 +1179,23 @@ function demoQuizMatchesSeedPayload(document: QuizDocument, payload: unknown): b
       return false;
     }
 
+    // Ein älterer Stand der Sammlung kann trotz aktuellem Browser-Fingerprint
+    // noch frühere Auswahlfragen enthalten. Die IDs entstehen erst beim Import.
+    if (expectedType === 'SINGLE_CHOICE' || expectedType === 'MULTIPLE_CHOICE') {
+      const expectedAnswers = expectedQuestionRecord['answers'];
+      if (
+        actualQuestion.text !== expectedQuestionRecord['text'] ||
+        !Array.isArray(expectedAnswers) ||
+        actualQuestion.answers.length !== expectedAnswers.length ||
+        actualQuestion.answers.some((answer, position) => {
+          const expected = expectedAnswers[position] as Partial<QuizAnswer> | undefined;
+          return answer.text !== expected?.text || answer.isCorrect !== expected?.isCorrect;
+        })
+      ) {
+        return false;
+      }
+    }
+
     if (
       expectedType === 'NUMERIC_ESTIMATE' &&
       !numericEstimateMatches(actualQuestion, expectedQuestionRecord)

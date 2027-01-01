@@ -21,6 +21,8 @@ Recherche basierend auf der **offiziellen Angular-Dokumentation** (angular.dev) 
 
 **Aktueller Repo-Stand:** `arsnova.eu` nutzt bereits Locale-Subpfade (`/de/`, `/en/`, `/fr/`, `/it/`, `/es/`) und einen Toolbar-Sprachwechsel mit Redirect. Die Präferenz wird zusätzlich in `localStorage` (`home-language`) gespeichert. In den lokalisierten Builds wechselt der Sprachwähler also tatsächlich die URL und lädt die jeweilige Build-Variante neu.
 
+Beim Sprachwechsel bleibt die vorgerenderte Standard-Startseite auf Unterseiten ausgeblendet. Auf arsnova.click wartet auch die Startseite auf das Verlagsprofil. Danach erhält das Codefeld den Fokus. Falls der Abruf fehlschlägt oder die Frist abläuft, gibt die App die Standardansicht frei.
+
 **Wichtig für die Entwicklung:** Das Standard-Dev-Setup (`npm run dev`, `npm run dev:de`, `npm run start`, `npm run start:de`) liefert nur die **deutsche** Quell-Locale aus. Eine andere URL-Locale ohne passenden Einsprachen-Build zeigt daher nur einen Hinweis, aber keinen echten Sprachwechsel. Für Englisch gibt es `npm run dev:en` bzw. `npm run start:en`; für alle Locales den lokalisierten Build plus Proxy (siehe unten).
 
 **Mit @angular/localize (Subpfad je Sprache):** Sprachwechsel bedeutet in der Regel **Navigation auf eine andere URL** (z. B. `/de/session/ABC123/host` → `/en/session/ABC123/host`). Das wird oft als **vollständiger Seiten-Reload** umgesetzt (neues Dokument, App neu gebootet). Dann gilt:

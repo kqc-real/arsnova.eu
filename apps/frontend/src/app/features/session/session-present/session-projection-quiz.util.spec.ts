@@ -145,12 +145,12 @@ describe('session-projection-quiz.util', () => {
 
   it('entfernt optionale Impulse und externe Links für die Beamer-Lesephase', () => {
     const markdown =
-      '### Aus wie vielen Cubies besteht ein 3×3-Zauberwürfel?\n\nGemeint ist der klassische Rubik’s Cube.\n\nOptionaler Impuls: [Wie man einen 3×3 Zauberwürfel löst](https://www.youtube.com/watch?v=EoINieyz6gE).';
+      '### Wie groß ist die Fläche des Rechtecks?\n\nDie Seiten sind 3 cm und 5 cm lang.\n\nOptionaler Impuls: [Lösungsweg](https://example.org/rectangle).';
     expect(presenterQuestionMarkdown(markdown)).toBe(
-      '### Aus wie vielen Cubies besteht ein 3×3-Zauberwürfel?\n\nGemeint ist der klassische Rubik’s Cube.',
+      '### Wie groß ist die Fläche des Rechtecks?\n\nDie Seiten sind 3 cm und 5 cm lang.',
     );
     expect(presenterQuestionMarkdown(markdown)).not.toContain('Optionaler Impuls');
-    expect(presenterQuestionMarkdown(markdown)).not.toContain('youtube.com');
+    expect(presenterQuestionMarkdown(markdown)).not.toContain('example.org/rectangle');
     expect(
       presenterQuestionMarkdown(
         '### Foto?\n\n![Dach](/assets/demo/bett.png)\n\n*[credit] Pass / Le Brun*',

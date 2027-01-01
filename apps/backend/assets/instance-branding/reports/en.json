@@ -2,7 +2,7 @@
   "sessionId": "00000000-0000-4000-8000-000000000030",
   "sessionCode": "DEMO30",
   "quizName": "Live team quiz demo",
-  "finishedAt": "2026-12-09T12:14:52.018Z",
+  "finishedAt": "2027-01-01T09:57:21.259Z",
   "participantCount": 30,
   "teamMode": true,
   "questionProgressAvailable": true,
@@ -13,8 +13,8 @@
   "questions": [
     {
       "questionOrder": 0,
-      "questionTextShort": "### How is the room feeling right now?\n\n![Overview of emotions](https://upload.wikimedia.org/wikiped",
-      "questionTextFull": "### How is the room feeling right now?\n\n![Overview of emotions](/assets/demo/report-demo-emotions.jpg)\n\n*[credit] Pass / Le Brun (1821), via Wikimedia Commons*\n\n*Open the image to enlarge it.*",
+      "questionTextShort": "### How is the room feeling right now?\n\n![Overview of emotions](/assets/demo/wellcome-sixteen-faces-",
+      "questionTextFull": "### How is the room feeling right now?\n\n![Overview of emotions](/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp)\n\n*[credit] J. Pass / C. Le Brun (1821), Wellcome Collection · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)*\n\n*Open the image to enlarge it.*",
       "type": "SURVEY",
       "difficulty": "EASY",
       "participantCount": 30,
@@ -47,9 +47,9 @@
       "confidenceEnabled": false,
       "aggregationRound": 1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 17,
-      "q1ResponseTimeMs": 17,
-      "q3ResponseTimeMs": 18,
+      "medianResponseTimeMs": 12,
+      "q1ResponseTimeMs": 11,
+      "q3ResponseTimeMs": 13,
       "nearDeadlineCount": 0
     },
     {
@@ -65,15 +65,15 @@
           "count": 6
         },
         {
+          "text": "Examples",
+          "count": 6
+        },
+        {
           "text": "Practice",
           "count": 6
         },
         {
           "text": "Feedback",
-          "count": 6
-        },
-        {
-          "text": "Examples",
           "count": 6
         },
         {
@@ -84,9 +84,9 @@
       "confidenceEnabled": false,
       "aggregationRound": 1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 19,
-      "q1ResponseTimeMs": 18,
-      "q3ResponseTimeMs": 20,
+      "medianResponseTimeMs": 24,
+      "q1ResponseTimeMs": 23,
+      "q3ResponseTimeMs": 27,
       "nearDeadlineCount": 0
     },
     {
@@ -303,9 +303,9 @@
       "aggregationRound": 1,
       "averageScore": 1799.1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 27,
-      "q1ResponseTimeMs": 25,
-      "q3ResponseTimeMs": 29,
+      "medianResponseTimeMs": 34,
+      "q1ResponseTimeMs": 32,
+      "q3ResponseTimeMs": 36,
       "nearDeadlineCount": 0
     },
     {
@@ -352,11 +352,11 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 660,
+      "averageScore": 659.57,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 19,
-      "q1ResponseTimeMs": 18,
-      "q3ResponseTimeMs": 20,
+      "medianResponseTimeMs": 32,
+      "q1ResponseTimeMs": 30,
+      "q3ResponseTimeMs": 33,
       "nearDeadlineCount": 0
     },
     {
@@ -415,24 +415,24 @@
         "highConfidenceWrongCount": 24,
         "highConfidenceWrongOptions": [
           {
-            "answerId": "4e8b40a2-c106-4127-894a-c89f960b7f25",
+            "answerId": "a69fc10b-126c-4c6a-b90e-51f231ed095a",
             "text": "Award exam marks without checking who took the test",
             "count": 6
           },
           {
-            "answerId": "162dec2b-044a-42e3-bc19-63ea49f1bf8c",
+            "answerId": "4e008e19-4618-4b9f-853e-f70f972cea19",
             "text": "Make a final judgment on complex learning goals from one poll",
             "count": 6
           }
         ],
         "highConfidenceOmittedCorrectOptions": [
           {
-            "answerId": "6e873037-5400-4e6d-a4cb-79b0d7fca212",
+            "answerId": "819bdae5-64e3-4141-8577-d8462f2bde55",
             "text": "Find out what learners already know at the start of a lesson",
             "count": 24
           },
           {
-            "answerId": "10686f1e-a5e4-4039-a82a-a9e65658fe2e",
+            "answerId": "ab1ae8df-5efd-4ad8-a9a5-d25d5a738620",
             "text": "Identify possible misconceptions during an activity",
             "count": 6
           }
@@ -441,86 +441,86 @@
       "aggregationRound": 1,
       "averageScore": 239.9,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 23,
-      "q1ResponseTimeMs": 23,
-      "q3ResponseTimeMs": 25,
+      "medianResponseTimeMs": 38,
+      "q1ResponseTimeMs": 36,
+      "q3ResponseTimeMs": 40,
       "nearDeadlineCount": 0
     },
     {
       "questionOrder": 5,
-      "questionTextShort": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question r",
-      "questionTextFull": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question refers to the classic Rubik’s Cube designed by Ernő Rubik.\n\nOptional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience – German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).",
+      "questionTextShort": "### How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side?",
+      "questionTextFull": "### How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side?\n\n![A 3×3 Rubik’s Cube with a white top and red and blue sides. Each of the three visible faces has nine squares.](/assets/demo/cube-3x3.webp)\n\n> 12 out of 30 answer correctly (40%). Start the “Discussion phase” with the results hidden. “Explain to a partner how you count each piece just once as you turn the cube.” Select “Second vote” and let everyone vote individually. Then ask whether they counted pieces, positions or coloured squares. 8 corners, 12 edges and 6 centres make 26 pieces.",
       "type": "SINGLE_CHOICE",
       "difficulty": "HARD",
       "participantCount": 30,
       "optionDistribution": [
         {
-          "text": "28",
-          "count": 0,
-          "percentage": 0,
+          "text": "19",
+          "count": 3,
+          "percentage": 10,
+          "isCorrect": false
+        },
+        {
+          "text": "27",
+          "count": 12,
+          "percentage": 40,
           "isCorrect": false
         },
         {
           "text": "26",
-          "count": 3,
-          "percentage": 10,
+          "count": 12,
+          "percentage": 40,
           "isCorrect": true
         },
         {
-          "text": "24",
+          "text": "54",
           "count": 3,
           "percentage": 10,
           "isCorrect": false
-        },
-        {
-          "text": "22",
-          "count": 24,
-          "percentage": 80,
-          "isCorrect": false
         }
       ],
-      "correctCount": 3,
-      "incorrectCount": 27,
-      "correctPercentage": 10,
+      "correctCount": 12,
+      "incorrectCount": 18,
+      "correctPercentage": 40,
       "confidenceEnabled": true,
       "confidenceResult": {
         "distribution": {
-          "1": 0,
-          "2": 4,
-          "3": 2,
-          "4": 15,
-          "5": 9
+          "1": 3,
+          "2": 7,
+          "3": 5,
+          "4": 11,
+          "5": 4
         },
         "crossTab": {
-          "correctHigh": 0,
-          "correctMid": 1,
-          "correctLow": 2,
-          "incorrectHigh": 24,
-          "incorrectMid": 1,
-          "incorrectLow": 2
+          "correctHigh": 6,
+          "correctMid": 3,
+          "correctLow": 3,
+          "incorrectHigh": 9,
+          "incorrectMid": 2,
+          "incorrectLow": 7
         },
-        "highConfidenceWrongCount": 24,
+        "highConfidenceWrongCount": 9,
         "highConfidenceWrongOptions": [
           {
-            "answerId": "f2a787bf-e427-4fe0-bdee-35317e6dee4f",
-            "text": "22",
-            "count": 24
+            "answerId": "0b69fa59-3e91-4631-8ac9-ac73ee444d45",
+            "text": "27",
+            "count": 9
           }
         ],
         "highConfidenceOmittedCorrectOptions": [
           {
-            "answerId": "4ed36d3f-579b-4fa7-93c9-f232d3a488c5",
+            "answerId": "51e847b0-d559-4bb9-b7ff-a4cab5adc3a0",
             "text": "26",
-            "count": 24
+            "count": 9
           }
         ]
       },
       "aggregationRound": 1,
-      "averageScore": 389.9,
+      "averageScore": 1199.6,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 15,
-      "q1ResponseTimeMs": 14,
-      "q3ResponseTimeMs": 15,
+      "medianResponseTimeMs": 23,
+      "q1ResponseTimeMs": 22,
+      "q3ResponseTimeMs": 25,
       "nearDeadlineCount": 0
     },
     {
@@ -561,7 +561,7 @@
       "correctPercentage": 26.7,
       "confidenceEnabled": false,
       "aggregationRound": 1,
-      "averageScore": 533.23,
+      "averageScore": 559.93,
       "effectiveTimerSeconds": 60,
       "medianResponseTimeMs": 15,
       "q1ResponseTimeMs": 14,
@@ -636,11 +636,11 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 1029.67,
+      "averageScore": 1039.67,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 15,
-      "q1ResponseTimeMs": 13,
-      "q3ResponseTimeMs": 15,
+      "medianResponseTimeMs": 26,
+      "q1ResponseTimeMs": 24,
+      "q3ResponseTimeMs": 28,
       "nearDeadlineCount": 0
     },
     {
@@ -988,9 +988,9 @@
       "round2ParticipantCount": 30,
       "averageScore": 1666.67,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 14,
-      "q1ResponseTimeMs": 14,
-      "q3ResponseTimeMs": 15,
+      "medianResponseTimeMs": 28,
+      "q1ResponseTimeMs": 26,
+      "q3ResponseTimeMs": 29,
       "nearDeadlineCount": 0,
       "responseTimeRound": 1
     },
@@ -1131,17 +1131,17 @@
             "count": 4
           },
           {
-            "itemAId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
-            "itemAText": "Export of mature mRNA from the nucleus",
-            "itemBId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
-            "itemBText": "Initiation of translation",
-            "count": 3
-          },
-          {
             "itemAId": "5cdfcfe2-c879-476b-b2f1-76c783571830",
             "itemAText": "Pre-mRNA processing",
             "itemBId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
             "itemBText": "Export of mature mRNA from the nucleus",
+            "count": 3
+          },
+          {
+            "itemAId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemAText": "Export of mature mRNA from the nucleus",
+            "itemBId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemBText": "Initiation of translation",
             "count": 3
           }
         ]
@@ -1171,9 +1171,9 @@
       "aggregationRound": 1,
       "averageScore": 1229.63,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 14,
-      "q1ResponseTimeMs": 13,
-      "q3ResponseTimeMs": 15,
+      "medianResponseTimeMs": 26,
+      "q1ResponseTimeMs": 24,
+      "q3ResponseTimeMs": 27,
       "nearDeadlineCount": 0
     },
     {
@@ -1318,17 +1318,17 @@
             "count": 10
           },
           {
-            "leftId": "023134ad-42c5-4474-b865-1cf3142291e2",
-            "left": "November 15, 1923",
-            "wrongRightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
-            "wrongRight": "Signing of the Weimar Constitution by Friedrich Ebert",
-            "count": 2
-          },
-          {
             "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
             "left": "August 11, 1919",
             "wrongRightId": "65399907-87d5-491b-aea8-18e76093e3a4",
             "wrongRight": "Signing of the Treaty of Versailles",
+            "count": 2
+          },
+          {
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "November 9, 1918",
+            "wrongRightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "wrongRight": "Appointment of Adolf Hitler as Chancellor",
             "count": 2
           }
         ],
@@ -1484,7 +1484,7 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 899.9,
+      "averageScore": 899.97,
       "effectiveTimerSeconds": 60,
       "medianResponseTimeMs": 16,
       "q1ResponseTimeMs": 15,
@@ -1701,11 +1701,11 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 980,
+      "averageScore": 979.63,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 14,
-      "q1ResponseTimeMs": 13,
-      "q3ResponseTimeMs": 15,
+      "medianResponseTimeMs": 32,
+      "q1ResponseTimeMs": 31,
+      "q3ResponseTimeMs": 33,
       "nearDeadlineCount": 0
     },
     {
@@ -1725,9 +1725,9 @@
       "confidenceEnabled": false,
       "aggregationRound": 1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 15,
-      "q1ResponseTimeMs": 14,
-      "q3ResponseTimeMs": 16,
+      "medianResponseTimeMs": 12,
+      "q1ResponseTimeMs": 11,
+      "q3ResponseTimeMs": 12,
       "nearDeadlineCount": 0
     }
   ],
@@ -1738,24 +1738,24 @@
     "signalQuestionCount": 2,
     "priorityQuestionCount": 2,
     "distribution": {
-      "1": 62,
-      "2": 81,
-      "3": 66,
-      "4": 37,
-      "5": 24
+      "1": 65,
+      "2": 84,
+      "3": 69,
+      "4": 33,
+      "5": 19
     },
     "crossTab": {
-      "correctHigh": 13,
-      "correctMid": 37,
-      "correctLow": 69,
-      "incorrectHigh": 48,
-      "incorrectMid": 29,
-      "incorrectLow": 74
+      "correctHigh": 19,
+      "correctMid": 39,
+      "correctLow": 70,
+      "incorrectHigh": 33,
+      "incorrectMid": 30,
+      "incorrectLow": 79
     },
-    "highConfidenceWrongCount": 48,
+    "highConfidenceWrongCount": 33,
     "questions": [
       {
-        "questionId": "05b0bec9-13bf-4a37-bd81-9c1628a7afd6",
+        "questionId": "30d866e8-225f-4001-a390-138fb6e43e1c",
         "questionOrder": 4,
         "questionTextShort": "### When is a quick live question useful?\n\n_Select all that apply._",
         "questionType": "MULTIPLE_CHOICE",
@@ -1779,24 +1779,24 @@
           "highConfidenceWrongCount": 24,
           "highConfidenceWrongOptions": [
             {
-              "answerId": "4e8b40a2-c106-4127-894a-c89f960b7f25",
+              "answerId": "a69fc10b-126c-4c6a-b90e-51f231ed095a",
               "text": "Award exam marks without checking who took the test",
               "count": 6
             },
             {
-              "answerId": "162dec2b-044a-42e3-bc19-63ea49f1bf8c",
+              "answerId": "4e008e19-4618-4b9f-853e-f70f972cea19",
               "text": "Make a final judgment on complex learning goals from one poll",
               "count": 6
             }
           ],
           "highConfidenceOmittedCorrectOptions": [
             {
-              "answerId": "6e873037-5400-4e6d-a4cb-79b0d7fca212",
+              "answerId": "819bdae5-64e3-4141-8577-d8462f2bde55",
               "text": "Find out what learners already know at the start of a lesson",
               "count": 24
             },
             {
-              "answerId": "10686f1e-a5e4-4039-a82a-a9e65658fe2e",
+              "answerId": "ab1ae8df-5efd-4ad8-a9a5-d25d5a738620",
               "text": "Identify possible misconceptions during an activity",
               "count": 6
             }
@@ -1804,46 +1804,46 @@
         }
       },
       {
-        "questionId": "76f9c912-0cb2-4245-8a82-7e69d1b50bfc",
+        "questionId": "2bf262af-093a-4ffa-901d-fc597866c1af",
         "questionOrder": 5,
-        "questionTextShort": "### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?\n\nThe question refers to the classic Rubik’s Cube designed by Ernő Rubik.\n\nOptional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience – German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "questionTextShort": "### How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side?\n\n![A 3×3 Rubik’s Cube with a white top and red and blue sides. Each of the three visible faces has nine squares.](/assets/demo/cube-3x3.webp)",
         "questionType": "SINGLE_CHOICE",
         "responseCount": 30,
         "result": {
           "distribution": {
-            "1": 0,
-            "2": 4,
-            "3": 2,
-            "4": 15,
-            "5": 9
+            "1": 3,
+            "2": 7,
+            "3": 5,
+            "4": 11,
+            "5": 4
           },
           "crossTab": {
-            "correctHigh": 0,
-            "correctMid": 1,
-            "correctLow": 2,
-            "incorrectHigh": 24,
-            "incorrectMid": 1,
-            "incorrectLow": 2
+            "correctHigh": 6,
+            "correctMid": 3,
+            "correctLow": 3,
+            "incorrectHigh": 9,
+            "incorrectMid": 2,
+            "incorrectLow": 7
           },
-          "highConfidenceWrongCount": 24,
+          "highConfidenceWrongCount": 9,
           "highConfidenceWrongOptions": [
             {
-              "answerId": "f2a787bf-e427-4fe0-bdee-35317e6dee4f",
-              "text": "22",
-              "count": 24
+              "answerId": "0b69fa59-3e91-4631-8ac9-ac73ee444d45",
+              "text": "27",
+              "count": 9
             }
           ],
           "highConfidenceOmittedCorrectOptions": [
             {
-              "answerId": "4ed36d3f-579b-4fa7-93c9-f232d3a488c5",
+              "answerId": "51e847b0-d559-4bb9-b7ff-a4cab5adc3a0",
               "text": "26",
-              "count": 24
+              "count": 9
             }
           ]
         }
       },
       {
-        "questionId": "ebc7562d-69dc-4306-a139-4603a9693c92",
+        "questionId": "c51b059e-5518-4957-b132-a4aba2ad4817",
         "questionOrder": 7,
         "questionTextShort": "### Which teaching method asks learners to vote individually, discuss their answers and vote again?\n\nGive the name of the method.",
         "questionType": "SHORT_TEXT",
@@ -1868,7 +1868,7 @@
         }
       },
       {
-        "questionId": "a0c54814-1366-4a52-92cc-97bbc462de61",
+        "questionId": "5389a001-465b-4e49-89af-5c48dbf9dffb",
         "questionOrder": 9,
         "questionTextShort": "### Put the steps of gene expression in a eukaryotic cell into the correct order.\n\nArrange the six steps in the correct sequence.",
         "questionType": "ORDERING",
@@ -1893,7 +1893,7 @@
         }
       },
       {
-        "questionId": "53ab566e-469c-4eea-800e-ec89f083a09a",
+        "questionId": "bb514265-84dc-4ade-9017-353e38f6da43",
         "questionOrder": 10,
         "questionTextShort": "### Match each date to an event in the history of the Weimar Republic.\n\n_Use each date and each event once._",
         "questionType": "MATCHING",
@@ -1918,7 +1918,7 @@
         }
       },
       {
-        "questionId": "240aef00-7d01-4695-919b-b9b45a404e05",
+        "questionId": "7a6e9b97-7af4-40a1-9c46-bd3b1dd55aa6",
         "questionOrder": 11,
         "questionTextShort": "### Match each work to its German literary movement.",
         "questionType": "CATEGORIZATION",
@@ -1943,7 +1943,7 @@
         }
       },
       {
-        "questionId": "bffef3d1-5646-4826-bb38-f4f0311e68db",
+        "questionId": "94d081f9-4bc1-4405-b920-9eb59a62ef69",
         "questionOrder": 3,
         "questionTextShort": "### AI image or real photo?\n\n![Rooftop scene](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)",
         "questionType": "SINGLE_CHOICE",
@@ -1968,7 +1968,7 @@
         }
       },
       {
-        "questionId": "e1eb51dc-6393-4b95-a154-12ab7bdae396",
+        "questionId": "b4691f4e-9ca7-4a7f-b81e-ee65af49e6b5",
         "questionOrder": 8,
         "questionTextShort": "### In which year did the French Revolution begin?\n\nExpected answer: the year commonly used as the beginning of the French Revolution.",
         "questionType": "NUMERIC_ESTIMATE",
@@ -1993,7 +1993,7 @@
         }
       },
       {
-        "questionId": "e2eea11d-4b7d-462e-8ed7-5a3473aa9716",
+        "questionId": "c41ecb8b-d597-4d57-aadb-c6c75c4533ec",
         "questionOrder": 2,
         "questionTextShort": "### Round $\\pi$ to two decimal places.\n\n![The number pi](/assets/demo/report-demo-pi.png)\n\nEuler’s identity:\n\n$$e^{i \\pi} + 1 = 0$$\n\nIntegral representation of $\\pi$:\n\n$$\\pi = \\int_{-\\infty}^{\\infty} \\frac{\\mathrm{d}x}{1 + x^2} = 2 \\cdot \\int_{-1}^{1} \\frac{\\mathrm{d}x}{1 + x^2}$$",
         "questionType": "NUMERIC_ESTIMATE",
@@ -2040,19 +2040,19 @@
   "teamLeaderboard": [
     {
       "rank": 1,
-      "teamName": "Team 🍐",
-      "teamColor": "#43A047",
-      "totalScore": 9671.3,
+      "teamName": "Team 🍎",
+      "teamColor": "#1E88E5",
+      "totalScore": 11416.8,
       "memberCount": 15,
-      "averageScore": 9671.3
+      "averageScore": 11416.8
     },
     {
       "rank": 2,
-      "teamName": "Team 🍎",
-      "teamColor": "#1E88E5",
-      "totalScore": 9184.7,
+      "teamName": "Team 🍐",
+      "teamColor": "#43A047",
+      "totalScore": 9130.5,
       "memberCount": 15,
-      "averageScore": 9184.7
+      "averageScore": 9130.5
     }
   ],
   "teamLearningProfiles": [
@@ -2062,7 +2062,7 @@
       "strengthQuestions": [
         {
           "questionOrder": 2,
-          "correctPercentage": 80
+          "correctPercentage": 100
         },
         {
           "questionOrder": 8,
@@ -2071,12 +2071,12 @@
       ],
       "focusQuestions": [
         {
-          "questionOrder": 4,
-          "correctPercentage": 20
+          "questionOrder": 6,
+          "correctPercentage": 0
         },
         {
-          "questionOrder": 5,
-          "correctPercentage": 20
+          "questionOrder": 4,
+          "correctPercentage": 13.3
         }
       ]
     },
@@ -2085,22 +2085,22 @@
       "memberCount": 15,
       "strengthQuestions": [
         {
-          "questionOrder": 2,
-          "correctPercentage": 100
-        },
-        {
           "questionOrder": 8,
           "correctPercentage": 86.7
+        },
+        {
+          "questionOrder": 2,
+          "correctPercentage": 80
         }
       ],
       "focusQuestions": [
         {
           "questionOrder": 4,
-          "correctPercentage": 0
+          "correctPercentage": 6.7
         },
         {
-          "questionOrder": 5,
-          "correctPercentage": 0
+          "questionOrder": 7,
+          "correctPercentage": 40
         }
       ]
     }
@@ -2108,27 +2108,27 @@
   "bonusTokens": [
     {
       "token": "BNS-DEMO-0001",
-      "nickname": "Swan 1",
+      "nickname": "Whale 1",
       "quizName": "Live team quiz demo",
-      "totalScore": 21994,
+      "totalScore": 20295,
       "rank": 1,
-      "generatedAt": "2026-12-09T12:14:52.023Z"
+      "generatedAt": "2027-01-01T09:57:21.273Z"
     },
     {
       "token": "BNS-DEMO-0002",
-      "nickname": "Whale 1",
+      "nickname": "Leopard 1",
       "quizName": "Live team quiz demo",
-      "totalScore": 17297,
+      "totalScore": 18596,
       "rank": 2,
-      "generatedAt": "2026-12-09T12:14:52.023Z"
+      "generatedAt": "2027-01-01T09:57:21.273Z"
     },
     {
       "token": "BNS-DEMO-0003",
-      "nickname": "Dragon 1",
+      "nickname": "Parrot 1",
       "quizName": "Live team quiz demo",
-      "totalScore": 17198,
+      "totalScore": 18596,
       "rank": 3,
-      "generatedAt": "2026-12-09T12:14:52.023Z"
+      "generatedAt": "2027-01-01T09:57:21.273Z"
     }
   ],
   "qaQuestionTotalCount": 0,

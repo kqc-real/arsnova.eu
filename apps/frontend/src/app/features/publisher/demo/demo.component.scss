@@ -41,9 +41,11 @@ article {
   background: var(--mat-sys-surface-container-low);
   line-height: 1.5;
 }
-svg {
-  flex: 0 0 clamp(3rem, 12vw, 5rem);
-  width: clamp(3rem, 12vw, 5rem);
+.cube-head img {
+  flex: none;
+  width: clamp(5rem, 16vw, 9rem);
+  height: auto;
+  border-radius: var(--mat-sys-corner-small);
 }
 ul {
   padding-inline-start: 1.25rem;

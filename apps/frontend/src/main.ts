@@ -58,4 +58,8 @@ void registerActiveLocaleData()
     }
     return bootstrapApplication(AppComponent, appConfig);
   })
-  .catch((err) => console.error(err));
+  .catch((err) => {
+    // Bei einem fehlgeschlagenen Bootstrap den statischen Inhalt wieder freigeben.
+    document.documentElement.classList.remove('defer-home');
+    console.error(err);
+  });

@@ -500,8 +500,13 @@ function renderConfidenceSection(
   if (useCombined && topOmission && topWrong) {
     const omissionText = stripMarkdownToPlainText(topOmission.text);
     const wrongText = stripMarkdownToPlainText(topWrong.text);
-    const signal =
-      omitCount >= result.highConfidenceWrongCount
+    const wrongSignal = labels.confidenceTopSignalTemplate
+      .replace('{0}', wrongText)
+      .replace('{1}', formatLocaleCount(wrongCount, localeId));
+    // With single choice, selecting a distractor already implies skipping the correct answer.
+    const signal = !isMultipleAnswer
+      ? wrongSignal
+      : omitCount >= result.highConfidenceWrongCount
         ? labels.confidenceMcCombinedAllOmittedTemplate
             .replace('{0}', formatLocaleCount(result.highConfidenceWrongCount, localeId))
             .replace('{1}', omissionText)
@@ -512,9 +517,7 @@ function renderConfidenceSection(
             .replace('{1}', formatLocaleCount(result.highConfidenceWrongCount, localeId))
             .replace('{2}', formatLocaleCount(omitCount, localeId)) +
           ' ' +
-          labels.confidenceTopSignalTemplate
-            .replace('{0}', wrongText)
-            .replace('{1}', formatLocaleCount(wrongCount, localeId));
+          wrongSignal;
     const actionTemplate = isMultipleAnswer
       ? labels.confidenceMcCombinedActionTemplate
       : labels.confidenceScCombinedActionTemplate;

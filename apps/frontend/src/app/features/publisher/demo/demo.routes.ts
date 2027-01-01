@@ -45,6 +45,7 @@ export const DEMO_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        data: { managesNavigationFocus: true },
         loadComponent: () => import('./demo.component').then((m) => m.DemoComponent),
       },
       {

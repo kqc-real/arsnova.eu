@@ -228,3 +228,14 @@
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: -2px;
 }
+
+.help-cube {
+  margin-block-start: 1rem;
+
+  summary {
+    cursor: pointer;
+    padding-block: 0.75rem;
+    color: var(--mat-sys-primary);
+    font: var(--mat-sys-title-medium);
+  }
+}

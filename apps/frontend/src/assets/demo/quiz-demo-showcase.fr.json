@@ -117,17 +117,17 @@
         "confidenceLabelHigh": "Très sûr·e"
       },
       {
-        "text": "### Combien de petits cubes visibles de l’extérieur composent un Rubik’s Cube 3×3 classique ?\n\nIl s’agit du Rubik’s Cube classique conçu par Ernő Rubik.\n\nRessource facultative : [Comment résoudre un Rubik’s Cube 3×3 sans expérience préalable — ressource en allemand](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "text": "### Combien de petits cubes différents vois-tu en tout si tu observes le Rubik’s Cube 3×3 de tous les côtés ?\n\n![Un Rubik’s Cube 3×3 dont le dessus est blanc et les côtés visibles rouge et bleu. Chacune des trois faces visibles comporte neuf cases.](/assets/demo/cube-3x3.webp)",
         "type": "SINGLE_CHOICE",
         "shuffleAnswerOptions": false,
         "timer": null,
         "difficulty": "HARD",
         "order": 5,
         "answers": [
-          { "text": "28", "isCorrect": false },
+          { "text": "19", "isCorrect": false },
+          { "text": "27", "isCorrect": false },
           { "text": "26", "isCorrect": true },
-          { "text": "24", "isCorrect": false },
-          { "text": "22", "isCorrect": false }
+          { "text": "54", "isCorrect": false }
         ],
         "confidenceEnabled": true,
         "confidenceLabelLow": "Très peu sûr·e",

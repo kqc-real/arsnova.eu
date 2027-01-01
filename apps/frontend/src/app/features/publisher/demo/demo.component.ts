@@ -1,6 +1,6 @@
 import { isClickTestServer } from '../../../core/instance-name';
 import {
-  afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -8,8 +8,10 @@ import {
   inject,
   LOCALE_ID,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -64,11 +66,16 @@ export class DemoComponent {
     } catch {
       /* Reading the example never requires storage. */
     }
-    const section = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
+    const params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
     const host: ElementRef<HTMLElement> = inject(ElementRef);
-    afterNextRender(() => {
+    afterRenderEffect(() => {
+      const section = params().get('section');
       const id =
-        section === 'cube' || section === 'report' ? section : this.retry() ? 'trial' : 'intro';
+        section === 'cube' || section === 'report'
+          ? section
+          : untracked(this.retry)
+            ? 'trial'
+            : 'intro';
       focusVisible(host.nativeElement.querySelector<HTMLElement>('#' + id) ?? undefined);
     });
   }

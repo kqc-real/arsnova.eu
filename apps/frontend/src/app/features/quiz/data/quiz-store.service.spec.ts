@@ -3025,6 +3025,42 @@ describe('QuizStoreService', () => {
     expect(service.getQuizById(DEMO_QUIZ_ID)?.name).toBe(getDemoQuizExpectedTitle('de'));
   });
 
+  it.each(['Fragetext', 'Antwortoptionen', 'Lösung'])(
+    'aktualisiert die unveränderte Demo nach einem älteren Speicherstand trotz aktuellem Fingerprint (%s)',
+    (field) => {
+      window.history.pushState({}, '', '/de/quiz');
+      const original = TestBed.inject(QuizStoreService).getQuizById(DEMO_QUIZ_ID)!;
+      const previous = structuredClone(original);
+      const cube = previous.questions[5]!;
+      if (field === 'Fragetext') cube.text = 'Zauberwürfel [Video](https://example.org/cube)';
+      if (field === 'Antwortoptionen') cube.answers[0]!.text = '28';
+      if (field === 'Lösung') {
+        cube.answers[1]!.isCorrect = true;
+        cube.answers[2]!.isCorrect = false;
+      }
+      const roomId = '00000000-0000-4000-8000-000000000057';
+      localStorage.setItem('quiz-sync-room-id', roomId);
+      localStorage.setItem(`${QUIZ_STORAGE_KEY}:${roomId}`, JSON.stringify([previous]));
+      localStorage.setItem('arsnova-demo-quiz-seed-fp-v1', getDemoQuizSeedFingerprint('de'));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
+      const service = TestBed.inject(QuizStoreService);
+      const restored = service.getQuizById(DEMO_QUIZ_ID)!.questions[5]!;
+      expect(restored.text).toContain('](/assets/demo/cube-3x3.webp)');
+      expect(restored.text).not.toContain('https://');
+      expect(restored.answers.map((answer) => answer.text)).toEqual(['19', '27', '26', '54']);
+      expect(
+        restored.answers.filter((answer) => answer.isCorrect).map((answer) => answer.text),
+      ).toEqual(['26']);
+      const upload = service.getUploadPayload(DEMO_QUIZ_ID).questions[5]!;
+      expect(upload.text).toBe(restored.text);
+      expect(upload.answers).toEqual(
+        restored.answers.map(({ text, isCorrect }) => ({ text, isCorrect })),
+      );
+      expect(service.ensureDemoQuiz()).toBe(false);
+    },
+  );
+
   it('Demo-Quiz: lokale Nutzeränderungen werden beim erneuten Seed-Check nicht überschrieben', () => {
     const service = TestBed.inject(QuizStoreService);
     const demo = service.getQuizById(DEMO_QUIZ_ID);

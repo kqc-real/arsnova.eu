@@ -57,6 +57,7 @@ import {
   consumeContentPageFocusReturn,
   focusFooterContentReturn,
   isContentOverlayPath,
+  peekContentPageFocusReturn,
   rememberNonOverlayPath,
 } from './shared/content-page-nav';
 
@@ -354,6 +355,12 @@ export class AppComponent implements OnInit, OnDestroy {
           queueMicrotask(() => this.blurFooterIfFocused());
         } else if (!event.urlAfterRedirects.includes('#')) {
           requestAnimationFrame(() => {
+            // Die Zielseite kann ihren Einstieg nach dem Rendern selbst fokussieren.
+            // Beim Schließen einer Inhaltsseite hat die Rückgabe an den Footer Vorrang.
+            let route = this.router.routerState.snapshot.root;
+            while (route.firstChild) route = route.firstChild;
+            if (route.data['managesNavigationFocus'] && !peekContentPageFocusReturn()) return;
+
             this.scrollPrimaryScrollContainerToTop();
             // Content-Overlay-Seiten setzen Fokus selbst (cdkFocusInitial auf „Zurück“).
             // Overlay→Overlay: Marker verwerfen; Chrome-inert bleibt über Angular-Binding.

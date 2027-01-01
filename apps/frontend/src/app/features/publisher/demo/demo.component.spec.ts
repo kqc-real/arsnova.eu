@@ -40,7 +40,12 @@ it.each(APP_LOCALES)('liefert die vollständige, importierbare Beispielvorlage i
   expect(document.quiz.questions[5].answers.filter((a) => a.isCorrect).map((a) => a.text)).toEqual([
     '26',
   ]);
-  expect(document.quiz.questions[5].confidenceEnabled).toBe(true);
+  const cube = document.quiz.questions[5];
+  expect(cube.confidenceEnabled).toBe(true);
+  expect(cube.shuffleAnswerOptions).toBe(false);
+  expect(cube.answers.map((answer) => answer.text)).toEqual(['19', '27', '26', '54']);
+  expect(cube.text).toMatch(/!\[[^\]]+\]\(https:\/\/[^/]+\/assets\/demo\/cube-3x3\.webp\)$/);
+  expect(cube.text).not.toMatch(/youtube|(?<!!)\[[^\]]+\]\(/i);
 });
 
 it('trennt die Demo-Adresse vom Probelauf und zeigt beide PDF-Varianten und das Würfelbeispiel', () => {
@@ -50,6 +55,13 @@ it('trennt die Demo-Adresse vom Probelauf und zeigt beide PDF-Varianten und das 
   const el = fixture.nativeElement as HTMLElement;
   expect(el.querySelectorAll('section')).toHaveLength(4);
   expect(el.querySelector('article')?.textContent).toContain('8 + 12 + 6 = 26');
+  expect(el.querySelector('.cube-head img')?.getAttribute('src')).toBe(
+    '/assets/demo/cube-3x3.webp',
+  );
+  const results = el.querySelector('article')?.textContent?.replace(/\s+/g, ' ');
+  expect(results).toContain('12 wählten 27. Davon gaben 9');
+  expect(results).toContain('In der ersten Runde wählten 12 von 30 die richtige Antwort 26 (40 %)');
+  expect(results).toContain('Zweite Abstimmung');
   expect(el.querySelectorAll('a[href$=".pdf"]')).toHaveLength(2);
   expect(el.querySelector('.share a')?.getAttribute('href')).toMatch(/\/demo$/);
   expect(el.querySelector('section button')).toBeNull();

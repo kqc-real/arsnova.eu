@@ -19,6 +19,8 @@ function md(strings, ...values) {
 const EXPORT_VERSION = 1;
 const EXPORTED_AT = '2026-05-24T10:00:00.000Z';
 
+const CUBE_IMAGE_URL = '/assets/demo/cube-3x3.webp';
+const CUBE_ANSWERS = ['19', '27', '26', '54'].map((text) => ({ text, isCorrect: text === '26' }));
 const EMOTION_IMAGE_URL = '/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp';
 const EMOTION_IMAGE_CREDIT = 'J. Pass / C. Le Brun (1821), Wellcome Collection';
 const EMOTION_IMAGE_SOURCE =
@@ -406,21 +408,10 @@ _Mehrere Antworten möglich._
         ],
       },
       {
-        text: md`
-### Aus wie vielen von außen sichtbaren Einzelwürfeln (Cubies) besteht ein klassischer 3×3-Zauberwürfel?
+        text: md`### Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest?
 
-> **Unterrichtsidee:** Nutze das für einen spielshowartigen Moment mit Tempo, Spannung und sichtbarem Teamwettbewerb.
-
-Gemeint ist der klassische Rubik’s Cube von Ernő Rubik.
-
-Optionaler Impuls: [Wie man einen 3×3-Zauberwürfel ohne Erfahrung löst](https://www.youtube.com/watch?v=EoINieyz6gE).
-        `,
-        answers: [
-          { text: '28', isCorrect: false },
-          { text: '26', isCorrect: true },
-          { text: '24', isCorrect: false },
-          { text: '22', isCorrect: false },
-        ],
+![Ein 3×3-Zauberwürfel mit weißer Oberseite, roter und blauer Seitenfläche. Jede der drei sichtbaren Seiten hat neun Felder.](${CUBE_IMAGE_URL})`,
+        answers: CUBE_ANSWERS,
       },
       {
         text: md`### Für welche Creative-Coding-Umgebung wurde dieser Sketch geschrieben?
@@ -662,21 +653,10 @@ _Select all that apply._
         ],
       },
       {
-        text: md`
-### How many small cubes (cubies) make up the outside of a classic 3×3 Rubik’s Cube?
+        text: md`### How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side?
 
-> **Teaching move:** Try this as a quick team challenge and show the leaderboard afterwards.
-
-The question refers to the classic Rubik’s Cube designed by Ernő Rubik.
-
-Optional resource: [How to solve a 3×3 Rubik’s Cube with no prior experience – German-language resource](https://www.youtube.com/watch?v=EoINieyz6gE).
-        `,
-        answers: [
-          { text: '28', isCorrect: false },
-          { text: '26', isCorrect: true },
-          { text: '24', isCorrect: false },
-          { text: '22', isCorrect: false },
-        ],
+![A 3×3 Rubik’s Cube with a white top and red and blue sides. Each of the three visible faces has nine squares.](${CUBE_IMAGE_URL})`,
+        answers: CUBE_ANSWERS,
       },
       {
         text: md`### Which creative-coding environment was this sketch written for?
@@ -924,21 +904,10 @@ _Plusieurs réponses possibles._
         ],
       },
       {
-        text: md`
-### Combien de petits cubes visibles de l’extérieur composent un Rubik’s Cube 3×3 classique ?
+        text: `### Combien de petits cubes différents vois-tu en tout si tu observes le Rubik’s Cube 3×3 de tous les côtés\u202f?
 
-> **Piste pédagogique :** utilise cette question pour créer un moment façon jeu télévisé, avec rythme, suspense et compétition visible entre équipes.
-
-Il s’agit du Rubik’s Cube classique conçu par Ernő Rubik.
-
-Ressource facultative : [Comment résoudre un Rubik’s Cube 3×3 sans expérience préalable — ressource en allemand](https://www.youtube.com/watch?v=EoINieyz6gE).
-        `,
-        answers: [
-          { text: '28', isCorrect: false },
-          { text: '26', isCorrect: true },
-          { text: '24', isCorrect: false },
-          { text: '22', isCorrect: false },
-        ],
+![Un Rubik’s Cube 3×3 dont le dessus est blanc et les côtés visibles rouge et bleu. Chacune des trois faces visibles comporte neuf cases.](${CUBE_IMAGE_URL})`,
+        answers: CUBE_ANSWERS,
       },
       {
         text: md`### Dans quel environnement de programmation créative ce programme a-t-il été écrit ?
@@ -1180,21 +1149,10 @@ _Selecciona todas las opciones correctas._
         ],
       },
       {
-        text: md`
-### ¿Cuántos cubitos forman la parte exterior de un cubo de Rubik 3×3 clásico?
+        text: md`### ¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados?
 
-> **Uso didáctico:** Úsalo para crear un momento tipo concurso, con ritmo, suspense y competencia visible entre equipos.
-
-La pregunta se refiere al cubo de Rubik clásico diseñado por Ernő Rubik.
-
-Sugerencia opcional: [Cómo resolver un cubo de Rubik 3×3 sin experiencia (vídeo en alemán)](https://www.youtube.com/watch?v=EoINieyz6gE).
-        `,
-        answers: [
-          { text: '28', isCorrect: false },
-          { text: '26', isCorrect: true },
-          { text: '24', isCorrect: false },
-          { text: '22', isCorrect: false },
-        ],
+![Cubo de Rubik 3×3 con la cara superior blanca y las laterales roja y azul. Cada una de las tres caras visibles tiene nueve casillas.](${CUBE_IMAGE_URL})`,
+        answers: CUBE_ANSWERS,
       },
       {
         text: md`### ¿Para qué entorno de programación creativa se escribió este sketch?
@@ -1436,21 +1394,10 @@ _Seleziona tutte le opzioni corrette._
         ],
       },
       {
-        text: md`
-### Quanti cubetti formano la parte esterna di un classico cubo di Rubik 3×3?
+        text: md`### Quanti cubetti diversi vedi in tutto se guardi il cubo di Rubik 3×3 da tutti i lati?
 
-> **Uso didattico:** Usalo per creare un momento in stile quiz televisivo, con ritmo, suspense e competizione visibile tra squadre.
-
-La domanda si riferisce al classico Cubo di Rubik progettato da Ernő Rubik.
-
-Spunto facoltativo: [Come risolvere un cubo di Rubik 3×3 senza esperienza (video in tedesco)](https://www.youtube.com/watch?v=EoINieyz6gE).
-        `,
-        answers: [
-          { text: '28', isCorrect: false },
-          { text: '26', isCorrect: true },
-          { text: '24', isCorrect: false },
-          { text: '22', isCorrect: false },
-        ],
+![Un cubo di Rubik 3×3 con la faccia superiore bianca e quelle laterali rossa e blu. Ciascuna delle tre facce visibili ha nove caselle.](${CUBE_IMAGE_URL})`,
+        answers: CUBE_ANSWERS,
       },
       {
         text: md`### Per quale ambiente di programmazione creativa è stato scritto questo sketch?

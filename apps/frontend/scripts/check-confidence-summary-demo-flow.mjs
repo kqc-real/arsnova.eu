@@ -27,6 +27,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
 import { chromium, webkit } from 'playwright';
+import { demoCubeVote } from '../../../scripts/load/lib/demo-cube.mjs';
 import { kindergartenNickname } from '../../../scripts/load/lib/kindergarten-nicknames.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -239,6 +240,10 @@ function buildVoteInput(participant, question, metadata, round, participantIndex
   };
   const requiresDebrief = priorityQuestionOrders.has(metadata.order);
   const n = PARTICIPANT_COUNT;
+  const cube =
+    metadata.order === 5 && question.type === 'SINGLE_CHOICE' && requiresDebrief
+      ? demoCubeVote(question.answers, participantIndex)
+      : null;
   let vote;
 
   switch (question.type) {
@@ -254,18 +259,8 @@ function buildVoteInput(participant, question, metadata, round, participantIndex
       const wrongId = wrong[0] ?? question.answers[question.answers.length - 1].id;
       const otherWrongId = wrong[1] ?? wrongId;
       let answerId;
-      if (requiresDebrief) {
-        // Fehlkonzept Würfel: Mehrheit „22“ (nicht 26), aber mit natürlicher Varianz (~80 %)
-        const distractor22 =
-          findAnswerIdByText(question, ['22']) ?? wrong[wrong.length - 1] ?? wrongId;
-        const bucket = participantIndex % 10;
-        if (bucket < 8) {
-          answerId = distractor22;
-        } else if (bucket === 8) {
-          answerId = otherWrongId;
-        } else {
-          answerId = correctId;
-        }
+      if (cube) {
+        answerId = cube.answerId;
       } else if (metadata.order === 3) {
         // ~40 % falsch bei niedriger Sicherheit → „Grundlage erneut erklären“
         answerId = participantIndex % 5 < 2 ? wrongId : correctId;
@@ -390,7 +385,11 @@ function buildVoteInput(participant, question, metadata, round, participantIndex
   }
 
   if (question.confidenceEnabled) {
-    if (requiresDebrief) {
+    if (cube) {
+      vote.confidenceValue = cube.highConfidence
+        ? randomConfidenceValue(4, 5)
+        : randomConfidenceValue(1, 3);
+    } else if (requiresDebrief) {
       // Meist hohe Sicherheit beim Fehlkonzept, vereinzelt unsicher/richtig
       const bucket = participantIndex % 10;
       vote.confidenceValue = bucket < 8 ? randomConfidenceValue(4, 5) : randomConfidenceValue(1, 3);

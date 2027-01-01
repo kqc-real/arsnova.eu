@@ -467,6 +467,41 @@ describe('AppComponent', () => {
     fixture.destroy();
   });
 
+  it('behält nach dem Wechsel aus der Hilfe den Fokus auf der Würfelaufgabe und folgt Abschnittswechseln', async () => {
+    configureAppTestBed();
+    const router = TestBed.inject(Router);
+    const { DEMO_ROUTES } = await import('./features/publisher/demo/demo.routes');
+    router.resetConfig([
+      { path: 'help', children: [] },
+      { path: 'demo', children: DEMO_ROUTES },
+    ]);
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    await fixture.componentInstance.appearance.ready();
+    fixture.componentInstance.appearance.apply({
+      version: 14,
+      locales: ['de'],
+      creation: 'EDITORIAL',
+      editorialAccess: true,
+      demoMode: 'PREVIEW',
+      branding: { name: 'Beispiel', logoKey: 'demo', primaryColor: '#006a65' },
+    });
+    const navigate = async (url: string) => {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    };
+    await navigate('/help');
+    await navigate('/demo?section=cube');
+    expect(document.activeElement?.id).toBe('cube');
+    await navigate('/demo?section=report');
+    expect(document.activeElement?.id).toBe('report');
+    await navigate('/demo?section=unknown');
+    expect(document.activeElement?.id).toBe('intro');
+    fixture.destroy();
+  });
+
   it('fokussiert nach einer Folge-Navigation die neue Hauptüberschrift', () => {
     configureAppTestBed();
     const fixture = TestBed.createComponent(AppComponent);
