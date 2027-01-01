@@ -8,9 +8,9 @@
 
 Nur auf `arsnova.click` und `www.arsnova.click` halten Kopfzeile und Editoraktionen beim Scrollen Abstand zum Inhalt. Die Eingabehinweise und die Hilfe unterscheiden zwischen Unterricht, Teilnahme und Redaktion.
 
-»Änderungen speichern« ist nur bei offenen Änderungen aktiv. Wer einen unveränderten Entwurf mit mindestens einer aktiven Frage freigeben oder dessen Zugriff ändern möchte, wählt in der einfachen Redaktion »Veröffentlichung und Quizlink«. Bei Änderungen bleibt die Freigabe über den Speicherdialog möglich.
+»Änderungen speichern« ist nur bei offenen Änderungen aktiv. Wer die Reihenfolge, die Aktivierung der Fragen oder die Lernziele auf den zuletzt geladenen oder gespeicherten Stand zurücksetzt, kann das Quiz ohne Rückfrage verlassen. Wer einen unveränderten Entwurf mit mindestens einer aktiven Frage freigeben oder dessen Zugriff ändern möchte, wählt in der einfachen Redaktion »Veröffentlichung und Quizlink«. Bei Änderungen bleibt die Freigabe über den Speicherdialog möglich.
 
-Unter »Mehr → Kontakt« erscheint bei aktiviertem Versand dasselbe Formular wie auf arsnova.eu. Fehlt im isolierten Testbetrieb die [Versandkonfiguration](../../ENVIRONMENT.md#kontaktformular) oder ist die Verfügbarkeit unbekannt, öffnet »Kontaktformular auf arsnova.eu öffnen« das Formular in der gewählten Sprache. Die Testseite überträgt dabei keine Formulardaten.
+Unter »Mehr → Kontakt« erscheint bei aktiviertem Versand dasselbe Formular wie auf arsnova.eu. Fehlt im isolierten Testbetrieb die [Versandkonfiguration](../../ENVIRONMENT.md#kontaktformular) oder ist die Verfügbarkeit unbekannt, öffnet »Kontaktformular auf arsnova.eu öffnen« das Formular in der gewählten Sprache. Wird der Versand erst beim Absenden als deaktiviert gemeldet, bleibt die Eingabe zum Kopieren erhalten und der Link erscheint ebenfalls. Die Testseite überträgt dabei keine Formulardaten. Bei unklarer Zustellung bleibt die Warnung vor erneutem Versand sichtbar.
 
 ## Vier Einstiege ins Demo-Quiz
 

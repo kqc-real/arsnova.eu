@@ -136,9 +136,14 @@
             </div>
           </form>
         }
-        @if (availability() === 'disabled' || availability() === 'unavailable' || error()) {
+        @if (
+          availability() === 'disabled' ||
+          availability() === 'unavailable' ||
+          error() ||
+          sendingDisabled()
+        ) {
           @if (clickInstance) {
-            @if (availability() !== 'enabled') {
+            @if (availability() !== 'enabled' || sendingDisabled()) {
               <a matButton="filled" [href]="projectContact" rel="noreferrer" i18n="@@click.contact"
                 >Kontaktformular auf arsnova.eu öffnen</a
               >

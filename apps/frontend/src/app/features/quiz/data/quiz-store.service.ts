@@ -1751,11 +1751,12 @@ abstract class QuizDraftModel {
     return this.quizDocuments().find((quiz) => quiz.id === id) ?? null;
   }
 
-  protected buildExport(
+  // Auch unvollständige Entwürfe müssen für den Inhaltsvergleich abbildbar sein.
+  protected static exportPayload(
     document: QuizDocument,
     objectives: QuizLearningObjectiveBundleV1,
-  ): QuizExport {
-    const exportPayload: QuizExport = {
+  ): QuizExportV2 {
+    return {
       exportVersion: QUIZ_EXPORT_VERSION,
       exportedAt: new Date().toISOString(),
       quiz: {
@@ -1874,8 +1875,13 @@ abstract class QuizDraftModel {
         }),
       },
     };
+  }
 
-    const parsed = QuizExportSchema.safeParse(exportPayload);
+  protected buildExport(
+    document: QuizDocument,
+    objectives: QuizLearningObjectiveBundleV1,
+  ): QuizExport {
+    const parsed = QuizExportSchema.safeParse(QuizDraftModel.exportPayload(document, objectives));
     if (!parsed.success) {
       const message = parsed.error.issues[0]?.message ?? 'Quiz konnte nicht exportiert werden.';
       throw new Error(message);
@@ -2052,6 +2058,27 @@ export class MemoryQuizDraft extends QuizDraftModel {
         },
       ]);
     }
+  }
+
+  private static readonly objectiveMetadata = new Set([
+    'updatedAt',
+    'createdAt',
+    'confirmedAt',
+    'revision',
+    'confirmedRevision',
+    'currentRevision',
+  ]);
+
+  /** Vergleicht den exportierbaren Inhalt ohne lokale Antwort-IDs, Zeitstempel und Revisionszähler. */
+  static comparableContent(
+    document: QuizDocument,
+    objectives: QuizLearningObjectiveBundleV1,
+  ): string {
+    const { quiz } = this.exportPayload(document, objectives);
+    const learningObjectives = JSON.stringify(objectives.objectives, (key, value: unknown) =>
+      this.objectiveMetadata.has(key) ? undefined : value,
+    );
+    return JSON.stringify({ ...quiz, learningObjectives });
   }
 
   /** Inline changes replace immutable documents and objective bundles in lockstep. */

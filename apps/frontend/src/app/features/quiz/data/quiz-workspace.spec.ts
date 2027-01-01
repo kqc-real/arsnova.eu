@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuizEditComponent } from '../quiz-edit/quiz-edit.component';
 import { QuizPreviewComponent } from '../quiz-preview/quiz-preview.component';
-import { QuizStoreService, type QuizDocument } from './quiz-store.service';
+import { MemoryQuizDraft, QuizStoreService, type QuizDocument } from './quiz-store.service';
 import {
   QUIZ_WORKSPACE,
   QuizAccessDenied,
@@ -179,12 +179,20 @@ describe('QuizWorkspaceFacade – T113 und T114', () => {
     document.head.append(meta);
     onTestFinished(() => meta.remove());
     const memory = new MemoryWorkspace(quiz);
-    memory.editorial = true;
     const save = vi.spyOn(memory, 'save');
+    const source = TestBed.inject(QuizStoreService).exportQuiz(quiz.id);
+    if (source.exportVersion !== 2) throw new Error('V2 erwartet');
+    const editor = new MemoryQuizDraft(quiz.id, source);
     TestBed.resetTestingModule();
     configure({
       editorial: true,
-      load: async (id) => ({ ...(await memory.load(id)), simpleAddress: () => null }),
+      load: () => ({
+        editor,
+        editorial: true,
+        revision: memory.revision,
+        save: memory.save.bind(memory),
+        simpleAddress: () => null,
+      }),
     });
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/quiz/' + quiz.id, QuizEditComponent);
@@ -204,11 +212,30 @@ describe('QuizWorkspaceFacade – T113 und T114', () => {
     expect(button().disabled).toBe(false);
     expect(page.canManageQuizLink()).toBe(false);
     page.metadataForm.controls.name.setValue(quiz.name);
-    expect(button().disabled).toBe(true);
+    const expectChanges = (dirty: boolean) => {
+      expect(button().disabled).toBe(!dirty);
+      expect(page.hasPendingChanges()).toBe(dirty);
+      expect(!!harness.routeNativeElement!.querySelector('.quiz-edit__manage-link')).toBe(!dirty);
+    };
+    expectChanges(false);
+    page.moveQuestion(0, 1);
+    expectChanges(true);
+    page.moveQuestion(1, -1);
+    expectChanges(false);
+    page.setQuestionEnabledFlag(quiz.questions[0]!.id, false);
+    expectChanges(true);
+    page.setQuestionEnabledFlag(quiz.questions[0]!.id, true);
+    expectChanges(false);
+    expect(await page.saveAll()).toBe(true);
+    expect(memory.writes).toBe(0);
     page.metadataForm.controls.name.setValue('Regen');
     expect(await page.saveAll()).toBe(true);
     expect(button().disabled).toBe(true);
     expect(memory.writes).toBe(1);
+    page.moveQuestion(1, -1);
+    expectChanges(true);
+    page.moveQuestion(0, 1);
+    expectChanges(false);
     harness
       .routeNativeElement!.querySelector<HTMLButtonElement>('.quiz-edit__manage-link')!
       .click();
@@ -227,6 +254,52 @@ describe('QuizWorkspaceFacade – T113 und T114', () => {
     expect(preview.inlineEditHasChanges()).toBe(false);
     expect(await preview.finishInlineEditMode()).toBe(false);
     expect(memory.writes).toBe(2);
+  });
+
+  it('vergleicht auf arsnova.click auch Lernziele mit dem bestätigten oder neu geladenen Stand', async ({
+    onTestFinished,
+  }) => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+    onTestFinished(() => meta.remove());
+    const ws = TestBed.inject(QuizWorkspaceFacade);
+    const memory = new MemoryWorkspace(quiz);
+    const save = vi.spyOn(memory, 'save');
+    const id = quiz.id;
+    const adapter: QuizWorkspaceAdapter = {
+      load: () => ({
+        editor: new MemoryQuizDraft(id),
+        editorial: true,
+        revision: memory.revision,
+        save: memory.save.bind(memory),
+      }),
+    };
+    await ws.open(id, adapter);
+    const addGoal = () =>
+      ws.change(id, (editor) =>
+        editor.saveQuizLearningObjective(id, {
+          text: 'Niederschlag erklären',
+          scope: { kind: 'quiz-wide' },
+          confirmationState: 'draft',
+        }),
+      );
+    const goal = addGoal();
+    expect(ws.dirty()).toBe(true);
+    save.mockResolvedValueOnce({ status: 'cancelled' });
+    expect(await ws.save()).toBe(false);
+    expect(ws.dirty()).toBe(true);
+    ws.change(id, (editor) => editor.deleteQuizLearningObjective(id, goal.id, goal.revision));
+    expect(ws.dirty()).toBe(false);
+    addGoal();
+    expect(await ws.save()).toBe(true);
+    expect(ws.dirty()).toBe(false);
+    expect(await ws.reload()).toBe(true);
+    const next = addGoal();
+    expect(ws.dirty()).toBe(true);
+    ws.change(id, (editor) => editor.deleteQuizLearningObjective(id, next.id, next.revision));
+    expect(ws.dirty()).toBe(false);
   });
 
   it.each(['lokal', 'isoliert'])('teilt Editor und verschachtelte Vorschau (%s)', async (mode) => {
