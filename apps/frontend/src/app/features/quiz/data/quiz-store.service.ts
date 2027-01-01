@@ -92,6 +92,7 @@ import {
   detectCanonicalDemoLocaleForTitle,
   getDemoQuizPayload,
   getDemoQuizSeedFingerprint,
+  isPreviousDemoCube,
   normalizeDemoQuizLocale,
 } from './demo-quiz-payload';
 import { normalizeQuizImportPayload, type QuizImportWarning } from './quiz-import-normalizer';
@@ -1100,94 +1101,29 @@ export const DEMO_QUIZ_ID = DEMO_QUIZ_HISTORY_SCOPE_ID;
 const DEMO_QUIZ_SEED_FINGERPRINT_KEY = 'arsnova-demo-quiz-seed-fp-v1';
 const DEMO_QUIZ_USER_MODIFIED_KEY_PREFIX = 'arsnova-demo-quiz-user-modified-v1';
 
-function demoQuizMatchesSeedPayload(document: QuizDocument, payload: unknown): boolean {
-  const payloadQuestions =
-    payload && typeof payload === 'object'
-      ? (payload as { quiz?: { questions?: unknown[] } }).quiz?.questions
-      : undefined;
-  if (!Array.isArray(payloadQuestions)) return false;
-
-  const numericEstimateMatches = (
-    actual: QuizDocument['questions'][number],
-    expected: Record<string, unknown>,
-  ): boolean => {
-    const expectedMode = resolveNumericEstimateToleranceMode(
-      readStringOrNull(expected['numericToleranceMode']),
-    );
-    if (actual.numericToleranceMode !== expectedMode) return false;
-
-    const expectedReference = readNumberOrNull(expected['numericReferenceValue']);
-    if (expectedReference === null || expectedReference === undefined) return false;
-    if (actual.numericReferenceValue !== expectedReference) return false;
-
-    if (expectedMode === 'ABSOLUTE_INTERVAL') {
-      const expectedLeft = readNumberOrNull(expected['numericIntervalLeft']);
-      const expectedRight = readNumberOrNull(expected['numericIntervalRight']);
-      if (expectedLeft === null || expectedLeft === undefined) return false;
-      if (expectedRight === null || expectedRight === undefined) return false;
-      if (actual.numericIntervalLeft !== expectedLeft) return false;
-      if (actual.numericIntervalRight !== expectedRight) return false;
-    } else {
-      const expectedPercent = readNumberOrNull(expected['numericTolerancePercent']);
-      if (expectedPercent === null || expectedPercent === undefined) return false;
-      if (actual.numericTolerancePercent !== expectedPercent) return false;
-    }
-
-    const expectedInputType = readStringOrNull(expected['numericInputType']);
-    if (expectedInputType !== null && expectedInputType !== undefined) {
-      if (actual.numericInputType !== expectedInputType) return false;
-    }
-
-    const expectedDecimalPlaces = readNumberOrNull(expected['numericDecimalPlaces']);
-    if (
-      expectedDecimalPlaces !== null &&
-      expectedDecimalPlaces !== undefined &&
-      actual.numericDecimalPlaces !== expectedDecimalPlaces
-    ) {
-      return false;
-    }
-
-    const expectedMin = readNumberOrNull(expected['numericMin']);
-    if (expectedMin !== null && expectedMin !== undefined && actual.numericMin !== expectedMin) {
-      return false;
-    }
-
-    const expectedMax = readNumberOrNull(expected['numericMax']);
-    if (expectedMax !== null && expectedMax !== undefined && actual.numericMax !== expectedMax) {
-      return false;
-    }
-
-    const expectedTwoRounds = readBoolean(expected['numericTwoRounds']);
-    if (expectedTwoRounds !== undefined && actual.numericTwoRounds !== expectedTwoRounds) {
-      return false;
-    }
-
-    return true;
-  };
-
-  if (document.questions.length !== payloadQuestions.length) return false;
-  for (let index = 0; index < payloadQuestions.length; index += 1) {
-    const expectedQuestion = payloadQuestions[index];
-    const actualQuestion = document.questions[index];
-    if (!expectedQuestion || typeof expectedQuestion !== 'object' || !actualQuestion) {
-      return false;
-    }
-
-    const expectedQuestionRecord = expectedQuestion as Record<string, unknown>;
-    const expectedType = expectedQuestionRecord['type'];
-    if (actualQuestion.type !== expectedType || actualQuestion.order !== index) {
-      return false;
-    }
-
-    if (
-      expectedType === 'NUMERIC_ESTIMATE' &&
-      !numericEstimateMatches(actualQuestion, expectedQuestionRecord)
-    ) {
-      return false;
-    }
-  }
-
-  return true;
+// IDs werden beim Import pro Gerät neu vergeben. Die tatsächliche Zuordnung
+// zu Kategorien muss beim Vergleich trotzdem erhalten bleiben.
+function demoContent(document: QuizDocument): string {
+  const { name, description, motifImageUrl, motifImageCredit, settings, questions } = document;
+  return JSON.stringify(
+    {
+      name,
+      description,
+      motifImageUrl,
+      motifImageCredit,
+      settings,
+      questions: questions.map((q) => ({
+        ...q,
+        categorizationItems: q.categorizationItems?.map((item) => ({
+          ...item,
+          correctCategoryId: q.categories?.findIndex(
+            (category) => category.id === item.correctCategoryId,
+          ),
+        })),
+      })),
+    },
+    (key, value: unknown) => (['id', 'leftId', 'rightId'].includes(key) ? undefined : value),
+  );
 }
 
 interface QuizReadIssues {
@@ -3409,36 +3345,72 @@ export class QuizStoreService extends QuizDraftModel implements OnDestroy {
       }
     };
 
-    if (!existing) {
-      try {
-        this.importQuiz(payload, DEMO_QUIZ_ID);
-        this.writeDemoQuizSeedFingerprint(expectedFp);
-        this.clearDemoQuizUserModified();
-        return true;
-      } catch (e) {
-        console.error('[DemoQuiz] Seeding failed:', e);
-        return false;
-      }
-    }
+    if (!existing) return reseedDemoFromPayload();
 
     if (this.isDemoQuizUserModified()) {
       return false;
     }
 
-    const titleLocale = detectCanonicalDemoLocaleForTitle(existing.name);
-    if (titleLocale !== null && titleLocale !== locale) {
-      return reseedDemoFromPayload();
-    }
-
-    if (!demoQuizMatchesSeedPayload(existing, payload)) {
-      return reseedDemoFromPayload();
-    }
-
-    if (storedFp !== expectedFp) {
-      return reseedDemoFromPayload();
-    }
-
+    // Der Fingerprint gehört zum Browser, nicht zum synchronisierten Dokument.
+    // Ohne lokalen Marker darf nur eine bekannte, unveränderte Vorlage ersetzt werden.
+    const sourceLocale = detectCanonicalDemoLocaleForTitle(existing.name);
+    if (!sourceLocale || this.getLearningObjectiveBundle(existing.id).objectives.length)
+      return false;
+    const seed = this.identifyDemoSeed(existing, sourceLocale);
+    if (!seed) return false;
+    if (seed === 'previous' || sourceLocale !== locale) return reseedDemoFromPayload();
+    if (storedFp !== expectedFp) this.writeDemoQuizSeedFingerprint(expectedFp);
     return false;
+  }
+
+  private identifyDemoSeed(
+    document: QuizDocument,
+    locale: SupportedLocale,
+  ): 'current' | 'previous' | null {
+    // Frühere unvollständige Erstimporte enthielten nur den Titel oder die einzelne Schätzfrage.
+    if (
+      !document.updatedByDeviceId &&
+      !document.description &&
+      !document.motifImageUrl &&
+      !document.motifImageCredit
+    ) {
+      const [first] = document.questions;
+      if (
+        !first ||
+        (document.questions.length === 1 &&
+          first.type === 'NUMERIC_ESTIMATE' &&
+          first.text === 'In welchem Jahr begann die Französische Revolution?' &&
+          first.numericReferenceValue === 1789 &&
+          first.numericIntervalLeft === 1700 &&
+          first.numericIntervalRight === 1900)
+      )
+        return 'previous';
+    }
+    const source = normalizeQuizImportPayload(getDemoQuizPayload(locale));
+    const parsed = QuizImportSchema.safeParse(source.payload);
+    if (!parsed.success) return null;
+    const { quiz } = parsed.data;
+    const reference = normalizeStoredQuiz(
+      this.decodeQuiz(quiz, quiz, document.id, document.createdAt, new Map()),
+    );
+    if (!reference || document.questions.length !== reference.questions.length) return null;
+    const cube = document.questions[5];
+    const currentCube = reference.questions[5];
+    const previous = cube && currentCube && isPreviousDemoCube(locale, cube.text, cube.answers);
+    if (previous) {
+      currentCube.text = cube.text;
+      currentCube.answers = cube.answers;
+    }
+    if (demoContent(reference) !== demoContent(document)) return null;
+    return previous ? 'previous' : 'current';
+  }
+
+  private moveLibraryToRoom(roomId: string): void {
+    const edited = this.isDemoQuizUserModified();
+    this.syncRoomId.set(roomId);
+    if (edited) this.markDemoQuizUserModified(DEMO_QUIZ_ID);
+    this.storeSyncRoomId(roomId);
+    this.loadSyncMetadata(roomId);
   }
 
   private resolveActiveDemoLocale(): SupportedLocale {
@@ -3729,9 +3701,7 @@ export class QuizStoreService extends QuizDraftModel implements OnDestroy {
 
     this.teardownYjs();
     this.setLibrarySharingMode('local');
-    this.syncRoomId.set(newLocalRoomId);
-    this.storeSyncRoomId(newLocalRoomId);
-    this.loadSyncMetadata(newLocalRoomId);
+    this.moveLibraryToRoom(newLocalRoomId);
     this.persistLocalMirror(serialized);
     this.persistLearningObjectiveMirror(serializedLearningObjectives);
     this.updateSerializedQuizCache(newLocalRoomId, serialized);
@@ -5820,9 +5790,7 @@ export class QuizStoreService extends QuizDraftModel implements OnDestroy {
     const serializedLearningObjectives = this.serializeLearningObjectiveBundles();
     this.teardownYjs();
     this.setLibrarySharingMode('shared');
-    this.syncRoomId.set(newRoomId);
-    this.storeSyncRoomId(newRoomId);
-    this.loadSyncMetadata(newRoomId);
+    this.moveLibraryToRoom(newRoomId);
     this.syncShareToken.set(null);
     this.canInvalidateSyncLink.set(false);
     this.persistLocalMirror(serialized);

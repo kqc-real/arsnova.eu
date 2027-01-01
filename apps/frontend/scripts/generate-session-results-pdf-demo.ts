@@ -70,6 +70,14 @@ const ASSET_BASE_URL = String(
 ).replace(/\/$/, '');
 const INSTANCE_NAME = resolveInstanceName(process.env.PUBLIC_FRONTEND_URL);
 const FIXTURE_DIR = process.env.DEMO_PDF_FIXTURE_DIR;
+// Teacher-only prompts belong in the static example report, never in the live question.
+const CUBE_TEACHING_NOTES: Record<DemoLocale, string> = {
+  de: '12 von 30 antworten richtig (40 %). Starte die »Diskussionsphase«, ohne das Ergebnis zu zeigen. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.« Wähle dann »Zweite Abstimmung«. Lass alle einzeln entscheiden. Klärt erst danach, ob ihr Steine, Plätze oder Farbfelder gezählt habt. 8 Ecksteine, 12 Kantensteine und 6 Mittelsteine ergeben 26.',
+  en: '12 out of 30 answer correctly (40%). Start the “Discussion phase” with the results hidden. “Explain to a partner how you count each piece just once as you turn the cube.” Select “Second vote” and let everyone vote individually. Then ask whether they counted pieces, positions or coloured squares. 8 corners, 12 edges and 6 centres make 26 pieces.',
+  fr: '12 élèves sur 30 répondent correctement (40 %). Lance la « Phase de discussion » sans afficher les résultats. « Expliquez à votre binôme comment compter chaque pièce une seule fois en tournant le cube. » Choisis « Deuxième vote ». Chaque élève vote seul. Demande ensuite si les élèves ont compté les pièces, les positions ou les cases colorées. 8 coins, 12 arêtes et 6 centres donnent 26 pièces.',
+  es: '12 de 30 aciertan (40 %). Inicia la «Fase de debate» sin mostrar los resultados. «Explicad por parejas cómo contar cada pieza una sola vez al girar el cubo». Elige «Segunda votación» para que cada estudiante vote por su cuenta. Después, pregunta si han contado piezas, posiciones o casillas de color. 8 esquinas, 12 aristas y 6 centros suman 26 piezas.',
+  it: '12 su 30 rispondono correttamente (40%). Avvia la «Fase di discussione» senza mostrare i risultati. «Spiegatevi a vicenda come contare ogni pezzo una sola volta girando il cubo». Scegli «Seconda votazione» e fai votare ciascuno individualmente. Poi chiedi se hanno contato i pezzi, le posizioni o le caselle colorate. 8 angoli, 12 spigoli e 6 centri danno 26 pezzi.',
+};
 const DEMO_REPORT_IMAGES = {
   'https://upload.wikimedia.org/wikipedia/commons/b/b4/Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg':
     '/assets/demo/report-demo-emotions.jpg',
@@ -261,6 +269,13 @@ async function generateForLocale(locale: DemoLocale): Promise<{
   const hostToken = await mintHostToken(code);
   const client = createTrpcClient(hostToken);
   const exportData = await client.session.getExportData.query({ code });
+  const cube = exportData.questions.find((q: { questionOrder: number }) => q.questionOrder === 5);
+  if (cube?.questionTextFull?.includes('/assets/demo/cube-3x3.webp')) {
+    cube.questionTextShort = cube.questionTextFull.split('\n', 1)[0];
+    if (cube.aggregationRound === 1 && cube.participantCount === 30 && cube.correctCount === 12) {
+      cube.questionTextFull += `\n\n> ${CUBE_TEACHING_NOTES[locale]}`;
+    }
+  }
   if (FIXTURE_DIR) {
     await mkdir(FIXTURE_DIR, { recursive: true });
     const fixture = {

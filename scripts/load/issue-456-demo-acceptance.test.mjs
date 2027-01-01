@@ -23,6 +23,7 @@ import {
   saveIssue456ManualLearningObjective,
   validateIssue456DemoAcceptance,
 } from './issue-456-demo-acceptance.mjs';
+import { demoCubeVote } from './lib/demo-cube.mjs';
 import { runWithSessionFailureCleanup } from './demo-quiz-classroom-30.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -38,7 +39,7 @@ test('verwendet das kanonische deutsche Demo-Quiz mit 13 Fragen und zehn Fragety
   assert.equal(validation.canonicalQuiz.questions, 13);
   assert.equal(validation.canonicalQuiz.questionTypes.length, 10);
   assert.equal(raw.quiz.questions.length, 13);
-  assert.match(raw.quiz.description, /zehn Quiz-Fragetypen/);
+  assert.match(raw.quiz.description, /zehn Fragetypen von arsnova\.eu/);
 });
 
 test('erstellt für mindestens 250 Teilnehmende jeweils genau zehn sinnvolle Fragen', () => {
@@ -347,4 +348,18 @@ test('der persistierte Report verwendet keinen absoluten Benutzerpfad', () => {
   );
   assert.equal(environment.canonicalDemoQuiz.startsWith('/'), false);
   assert.doesNotMatch(JSON.stringify(environment), /\/Users\/|\\Users\\/);
+});
+
+test('die Würfelsimulation ordnet Stimmen unabhängig von der Optionsreihenfolge zu', () => {
+  const answers = ['54', '19', '26', '27'].map((text) => ({ id: 'id-' + text, text }));
+  const votes = Array.from({ length: 30 }, (_, i) => demoCubeVote(answers, i));
+  assert.deepEqual(
+    answers.map(({ id }) => votes.filter((v) => v.answerId === id).length),
+    [3, 3, 12, 12],
+  );
+  const high = votes.filter((v) => v.highConfidence);
+  assert.equal(high.length, 15);
+  assert.equal(high.filter((v) => v.answerId === 'id-27').length, 9);
+  assert.equal(high.filter((v) => v.answerId === 'id-26').length, 6);
+  assert.throws(() => demoCubeVote([], 0), /Missing cube answer/);
 });

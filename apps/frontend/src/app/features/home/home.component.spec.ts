@@ -1480,6 +1480,38 @@ describe('HomeComponent', () => {
       expect(focusSpy).toHaveBeenCalledWith({ preventScroll: false });
     });
 
+    it.each(['arsnova.click', 'www.arsnova.click', 'arsnova.eu'])(
+      'fokussiert das Codefeld nach Sprachwechsel auf %s erst nach Freigabe der Startseite',
+      async (host) => {
+        const meta = document.createElement('meta');
+        meta.name = 'arsnova-instance-url';
+        meta.content = 'https://' + host;
+        document.head.append(meta);
+        try {
+          sessionStorage.setItem('arsnova-locale-reload-focus', 'home-code-enter');
+          const fixture = createHomeFixture();
+          const appearance = fixture.componentInstance.appearance;
+          appearance.begin();
+          fixture.detectChanges();
+          const home = fixture.nativeElement as HTMLElement;
+          const input = home.querySelector('#home-session-code-input');
+          expect(input).toBeTruthy();
+          await vi.advanceTimersByTimeAsync(80);
+          const standard = host === 'arsnova.eu';
+          expect(home.hasAttribute('data-home-ready')).toBe(standard);
+          expect(document.activeElement === input).toBe(standard);
+          appearance.end();
+          await Promise.resolve();
+          fixture.detectChanges();
+          await vi.advanceTimersByTimeAsync(80);
+          expect(home.hasAttribute('data-home-ready')).toBe(true);
+          expect(document.activeElement).toBe(input);
+        } finally {
+          meta.remove();
+        }
+      },
+    );
+
     it('fokussiert das Codefeld nach Locale-Reload', () => {
       const animationFrames: FrameRequestCallback[] = [];
       vi.stubGlobal(

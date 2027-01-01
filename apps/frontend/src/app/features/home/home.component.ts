@@ -209,7 +209,10 @@ function isFinishedWithoutJoinableQa(resolution: {
 
 @Component({
   selector: 'app-home',
-  host: { class: 'route-home' },
+  host: {
+    class: 'route-home',
+    '[attr.data-home-ready]': "homeReady() ? '' : null",
+  },
   imports: [
     NgTemplateOutlet,
     FeedbackQuestionComponent,
@@ -355,6 +358,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly forgottenHostSessionCodes = new Set<string>();
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  protected readonly homeReady = computed(
+    () => isPlatformBrowser(this.platformId) && (!this.clickInstance || !this.appearance.loading()),
+  );
   private readonly sanitizer = inject(DomSanitizer);
   private readonly overlaySession = inject(MotdOverlaySessionService);
   private readonly motdCurrent = inject(MotdCurrentService);
@@ -859,34 +865,25 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.focusService.registerInput(this.sessionCodeInput);
-    if (!this.restoreFocusAfterLocaleReload() && this.shouldAutoFocusJoinEntry()) {
-      // Die App-Shell verankert Folge-Navigationen im Hauptinhalt. Der explizite
-      // Join-Einstieg übernimmt den Fokus im Folge-Frame danach gezielt für
-      // die Code-Eingabe.
-      this.scheduleAnimationFrame(() =>
-        this.scheduleAnimationFrame(() => this.focusSessionCodeInput({ reveal: true })),
-      );
+    const localeReload =
+      isPlatformBrowser(this.platformId) &&
+      consumeLocaleReloadFocus('home-code-enter') === 'home-code-enter';
+    if (localeReload || this.shouldAutoFocusJoinEntry()) {
+      // Erst nach dem Profilabruf ist das Codefeld sichtbar. Bei der Join-Route
+      // übernimmt es den Fokus im Frame nach der Seitennavigation.
+      const focus = () => {
+        if (this.destroyRef.destroyed) return;
+        this.scheduleAnimationFrame(() =>
+          this.scheduleAnimationFrame(() => this.focusSessionCodeInput({ reveal: !localeReload })),
+        );
+      };
+      if (this.homeReady()) focus();
+      else void this.appearance.ready().then(focus);
     }
     if (typeof document !== 'undefined') {
       document.addEventListener('keydown', this.keydownListener, true);
       document.addEventListener('keyup', this.keyupListener, true);
     }
-  }
-
-  /** Nach Sprachwechsel-Vollreload: Fokus auf das Codefeld, nicht auf den Texthinweis. */
-  private restoreFocusAfterLocaleReload(): boolean {
-    if (!isPlatformBrowser(this.platformId)) {
-      return false;
-    }
-    if (consumeLocaleReloadFocus('home-code-enter') !== 'home-code-enter') {
-      return false;
-    }
-    this.scheduleAnimationFrame(() =>
-      this.scheduleAnimationFrame(() => {
-        this.focusSessionCodeInput();
-      }),
-    );
-    return true;
   }
 
   private shouldAutoFocusJoinEntry(): boolean {

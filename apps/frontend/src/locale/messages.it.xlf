@@ -22,6 +22,26 @@
         <source>Öffne den Quizlink oder scanne den QR-Code zum Quiz. Prüfe die Fragen und öffne den Warteraum. Zeige deiner Klasse den Teilnahmecode und starte dann die erste Frage.</source>
         <target>Apri il link del quiz o scansiona il codice QR. Controlla le domande e apri la sala d’attesa. Mostra alla classe il codice per partecipare e avvia la prima domanda.</target>
       </trans-unit>
+      <trans-unit id="click.cubeHeading" datatype="html">
+        <source>Peer Instruction mit dem Zauberwürfel</source>
+        <target>Peer Instruction con il cubo di Rubik</target>
+      </trans-unit>
+      <trans-unit id="click.cubeDebrief" datatype="html">
+        <source>Bei Frage 6 im Beispielplan wählen 12 von 30 die richtige Antwort 26 (40 %). Ebenso viele wählen 27. Neun von ihnen sind sich ihrer Antwort sicher. Wie haben sie gezählt?</source>
+        <target>Alla domanda 6 del resoconto, 12 su 30 scelgono la risposta corretta, 26 (40%). Altri 12 scelgono 27 e 9 di loro ne sono sicuri. Come hanno contato?</target>
+      </trans-unit>
+      <trans-unit id="click.cubeDiscussion" datatype="html">
+        <source>Bei aktivierter Peer Instruction erscheint »Diskussionsphase«, wenn ein bis zwei Drittel richtig antworten. Das sind 10 bis 20 von 30 Stimmen. Starte die Diskussion mit dieser Klasse und lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.«</source>
+        <target>Con la Peer Instruction attiva, appare «Fase di discussione» se risponde correttamente da un terzo a due terzi della classe, da 10 a 20 voti su 30. Avvia la discussione senza mostrare i risultati. «Spiegatevi a vicenda come contare ogni pezzo una sola volta girando il cubo».</target>
+      </trans-unit>
+      <trans-unit id="click.cubeRevote" datatype="html">
+        <source>Wähle danach »Zweite Abstimmung«. Alle stimmen wieder einzeln ab. Zeige erst jetzt beide Ergebnisse und lass zwei Zählwege erklären.</source>
+        <target>Scegli «Seconda votazione». Ognuno vota di nuovo individualmente. Solo ora mostra entrambi i risultati e chiedi di spiegare due modi di contare.</target>
+      </trans-unit>
+      <trans-unit id="click.cubeLink" datatype="html">
+        <source>Würfelaufgabe und Beispielplan ansehen</source>
+        <target>Vedi la domanda sul cubo e il resoconto</target>
+      </trans-unit>
       <trans-unit id="click.tryQuiz" datatype="html">
         <source>Unterrichtsquiz ausprobieren</source>
         <target>Prova un quiz in classe</target>
@@ -279,24 +299,24 @@
         <target>Domanda 6 · Il cubo magico</target>
       </trans-unit>
       <trans-unit id="demo.cubeConfident" datatype="html">
-        <source>24 wählten 22. Alle 24 waren sich ihrer falschen Antwort sehr sicher.</source>
-        <target>In 24 hanno scelto 22. Tutti e 24 erano molto sicuri della risposta sbagliata.</target>
+        <source>Ebenfalls 12 wählten 27. Davon gaben 9 eine hohe Antwortsicherheit an.</source>
+        <target>Altri 12 hanno scelto 27. Di questi, 9 hanno indicato un alto grado di sicurezza.</target>
       </trans-unit>
       <trans-unit id="demo.cubeCorrect" datatype="html">
-        <source>3 von 30 wählten die richtige Antwort 26.</source>
-        <target>3 su 30 hanno scelto la risposta corretta, 26.</target>
+        <source>In der ersten Runde wählten 12 von 30 die richtige Antwort 26 (40 %). Je 3 wählten 19 oder 54.</source>
+        <target>Al primo voto, 12 su 30 hanno scelto la risposta corretta, 26 (40%). In 3 hanno scelto 19 e in 3 hanno scelto 54.</target>
       </trans-unit>
       <trans-unit id="demo.cubeExplain" datatype="html">
-        <source>Die hohe Sicherheit ist ein Hinweis auf eine mögliche Fehlvorstellung. Frag nach, wie die Klasse gezählt hat.</source>
-        <target>Una sicurezza così alta può indicare un’idea errata. Chiedi alla classe come ha contato i pezzi.</target>
+        <source>Wer 19 wählt, hat vielleicht nur die Steine im Bild gezählt. 27 kann für alle Plätze im vollen Würfel oder für die sichtbaren Farbfelder stehen. 54 entspricht allen Farbfeldern. Frag nach dem Zählweg.</source>
+        <target>19 può indicare i pezzi visibili nella figura, 27 tutte le posizioni di un cubo pieno o le caselle colorate visibili e 54 tutte le caselle colorate. Chiedi come hanno contato.</target>
       </trans-unit>
       <trans-unit id="demo.cubePrompt" datatype="html">
-        <source>Lass die Klasse die Steine nach ihrer Position sortieren. Acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine ergeben zusammen 26.</source>
-        <target>Chiedi alla classe di raggruppare i pezzi in base alla posizione. Otto angoli, dodici spigoli e sei centri fanno 26 pezzi in tutto.</target>
+        <source>Bei 40 % richtigen Antworten kannst du die »Diskussionsphase« starten. Lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.« Wähle dann »Zweite Abstimmung«. Erst danach zeigt die Klasse am Würfel die acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine.</source>
+        <target>Con il 40% di risposte corrette puoi avviare la «Fase di discussione». Tieni nascosti i risultati. «Spiegatevi a vicenda come contare ogni pezzo una sola volta girando il cubo». Scegli «Seconda votazione». Poi chiedi alla classe di mostrare gli otto angoli, i dodici spigoli e i sei centri.</target>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele Einzelwürfel sind bei einem 3×3-Zauberwürfel von außen sichtbar?</source>
-        <target>Quanti cubetti sono visibili dall’esterno in un cubo magico 3×3?</target>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
+        <target>Quanti cubetti diversi vedi in tutto se guardi il cubo di Rubik 3×3 da tutti i lati? Nell’immagine si vedono tre facce con nove caselle colorate ciascuna.</target>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>
@@ -351,8 +371,8 @@
         <target>Sfoglia il quiz a squadre con immagini, formule, abbinamenti e una nuvola di parole.</target>
       </trans-unit>
       <trans-unit id="demo.prompt" datatype="html">
-        <source>Impuls für die nächste Stunde</source>
-        <target>Un’idea per la prossima lezione</target>
+        <source>Wie geht es in der zweiten Runde weiter?</source>
+        <target>Come si passa al secondo turno?</target>
       </trans-unit>
       <trans-unit id="demo.readOnly" datatype="html">
         <source>Schreibgeschütztes Beispiel. Öffne eine Frage, um die Antworten, Musterlösungen und Einstellungen zu sehen.</source>

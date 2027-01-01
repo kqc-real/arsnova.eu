@@ -3025,6 +3025,155 @@ describe('QuizStoreService', () => {
     expect(service.getQuizById(DEMO_QUIZ_ID)?.name).toBe(getDemoQuizExpectedTitle('de'));
   });
 
+  function reloadQuizStore() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    return TestBed.inject(QuizStoreService);
+  }
+
+  function previousDemo() {
+    const demo = structuredClone(TestBed.inject(QuizStoreService).getQuizById(DEMO_QUIZ_ID)!);
+    const cube = demo.questions[5]!;
+    cube.text =
+      '### Aus wie vielen von außen sichtbaren Einzelwürfeln (Cubies) besteht ein klassischer 3×3-Zauberwürfel?\n\nGemeint ist der klassische Rubik’s Cube von Ernő Rubik.\n\nOptionaler Impuls: [Wie man einen 3×3-Zauberwürfel ohne Erfahrung löst](https://www.youtube.com/watch?v=EoINieyz6gE).';
+    cube.answers.forEach((answer, index) => {
+      answer.text = ['28', '26', '24', '22'][index]!;
+      answer.isCorrect = answer.text === '26';
+    });
+    return demo;
+  }
+
+  it('behält eine bearbeitete Demo nach Teilen beenden und Neuladen im neuen Raum', () => {
+    window.history.pushState({}, '', '/de/quiz');
+    const service = TestBed.inject(QuizStoreService);
+    const cube = service.getQuizById(DEMO_QUIZ_ID)!.questions[5]!;
+    const shared = service.syncRoomId();
+    service.activateSyncRoom(shared, { markShared: true });
+    const text = 'Wie zählt unsere Klasse die Steine?';
+    const {
+      type,
+      difficulty,
+      timer,
+      answers,
+      skipReadingPhase,
+      confidenceEnabled,
+      confidenceLabelLow,
+      confidenceLabelHigh,
+      shuffleAnswerOptions,
+    } = cube;
+    service.updateQuestion(DEMO_QUIZ_ID, cube.id, {
+      text,
+      type,
+      difficulty,
+      timer,
+      answers,
+      skipReadingPhase,
+      confidenceEnabled,
+      confidenceLabelLow,
+      confidenceLabelHigh,
+      shuffleAnswerOptions,
+    });
+    service.unlinkSharedLibrary();
+    const local = service.syncRoomId();
+    expect(local).not.toBe(shared);
+    expect(service.getQuizById(DEMO_QUIZ_ID)!.questions[5]!.text).toBe(text);
+    expect(localStorage.getItem('arsnova-demo-quiz-user-modified-v1:' + local)).toBe('1');
+    const reloaded = reloadQuizStore();
+    expect(reloaded.syncRoomId()).toBe(local);
+    expect(reloaded.getQuizById(DEMO_QUIZ_ID)!.questions[5]!).toMatchObject({ id: cube.id, text });
+  });
+
+  it.each([
+    'Fragetext',
+    'Antwortoptionen',
+    'Lösung',
+    'andere Frage',
+    'Einstellungen',
+    'Titel',
+    'Zuordnung',
+  ])(
+    'schützt fremde Bearbeitungen ohne lokalen Marker auch nach Trennen und Sprachwechsel (%s)',
+    (field) => {
+      window.history.pushState({}, '', '/de/quiz');
+      const demo = previousDemo();
+      const cube = demo.questions[5]!;
+      if (field === 'Fragetext') cube.text = 'Meine Frage zum Würfel';
+      if (field === 'Antwortoptionen') cube.answers[0]!.text = '18';
+      if (field === 'Lösung') {
+        cube.answers[0]!.isCorrect = true;
+        cube.answers[1]!.isCorrect = false;
+      }
+      if (field === 'andere Frage') demo.questions[0]!.text = 'Meine eigene Umfrage';
+      if (field === 'Einstellungen') demo.settings.showLeaderboard = !demo.settings.showLeaderboard;
+      if (field === 'Titel') demo.name = 'Meine eigene Demo';
+      if (field === 'Zuordnung') {
+        const q = demo.questions.find((q) => q.type === 'CATEGORIZATION')!;
+        const item = q.categorizationItems![0]!;
+        item.correctCategoryId = q.categories!.find((c) => c.id !== item.correctCategoryId)!.id;
+      }
+      const room = '00000000-0000-4000-8000-000000000057';
+      localStorage.setItem(QUIZ_STORAGE_KEY + ':' + room, JSON.stringify([demo]));
+      const service = TestBed.inject(QuizStoreService);
+      service.activateSyncRoom(room, { markShared: true });
+      const shared = service.getQuizById(DEMO_QUIZ_ID)!;
+      expect(shared.questions[5]!.id).toBe(cube.id);
+      service.unlinkSharedLibrary();
+      expect(service.getQuizById(DEMO_QUIZ_ID)).toEqual(shared);
+      localStorage.removeItem('arsnova-demo-quiz-seed-fp-v1');
+      window.history.pushState({}, '', '/en/quiz');
+      expect(reloadQuizStore().getQuizById(DEMO_QUIZ_ID)).toEqual(shared);
+    },
+  );
+
+  it('aktualisiert nur die unveränderte frühere Würfelaufgabe trotz aktuellem Fingerprint', () => {
+    window.history.pushState({}, '', '/de/quiz');
+    const previous = previousDemo();
+    const roomId = '00000000-0000-4000-8000-000000000057';
+    localStorage.setItem('quiz-sync-room-id', roomId);
+    localStorage.setItem(QUIZ_STORAGE_KEY + ':' + roomId, JSON.stringify([previous]));
+    localStorage.setItem('arsnova-demo-quiz-seed-fp-v1', getDemoQuizSeedFingerprint('de'));
+    const service = reloadQuizStore();
+    const restored = service.getQuizById(DEMO_QUIZ_ID)!.questions[5]!;
+    expect(restored.text).toContain('](/assets/demo/cube-3x3.webp)');
+    expect(restored.text).not.toContain('https://');
+    expect(restored.answers.map((answer) => answer.text)).toEqual(['19', '27', '26', '54']);
+    expect(
+      restored.answers.filter((answer) => answer.isCorrect).map((answer) => answer.text),
+    ).toEqual(['26']);
+    const upload = service.getUploadPayload(DEMO_QUIZ_ID).questions[5]!;
+    expect(upload.text).toBe(restored.text);
+    expect(upload.answers).toEqual(
+      restored.answers.map(({ text, isCorrect }) => ({ text, isCorrect })),
+    );
+    expect(service.ensureDemoQuiz()).toBe(false);
+  });
+
+  it('behält eine eigene Frage auch ohne Marker bei aktuellem Fingerprint der Vorlage', () => {
+    window.history.pushState({}, '', '/de/quiz');
+    const service = TestBed.inject(QuizStoreService);
+    const demo = structuredClone(service.getQuizById(DEMO_QUIZ_ID)!);
+    demo.questions[5]!.text = 'Wie viele Steine zählst du?';
+    localStorage.setItem(QUIZ_STORAGE_KEY + ':' + service.syncRoomId(), JSON.stringify([demo]));
+    const restored = reloadQuizStore();
+    expect(restored.getQuizById(DEMO_QUIZ_ID)!.questions[5]!.text).toBe(
+      'Wie viele Steine zählst du?',
+    );
+    expect(restored.ensureDemoQuiz()).toBe(false);
+  });
+
+  it('wechselt die Sprache der vollständigen unveränderten Demo und behält ihre IDs beim erneuten Laden', () => {
+    window.history.pushState({}, '', '/de/quiz');
+    const demo = TestBed.inject(QuizStoreService).getQuizById(DEMO_QUIZ_ID)!;
+    expect(demo.name).toBe(getDemoQuizExpectedTitle('de'));
+    window.history.pushState({}, '', '/fr/quiz');
+    const translated = reloadQuizStore().getQuizById(DEMO_QUIZ_ID)!;
+    expect(translated.name).toBe(getDemoQuizExpectedTitle('fr'));
+    expect(reloadQuizStore().getQuizById(DEMO_QUIZ_ID)!.questions[5]!.id).toBe(
+      translated.questions[5]!.id,
+    );
+    window.history.pushState({}, '', '/de/quiz');
+  });
+
   it('Demo-Quiz: lokale Nutzeränderungen werden beim erneuten Seed-Check nicht überschrieben', () => {
     const service = TestBed.inject(QuizStoreService);
     const demo = service.getQuizById(DEMO_QUIZ_ID);

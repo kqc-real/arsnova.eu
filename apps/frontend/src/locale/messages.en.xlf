@@ -22,6 +22,26 @@
         <source>Öffne den Quizlink oder scanne den QR-Code zum Quiz. Prüfe die Fragen und öffne den Warteraum. Zeige deiner Klasse den Teilnahmecode und starte dann die erste Frage.</source>
         <target>Open the quiz link or scan its QR code. Check the questions and open the lobby. Show your class the join code, then start the first question.</target>
       </trans-unit>
+      <trans-unit id="click.cubeHeading" datatype="html">
+        <source>Peer Instruction mit dem Zauberwürfel</source>
+        <target>Peer Instruction with the Rubik’s Cube</target>
+      </trans-unit>
+      <trans-unit id="click.cubeDebrief" datatype="html">
+        <source>Bei Frage 6 im Beispielplan wählen 12 von 30 die richtige Antwort 26 (40 %). Ebenso viele wählen 27. Neun von ihnen sind sich ihrer Antwort sicher. Wie haben sie gezählt?</source>
+        <target>In the first vote on question 6, 12 out of 30 choose the correct answer, 26 (40%). Another 12 choose 27 and 9 of them feel confident. How did they count?</target>
+      </trans-unit>
+      <trans-unit id="click.cubeDiscussion" datatype="html">
+        <source>Bei aktivierter Peer Instruction erscheint »Diskussionsphase«, wenn ein bis zwei Drittel richtig antworten. Das sind 10 bis 20 von 30 Stimmen. Starte die Diskussion mit dieser Klasse und lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.«</source>
+        <target>With Peer Instruction enabled, “Discussion phase” appears when one to two thirds answer correctly. That is 10 to 20 out of 30 votes. Start the discussion and keep the results hidden. “Explain to a partner how you count each piece just once as you turn the cube.”</target>
+      </trans-unit>
+      <trans-unit id="click.cubeRevote" datatype="html">
+        <source>Wähle danach »Zweite Abstimmung«. Alle stimmen wieder einzeln ab. Zeige erst jetzt beide Ergebnisse und lass zwei Zählwege erklären.</source>
+        <target>Then select “Second vote”. Everyone votes individually again. Now show both results and ask students to explain two ways of counting.</target>
+      </trans-unit>
+      <trans-unit id="click.cubeLink" datatype="html">
+        <source>Würfelaufgabe und Beispielplan ansehen</source>
+        <target>View the cube question and sample report</target>
+      </trans-unit>
       <trans-unit id="click.tryQuiz" datatype="html">
         <source>Unterrichtsquiz ausprobieren</source>
         <target>Try a classroom quiz</target>
@@ -279,24 +299,24 @@
         <target>Question 6 · The puzzle cube</target>
       </trans-unit>
       <trans-unit id="demo.cubeConfident" datatype="html">
-        <source>24 wählten 22. Alle 24 waren sich ihrer falschen Antwort sehr sicher.</source>
-        <target>24 chose 22. All 24 were very confident in their incorrect answer.</target>
+        <source>Ebenfalls 12 wählten 27. Davon gaben 9 eine hohe Antwortsicherheit an.</source>
+        <target>Another 12 chose 27. Of those, 9 felt confident in their answer.</target>
       </trans-unit>
       <trans-unit id="demo.cubeCorrect" datatype="html">
-        <source>3 von 30 wählten die richtige Antwort 26.</source>
-        <target>3 out of 30 chose the correct answer, 26.</target>
+        <source>In der ersten Runde wählten 12 von 30 die richtige Antwort 26 (40 %). Je 3 wählten 19 oder 54.</source>
+        <target>In the first vote, 12 out of 30 chose the correct answer, 26 (40%). 3 chose 19 and 3 chose 54.</target>
       </trans-unit>
       <trans-unit id="demo.cubeExplain" datatype="html">
-        <source>Die hohe Sicherheit ist ein Hinweis auf eine mögliche Fehlvorstellung. Frag nach, wie die Klasse gezählt hat.</source>
-        <target>High confidence can point to a misconception. Ask how the class counted the pieces.</target>
+        <source>Wer 19 wählt, hat vielleicht nur die Steine im Bild gezählt. 27 kann für alle Plätze im vollen Würfel oder für die sichtbaren Farbfelder stehen. 54 entspricht allen Farbfeldern. Frag nach dem Zählweg.</source>
+        <target>19 may count just the pieces in the picture. 27 could mean all the positions in a solid cube or the coloured squares in view. 54 counts all the coloured squares. Ask how students counted.</target>
       </trans-unit>
       <trans-unit id="demo.cubePrompt" datatype="html">
-        <source>Lass die Klasse die Steine nach ihrer Position sortieren. Acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine ergeben zusammen 26.</source>
-        <target>Ask the class to group the pieces by position. Eight corners, twelve edges and six centres add up to 26.</target>
+        <source>Bei 40 % richtigen Antworten kannst du die »Diskussionsphase« starten. Lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.« Wähle dann »Zweite Abstimmung«. Erst danach zeigt die Klasse am Würfel die acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine.</source>
+        <target>With 40% correct, you can start the “Discussion phase”. Keep the results hidden. “Explain to a partner how you count each piece just once as you turn the cube.” Select “Second vote”. Afterwards, ask the class to point out the eight corners, twelve edges and six centres.</target>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele Einzelwürfel sind bei einem 3×3-Zauberwürfel von außen sichtbar?</source>
-        <target>How many small cubes are visible from the outside of a 3×3 puzzle cube?</target>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
+        <target>How many different pieces can you see in total if you look at the 3×3 Rubik’s Cube from every side? The picture shows three faces with nine coloured squares on each face.</target>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>
@@ -351,8 +371,8 @@
         <target>Browse the team quiz with images, formulae, matching tasks and a word cloud.</target>
       </trans-unit>
       <trans-unit id="demo.prompt" datatype="html">
-        <source>Impuls für die nächste Stunde</source>
-        <target>An idea for your next lesson</target>
+        <source>Wie geht es in der zweiten Runde weiter?</source>
+        <target>What happens in the second round?</target>
       </trans-unit>
       <trans-unit id="demo.readOnly" datatype="html">
         <source>Schreibgeschütztes Beispiel. Öffne eine Frage, um die Antworten, Musterlösungen und Einstellungen zu sehen.</source>

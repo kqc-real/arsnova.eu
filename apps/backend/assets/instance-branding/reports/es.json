@@ -2,7 +2,7 @@
   "sessionId": "00000000-0000-4000-8000-000000000030",
   "sessionCode": "DEMO30",
   "quizName": "Cuestionario por equipos de ejemplo",
-  "finishedAt": "2026-12-09T12:15:29.114Z",
+  "finishedAt": "2027-01-01T09:57:57.490Z",
   "participantCount": 30,
   "teamMode": true,
   "questionProgressAvailable": true,
@@ -13,8 +13,8 @@
   "questions": [
     {
       "questionOrder": 0,
-      "questionTextShort": "### ¿Cómo está el grupo ahora mismo?\n\n![Resumen de emociones](https://upload.wikimedia.org/wikipedia",
-      "questionTextFull": "### ¿Cómo está el grupo ahora mismo?\n\n![Resumen de emociones](/assets/demo/report-demo-emotions.jpg)\n\n*[credit] Pass / Le Brun (1821), via Wikimedia Commons*\n\n*Abre la imagen para ampliarla.*",
+      "questionTextShort": "### ¿Cómo está el grupo ahora mismo?\n\n![Resumen de emociones](/assets/demo/wellcome-sixteen-faces-6a",
+      "questionTextFull": "### ¿Cómo está el grupo ahora mismo?\n\n![Resumen de emociones](/assets/demo/wellcome-sixteen-faces-6a329941ff83.webp)\n\n*[credit] J. Pass / C. Le Brun (1821), Wellcome Collection · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sixteen_faces_expressing_the_human_passions._Wellcome_L0068375_%28cropped%29.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)*\n\n*Abre la imagen para ampliarla.*",
       "type": "SURVEY",
       "difficulty": "EASY",
       "participantCount": 30,
@@ -47,9 +47,9 @@
       "confidenceEnabled": false,
       "aggregationRound": 1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 36,
-      "q1ResponseTimeMs": 35,
-      "q3ResponseTimeMs": 36,
+      "medianResponseTimeMs": 11,
+      "q1ResponseTimeMs": 10,
+      "q3ResponseTimeMs": 12,
       "nearDeadlineCount": 0
     },
     {
@@ -61,14 +61,6 @@
       "participantCount": 30,
       "freetextAggregates": [
         {
-          "text": "Visualización",
-          "count": 6
-        },
-        {
-          "text": "Práctica",
-          "count": 6
-        },
-        {
           "text": "Intercambio",
           "count": 6
         },
@@ -79,14 +71,22 @@
         {
           "text": "Ejemplos",
           "count": 6
+        },
+        {
+          "text": "Visualización",
+          "count": 6
+        },
+        {
+          "text": "Práctica",
+          "count": 6
         }
       ],
       "confidenceEnabled": false,
       "aggregationRound": 1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 16,
-      "q1ResponseTimeMs": 14,
-      "q3ResponseTimeMs": 17,
+      "medianResponseTimeMs": 23,
+      "q1ResponseTimeMs": 21,
+      "q3ResponseTimeMs": 24,
       "nearDeadlineCount": 0
     },
     {
@@ -303,9 +303,9 @@
       "aggregationRound": 1,
       "averageScore": 1799.1,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 37,
-      "q1ResponseTimeMs": 36,
-      "q3ResponseTimeMs": 38,
+      "medianResponseTimeMs": 32,
+      "q1ResponseTimeMs": 31,
+      "q3ResponseTimeMs": 33,
       "nearDeadlineCount": 0
     },
     {
@@ -352,11 +352,11 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 659.4,
+      "averageScore": 659.7,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 35,
-      "q1ResponseTimeMs": 34,
-      "q3ResponseTimeMs": 36,
+      "medianResponseTimeMs": 30,
+      "q1ResponseTimeMs": 28,
+      "q3ResponseTimeMs": 33,
       "nearDeadlineCount": 0
     },
     {
@@ -415,112 +415,112 @@
         "highConfidenceWrongCount": 24,
         "highConfidenceWrongOptions": [
           {
-            "answerId": "1810d674-40d8-47bf-9282-2fa9a0ca9934",
+            "answerId": "d390a694-bcc4-49bd-9bd8-887590210ace",
             "text": "Asignar notas individuales sin comprobar la identidad",
             "count": 6
           },
           {
-            "answerId": "a21131b2-b967-4206-ba41-c9a0b9d804e3",
+            "answerId": "368b71e4-23e2-4d62-82db-d6626b06e497",
             "text": "Evaluar definitivamente objetivos complejos a partir de una sola votación",
             "count": 6
           }
         ],
         "highConfidenceOmittedCorrectOptions": [
           {
-            "answerId": "456391e8-9b6a-4a28-8496-9d55694a5967",
+            "answerId": "743ad6c9-8a91-4be0-9a66-2dbc79d96084",
             "text": "Activar conocimientos previos al inicio de la clase",
             "count": 24
           },
           {
-            "answerId": "54b7e513-d77e-493e-a892-a9c98fbdf83b",
+            "answerId": "a5f59740-226b-42a6-b439-57057b4389a8",
             "text": "Detectar posibles concepciones erróneas durante la actividad",
             "count": 6
           }
         ]
       },
       "aggregationRound": 1,
-      "averageScore": 239.87,
+      "averageScore": 239.9,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 40,
-      "q1ResponseTimeMs": 39,
-      "q3ResponseTimeMs": 41,
+      "medianResponseTimeMs": 31,
+      "q1ResponseTimeMs": 30,
+      "q3ResponseTimeMs": 32,
       "nearDeadlineCount": 0
     },
     {
       "questionOrder": 5,
-      "questionTextShort": "### ¿Cuántos cubitos forman la parte exterior de un cubo de Rubik 3×3 clásico?\n\nLa pregunta se refie",
-      "questionTextFull": "### ¿Cuántos cubitos forman la parte exterior de un cubo de Rubik 3×3 clásico?\n\nLa pregunta se refiere al cubo de Rubik clásico diseñado por Ernő Rubik.\n\nSugerencia opcional: [Cómo resolver un cubo de Rubik 3×3 sin experiencia (vídeo en alemán)](https://www.youtube.com/watch?v=EoINieyz6gE).",
+      "questionTextShort": "### ¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados?",
+      "questionTextFull": "### ¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados?\n\n![Cubo de Rubik 3×3 con la cara superior blanca y las laterales roja y azul. Cada una de las tres caras visibles tiene nueve casillas.](/assets/demo/cube-3x3.webp)\n\n> 12 de 30 aciertan (40 %). Inicia la «Fase de debate» sin mostrar los resultados. «Explicad por parejas cómo contar cada pieza una sola vez al girar el cubo». Elige «Segunda votación» para que cada estudiante vote por su cuenta. Después, pregunta si han contado piezas, posiciones o casillas de color. 8 esquinas, 12 aristas y 6 centros suman 26 piezas.",
       "type": "SINGLE_CHOICE",
       "difficulty": "HARD",
       "participantCount": 30,
       "optionDistribution": [
         {
-          "text": "28",
-          "count": 0,
-          "percentage": 0,
+          "text": "19",
+          "count": 3,
+          "percentage": 10,
+          "isCorrect": false
+        },
+        {
+          "text": "27",
+          "count": 12,
+          "percentage": 40,
           "isCorrect": false
         },
         {
           "text": "26",
-          "count": 3,
-          "percentage": 10,
+          "count": 12,
+          "percentage": 40,
           "isCorrect": true
         },
         {
-          "text": "24",
+          "text": "54",
           "count": 3,
           "percentage": 10,
           "isCorrect": false
-        },
-        {
-          "text": "22",
-          "count": 24,
-          "percentage": 80,
-          "isCorrect": false
         }
       ],
-      "correctCount": 3,
-      "incorrectCount": 27,
-      "correctPercentage": 10,
+      "correctCount": 12,
+      "incorrectCount": 18,
+      "correctPercentage": 40,
       "confidenceEnabled": true,
       "confidenceResult": {
         "distribution": {
-          "1": 0,
-          "2": 4,
-          "3": 2,
-          "4": 15,
-          "5": 9
+          "1": 3,
+          "2": 7,
+          "3": 5,
+          "4": 11,
+          "5": 4
         },
         "crossTab": {
-          "correctHigh": 0,
-          "correctMid": 1,
-          "correctLow": 2,
-          "incorrectHigh": 24,
-          "incorrectMid": 1,
-          "incorrectLow": 2
+          "correctHigh": 6,
+          "correctMid": 3,
+          "correctLow": 3,
+          "incorrectHigh": 9,
+          "incorrectMid": 2,
+          "incorrectLow": 7
         },
-        "highConfidenceWrongCount": 24,
+        "highConfidenceWrongCount": 9,
         "highConfidenceWrongOptions": [
           {
-            "answerId": "72d30d22-9bd6-496d-8e89-2c3188ec829f",
-            "text": "22",
-            "count": 24
+            "answerId": "51045d46-d363-44a5-a93b-fe9a2cf8760e",
+            "text": "27",
+            "count": 9
           }
         ],
         "highConfidenceOmittedCorrectOptions": [
           {
-            "answerId": "049a64cd-8bf4-4cd4-8351-ce84dc8f236b",
+            "answerId": "1b3b49cf-5601-4ece-b66e-17a95c3dd1fd",
             "text": "26",
-            "count": 24
+            "count": 9
           }
         ]
       },
       "aggregationRound": 1,
-      "averageScore": 389.9,
+      "averageScore": 1199.2,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 14,
-      "q1ResponseTimeMs": 14,
-      "q3ResponseTimeMs": 15,
+      "medianResponseTimeMs": 36,
+      "q1ResponseTimeMs": 35,
+      "q3ResponseTimeMs": 39,
       "nearDeadlineCount": 0
     },
     {
@@ -561,11 +561,11 @@
       "correctPercentage": 26.7,
       "confidenceEnabled": false,
       "aggregationRound": 1,
-      "averageScore": 533.07,
+      "averageScore": 559.73,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 21,
-      "q1ResponseTimeMs": 20,
-      "q3ResponseTimeMs": 23,
+      "medianResponseTimeMs": 27,
+      "q1ResponseTimeMs": 26,
+      "q3ResponseTimeMs": 28,
       "nearDeadlineCount": 0
     },
     {
@@ -636,11 +636,11 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 1029.6,
+      "averageScore": 1039.57,
       "effectiveTimerSeconds": 60,
       "medianResponseTimeMs": 30,
-      "q1ResponseTimeMs": 28,
-      "q3ResponseTimeMs": 31,
+      "q1ResponseTimeMs": 29,
+      "q3ResponseTimeMs": 33,
       "nearDeadlineCount": 0
     },
     {
@@ -988,9 +988,9 @@
       "round2ParticipantCount": 30,
       "averageScore": 1666.67,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 17,
-      "q1ResponseTimeMs": 16,
-      "q3ResponseTimeMs": 18,
+      "medianResponseTimeMs": 29,
+      "q1ResponseTimeMs": 27,
+      "q3ResponseTimeMs": 30,
       "nearDeadlineCount": 0,
       "responseTimeRound": 1
     },
@@ -1131,17 +1131,17 @@
             "count": 4
           },
           {
-            "itemAId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
-            "itemAText": "Exportación del ARNm maduro desde el núcleo",
-            "itemBId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
-            "itemBText": "Inicio de la traducción",
-            "count": 3
-          },
-          {
             "itemAId": "5cdfcfe2-c879-476b-b2f1-76c783571830",
             "itemAText": "Procesamiento del pre-ARNm",
             "itemBId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
             "itemBText": "Exportación del ARNm maduro desde el núcleo",
+            "count": 3
+          },
+          {
+            "itemAId": "77ac6f31-b8ce-483c-8af5-d0abdf15e88c",
+            "itemAText": "Exportación del ARNm maduro desde el núcleo",
+            "itemBId": "89e52fb7-20d1-4aa8-b7d4-a1d059dd0c23",
+            "itemBText": "Inicio de la traducción",
             "count": 3
           }
         ]
@@ -1171,9 +1171,9 @@
       "aggregationRound": 1,
       "averageScore": 1229.63,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 16,
-      "q1ResponseTimeMs": 15,
-      "q3ResponseTimeMs": 18,
+      "medianResponseTimeMs": 27,
+      "q1ResponseTimeMs": 26,
+      "q3ResponseTimeMs": 28,
       "nearDeadlineCount": 0
     },
     {
@@ -1276,17 +1276,17 @@
         ],
         "commonConfusions": [
           {
-            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
-            "left": "28 de junio de 1919",
-            "wrongRightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
-            "wrongRight": "Firma de la Constitución de Weimar por Friedrich Ebert",
-            "count": 11
-          },
-          {
             "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
             "left": "9 de noviembre de 1918",
             "wrongRightId": "65399907-87d5-491b-aea8-18e76093e3a4",
             "wrongRight": "Firma del Tratado de Versalles",
+            "count": 11
+          },
+          {
+            "leftId": "984ef5dc-fd8c-47e9-9c57-8d6e6e799835",
+            "left": "28 de junio de 1919",
+            "wrongRightId": "d130f8c6-42a6-423b-bc45-7382bbfce72d",
+            "wrongRight": "Firma de la Constitución de Weimar por Friedrich Ebert",
             "count": 11
           },
           {
@@ -1318,10 +1318,10 @@
             "count": 10
           },
           {
-            "leftId": "be54805d-8643-48b0-9034-d90567bc2b12",
-            "left": "11 de agosto de 1919",
-            "wrongRightId": "65399907-87d5-491b-aea8-18e76093e3a4",
-            "wrongRight": "Firma del Tratado de Versalles",
+            "leftId": "95d15b08-c999-403d-adb0-cfc18a4249ad",
+            "left": "9 de noviembre de 1918",
+            "wrongRightId": "f97e1e9a-c0fa-423d-be92-35802101930d",
+            "wrongRight": "Nombramiento de Adolf Hitler como canciller",
             "count": 2
           },
           {
@@ -1486,8 +1486,8 @@
       "aggregationRound": 1,
       "averageScore": 899.63,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 30,
-      "q1ResponseTimeMs": 29,
+      "medianResponseTimeMs": 32,
+      "q1ResponseTimeMs": 31,
       "q3ResponseTimeMs": 33,
       "nearDeadlineCount": 0
     },
@@ -1701,11 +1701,11 @@
         "highConfidenceWrongCount": 0
       },
       "aggregationRound": 1,
-      "averageScore": 979.63,
+      "averageScore": 980,
       "effectiveTimerSeconds": 60,
-      "medianResponseTimeMs": 29,
-      "q1ResponseTimeMs": 28,
-      "q3ResponseTimeMs": 32,
+      "medianResponseTimeMs": 16,
+      "q1ResponseTimeMs": 15,
+      "q3ResponseTimeMs": 17,
       "nearDeadlineCount": 0
     },
     {
@@ -1727,7 +1727,7 @@
       "effectiveTimerSeconds": 60,
       "medianResponseTimeMs": 29,
       "q1ResponseTimeMs": 28,
-      "q3ResponseTimeMs": 29,
+      "q3ResponseTimeMs": 30,
       "nearDeadlineCount": 0
     }
   ],
@@ -1738,24 +1738,24 @@
     "signalQuestionCount": 2,
     "priorityQuestionCount": 2,
     "distribution": {
-      "1": 62,
-      "2": 81,
-      "3": 66,
-      "4": 37,
-      "5": 24
+      "1": 65,
+      "2": 84,
+      "3": 69,
+      "4": 33,
+      "5": 19
     },
     "crossTab": {
-      "correctHigh": 13,
-      "correctMid": 37,
-      "correctLow": 69,
-      "incorrectHigh": 48,
-      "incorrectMid": 29,
-      "incorrectLow": 74
+      "correctHigh": 19,
+      "correctMid": 39,
+      "correctLow": 70,
+      "incorrectHigh": 33,
+      "incorrectMid": 30,
+      "incorrectLow": 79
     },
-    "highConfidenceWrongCount": 48,
+    "highConfidenceWrongCount": 33,
     "questions": [
       {
-        "questionId": "7f87409c-6051-4977-884d-45bf385712d2",
+        "questionId": "93046e86-b586-4369-873d-028bfe77485d",
         "questionOrder": 4,
         "questionTextShort": "### ¿Cuándo resulta útil una pregunta rápida en directo?\n\n_Selecciona todas las opciones correctas._",
         "questionType": "MULTIPLE_CHOICE",
@@ -1779,24 +1779,24 @@
           "highConfidenceWrongCount": 24,
           "highConfidenceWrongOptions": [
             {
-              "answerId": "1810d674-40d8-47bf-9282-2fa9a0ca9934",
+              "answerId": "d390a694-bcc4-49bd-9bd8-887590210ace",
               "text": "Asignar notas individuales sin comprobar la identidad",
               "count": 6
             },
             {
-              "answerId": "a21131b2-b967-4206-ba41-c9a0b9d804e3",
+              "answerId": "368b71e4-23e2-4d62-82db-d6626b06e497",
               "text": "Evaluar definitivamente objetivos complejos a partir de una sola votación",
               "count": 6
             }
           ],
           "highConfidenceOmittedCorrectOptions": [
             {
-              "answerId": "456391e8-9b6a-4a28-8496-9d55694a5967",
+              "answerId": "743ad6c9-8a91-4be0-9a66-2dbc79d96084",
               "text": "Activar conocimientos previos al inicio de la clase",
               "count": 24
             },
             {
-              "answerId": "54b7e513-d77e-493e-a892-a9c98fbdf83b",
+              "answerId": "a5f59740-226b-42a6-b439-57057b4389a8",
               "text": "Detectar posibles concepciones erróneas durante la actividad",
               "count": 6
             }
@@ -1804,46 +1804,46 @@
         }
       },
       {
-        "questionId": "9b255b03-7a23-4627-8229-bf5b56132531",
+        "questionId": "5aabdd66-9f92-4e33-a01a-0c68c19b4c90",
         "questionOrder": 5,
-        "questionTextShort": "### ¿Cuántos cubitos forman la parte exterior de un cubo de Rubik 3×3 clásico?\n\nLa pregunta se refiere al cubo de Rubik clásico diseñado por Ernő Rubik.\n\nSugerencia opcional: [Cómo resolver un cubo de Rubik 3×3 sin experiencia (vídeo en alemán)](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "questionTextShort": "### ¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados?\n\n![Cubo de Rubik 3×3 con la cara superior blanca y las laterales roja y azul. Cada una de las tres caras visibles tiene nueve casillas.](/assets/demo/cube-3x3.webp)",
         "questionType": "SINGLE_CHOICE",
         "responseCount": 30,
         "result": {
           "distribution": {
-            "1": 0,
-            "2": 4,
-            "3": 2,
-            "4": 15,
-            "5": 9
+            "1": 3,
+            "2": 7,
+            "3": 5,
+            "4": 11,
+            "5": 4
           },
           "crossTab": {
-            "correctHigh": 0,
-            "correctMid": 1,
-            "correctLow": 2,
-            "incorrectHigh": 24,
-            "incorrectMid": 1,
-            "incorrectLow": 2
+            "correctHigh": 6,
+            "correctMid": 3,
+            "correctLow": 3,
+            "incorrectHigh": 9,
+            "incorrectMid": 2,
+            "incorrectLow": 7
           },
-          "highConfidenceWrongCount": 24,
+          "highConfidenceWrongCount": 9,
           "highConfidenceWrongOptions": [
             {
-              "answerId": "72d30d22-9bd6-496d-8e89-2c3188ec829f",
-              "text": "22",
-              "count": 24
+              "answerId": "51045d46-d363-44a5-a93b-fe9a2cf8760e",
+              "text": "27",
+              "count": 9
             }
           ],
           "highConfidenceOmittedCorrectOptions": [
             {
-              "answerId": "049a64cd-8bf4-4cd4-8351-ce84dc8f236b",
+              "answerId": "1b3b49cf-5601-4ece-b66e-17a95c3dd1fd",
               "text": "26",
-              "count": 24
+              "count": 9
             }
           ]
         }
       },
       {
-        "questionId": "11fe840d-c0e3-444c-895d-6c4b3e46ffdb",
+        "questionId": "1f62ce11-37b4-4920-a33e-29b32b8117e1",
         "questionOrder": 7,
         "questionTextShort": "### ¿Cómo se llama el método didáctico en el que el alumnado vota primero de forma individual, luego debate brevemente y después vuelve a votar?\n\nBuscamos el término pedagógico establecido para esta secuencia.",
         "questionType": "SHORT_TEXT",
@@ -1868,7 +1868,7 @@
         }
       },
       {
-        "questionId": "e7b70ca2-5b06-43ef-b579-6ec1c6bc9a0c",
+        "questionId": "9501fa35-1066-49c6-978b-fec71ab52414",
         "questionOrder": 9,
         "questionTextShort": "### Ordena los pasos de la expresión génica en una célula eucariota.\n\nColoca los seis pasos en la secuencia correcta.",
         "questionType": "ORDERING",
@@ -1893,7 +1893,7 @@
         }
       },
       {
-        "questionId": "185a504e-21a2-40ff-996c-5526e3f906f3",
+        "questionId": "90cc1377-90cf-44f8-b580-e6dd9c9c330e",
         "questionOrder": 10,
         "questionTextShort": "### Relaciona cada fecha de la República de Weimar con el acontecimiento correspondiente.\n\n_Relaciona cada fecha de la izquierda con su hito histórico a la derecha._",
         "questionType": "MATCHING",
@@ -1918,7 +1918,7 @@
         }
       },
       {
-        "questionId": "2bc2961e-7701-495b-b660-950cddc4c9fe",
+        "questionId": "44bf8016-c030-4313-8f51-4850a4f1be87",
         "questionOrder": 11,
         "questionTextShort": "### Clasifica cada obra según su movimiento literario alemán.",
         "questionType": "CATEGORIZATION",
@@ -1943,7 +1943,7 @@
         }
       },
       {
-        "questionId": "ea4043a9-7637-4654-937a-c494d954df0b",
+        "questionId": "d03b56e9-c40b-401d-956c-9d5e347b73ae",
         "questionOrder": 3,
         "questionTextShort": "### ¿Imagen creada por IA o foto real?\n\n![Escena en una azotea](/assets/demo/Bettgestell%20auf%20der%20Dachspitze.png)",
         "questionType": "SINGLE_CHOICE",
@@ -1968,7 +1968,7 @@
         }
       },
       {
-        "questionId": "10594bde-6a68-4b64-876c-76968d294fee",
+        "questionId": "47e7df84-696c-49cf-809c-683b7f9cd6f9",
         "questionOrder": 8,
         "questionTextShort": "### ¿En qué año comenzó la Revolución francesa?\n\nBuscamos el año que se suele tomar como inicio de la Revolución francesa.",
         "questionType": "NUMERIC_ESTIMATE",
@@ -1993,7 +1993,7 @@
         }
       },
       {
-        "questionId": "ae78790d-5ba4-4f07-8333-cf6d15b16cdc",
+        "questionId": "c5b0d05c-e7ea-40d2-a5a8-52cb87b066c1",
         "questionOrder": 2,
         "questionTextShort": "### Redondea $\\pi$ a dos decimales.\n\n![El número pi](/assets/demo/report-demo-pi.png)\n\nIdentidad de Euler:\n\n$$e^{i \\pi} + 1 = 0$$\n\nRepresentación integral de $\\pi$:\n\n$$\\pi = \\int_{-\\infty}^{\\infty} \\frac{\\mathrm{d}x}{1 + x^2} = 2 \\cdot \\int_{-1}^{1} \\frac{\\mathrm{d}x}{1 + x^2}$$",
         "questionType": "NUMERIC_ESTIMATE",
@@ -2042,17 +2042,17 @@
       "rank": 1,
       "teamName": "Equipo 🍎",
       "teamColor": "#1E88E5",
-      "totalScore": 10329.3,
+      "totalScore": 10423.2,
       "memberCount": 15,
-      "averageScore": 10329.3
+      "averageScore": 10423.2
     },
     {
       "rank": 2,
       "teamName": "Equipo 🍐",
       "teamColor": "#43A047",
-      "totalScore": 8523.7,
+      "totalScore": 10123.1,
       "memberCount": 15,
-      "averageScore": 8523.7
+      "averageScore": 10123.1
     }
   ],
   "teamLearningProfiles": [
@@ -2062,7 +2062,7 @@
       "strengthQuestions": [
         {
           "questionOrder": 2,
-          "correctPercentage": 100
+          "correctPercentage": 86.7
         },
         {
           "questionOrder": 8,
@@ -2072,11 +2072,11 @@
       "focusQuestions": [
         {
           "questionOrder": 4,
-          "correctPercentage": 20
+          "correctPercentage": 0
         },
         {
           "questionOrder": 5,
-          "correctPercentage": 20
+          "correctPercentage": 40
         }
       ]
     },
@@ -2086,7 +2086,7 @@
       "strengthQuestions": [
         {
           "questionOrder": 2,
-          "correctPercentage": 80
+          "correctPercentage": 93.3
         },
         {
           "questionOrder": 8,
@@ -2095,12 +2095,12 @@
       ],
       "focusQuestions": [
         {
-          "questionOrder": 4,
-          "correctPercentage": 0
+          "questionOrder": 6,
+          "correctPercentage": 13.3
         },
         {
-          "questionOrder": 5,
-          "correctPercentage": 0
+          "questionOrder": 4,
+          "correctPercentage": 20
         }
       ]
     }
@@ -2108,27 +2108,27 @@
   "bonusTokens": [
     {
       "token": "BNS-DEMO-0001",
-      "nickname": "Cisne 1",
+      "nickname": "Ballena 1",
       "quizName": "Cuestionario por equipos de ejemplo",
-      "totalScore": 21992,
+      "totalScore": 20294,
       "rank": 1,
-      "generatedAt": "2026-12-09T12:15:29.124Z"
+      "generatedAt": "2027-01-01T09:57:57.503Z"
     },
     {
       "token": "BNS-DEMO-0002",
-      "nickname": "Ballena 1",
+      "nickname": "Leopardo 1",
       "quizName": "Cuestionario por equipos de ejemplo",
-      "totalScore": 17294,
+      "totalScore": 18594,
       "rank": 2,
-      "generatedAt": "2026-12-09T12:15:29.124Z"
+      "generatedAt": "2027-01-01T09:57:57.503Z"
     },
     {
       "token": "BNS-DEMO-0003",
-      "nickname": "Dragón 1",
+      "nickname": "Loro 1",
       "quizName": "Cuestionario por equipos de ejemplo",
-      "totalScore": 17195,
+      "totalScore": 18594,
       "rank": 3,
-      "generatedAt": "2026-12-09T12:15:29.124Z"
+      "generatedAt": "2027-01-01T09:57:57.503Z"
     }
   ],
   "qaQuestionTotalCount": 0,

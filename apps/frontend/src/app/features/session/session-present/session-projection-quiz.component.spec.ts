@@ -333,18 +333,18 @@ describe('SessionProjectionQuizComponent', () => {
     fixture.componentRef.setInput(
       'question',
       choiceQuestion({
-        text: '### Aus wie vielen Cubies besteht ein 3×3-Zauberwürfel?\n\nGemeint ist der klassische Rubik’s Cube.\n\nOptionaler Impuls: [Lösungsweg](https://www.youtube.com/watch?v=EoINieyz6gE).',
+        text: '### Wie groß ist die Fläche des Rechtecks?\n\nDie Seiten sind 3 cm und 5 cm lang.\n\nOptionaler Impuls: [Lösungsweg](https://example.org/rectangle).',
       }),
     );
     fixture.componentRef.setInput('status', 'QUESTION_OPEN');
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Zauberwürfel');
-    expect(text).toContain('Rubik');
+    expect(text).toContain('Rechtecks');
+    expect(text).toContain('3 cm und 5 cm');
     expect(text).not.toContain('Optionaler Impuls');
     expect(text).not.toContain('Lösungsweg');
-    expect(text).not.toContain('youtube.com');
+    expect(text).not.toContain('example.org/rectangle');
   });
 
   it('zeigt während der Abstimmung die Optionen ohne Lösung', () => {
@@ -1318,6 +1318,25 @@ describe('SessionProjectionQuizComponent', () => {
     fixture.detectChanges();
     expect(images()[0]?.alt).toBe('Tree');
     expect(images()[1]).toBe(option);
+  });
+
+  it('zeigt die Würfelfrage mit lokalem Bild ohne externen Impuls oder Lösung', () => {
+    const { quiz } = JSON.parse(
+      readFileSync(resolve('src/assets/demo/quiz-demo-showcase.de.json'), 'utf8'),
+    );
+    const cube = quiz.questions[5];
+    fixture.componentRef.setInput('question', choiceQuestion({ text: cube.text }));
+    fixture.componentRef.setInput('status', 'QUESTION_OPEN');
+    fixture.detectChanges();
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="presenter-quiz-stage"]',
+    ) as HTMLElement;
+    const image = stage.querySelector('img');
+    expect(image?.getAttribute('src')).toContain('/assets/demo/cube-3x3.webp');
+    expect(image?.alt).toContain('Zauberwürfel');
+    expect(stage.textContent).toContain('von allen Seiten');
+    expect(stage.textContent).not.toContain('26');
+    expect(stage.querySelector('a[href^="http"]')).toBeNull();
   });
 
   it('zeigt gebündelte Demo-Bilder im Fragetext', () => {

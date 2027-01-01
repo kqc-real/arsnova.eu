@@ -61,6 +61,30 @@
               <a matButton="outlined" [routerLink]="localizedPath('/demo')" i18n="@@click.tryQuiz"
                 >Unterrichtsquiz ausprobieren</a
               >
+              <details class="help-cube">
+                <summary i18n="@@click.cubeHeading">Peer Instruction mit dem Zauberwürfel</summary>
+                <p i18n="@@click.cubeDebrief">
+                  Bei Frage 6 im Beispielplan wählen 12 von 30 die richtige Antwort 26 (40 %).
+                  Ebenso viele wählen 27. Neun von ihnen sind sich ihrer Antwort sicher. Wie haben
+                  sie gezählt?
+                </p>
+                <p i18n="@@click.cubeDiscussion">
+                  Bei aktivierter Peer Instruction erscheint »Diskussionsphase«, wenn ein bis zwei
+                  Drittel richtig antworten. Das sind 10 bis 20 von 30 Stimmen. Starte die
+                  Diskussion mit dieser Klasse und lass das Ergebnis verdeckt. »Erklärt euch zu
+                  zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.«
+                </p>
+                <p i18n="@@click.cubeRevote">
+                  Wähle danach »Zweite Abstimmung«. Alle stimmen wieder einzeln ab. Zeige erst jetzt
+                  beide Ergebnisse und lass zwei Zählwege erklären.
+                </p>
+                <a
+                  [routerLink]="localizedPath('/demo')"
+                  [queryParams]="{ section: 'cube' }"
+                  i18n="@@click.cubeLink"
+                  >Würfelaufgabe und Beispielplan ansehen</a
+                >
+              </details>
             }
           </section>
           <section

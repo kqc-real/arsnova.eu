@@ -224,6 +224,25 @@ async function seriousScreens(context, base, school, domain, screenshots, source
   }
 }
 
+async function checkMissingBootstrap(context, base) {
+  const page = await context.newPage();
+  try {
+    const bundle = /\/main[-.][^/]*\.js$/;
+    await page.route(bundle, (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed', (request) => bundle.test(request.url()));
+    await page.goto(base);
+    await failed;
+    await page.locator('app-home').waitFor({ timeout: 5000 });
+    assert.equal(await page.locator('.home-loading').isVisible(), false);
+    assert.equal(await page.locator('html.defer-home').count(), 0);
+    await page.unroute(bundle);
+    await page.reload();
+    await page.locator('.school-cover').waitFor();
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkDelayedPresentation(context, base, profile) {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -241,17 +260,28 @@ async function checkDelayedPresentation(context, base, profile) {
       image: document.querySelector('meta[property="og:image"]')?.content,
       schema: !!document.getElementById('arsnova-schema-org'),
     }));
+  const bootstrap = Promise.withResolvers();
+  const loader = page.locator('.home-loading');
+  const home = page.locator('app-home');
   let release;
   const blocked = new Promise((resolve) => {
     release = resolve;
   });
   try {
+    await page.route(/\/main[-.][^/]*\.js$/, async (route) => {
+      await bootstrap.promise;
+      await route.fallback();
+    });
     await page.route(/publisher\.presentation/, async (route) => {
       await blocked;
       await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
     });
     const requested = page.waitForRequest(/publisher\.presentation/);
-    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.goto(base, { waitUntil: 'commit' });
+    await home.waitFor({ state: 'attached' });
+    await loader.waitFor();
+    assert.equal(await home.isVisible(), false, 'Standardseite vor Angular ausgeblendet');
+    bootstrap.resolve();
     await requested;
     // Das statische Prerender-HTML enthält beide Schaltflächen. Auf den
     // ersten Angular-Durchlauf mit noch ausstehender Profilantwort warten.
@@ -262,11 +292,15 @@ async function checkDelayedPresentation(context, base, profile) {
       undefined,
       { timeout: 4500 },
     );
+    assert.equal(await home.isVisible(), false, 'Standardseite bis zur Profilantwort ausgeblendet');
+    assert.ok(await loader.isVisible());
     const brand = page.locator('.top-toolbar__brand');
     assert.deepEqual(await head(), expected);
     assert.equal(await brand.getAttribute('aria-label'), 'Zur Startseite');
     release();
     await page.locator('#home-host-tab-qa').waitFor({ state: 'attached' });
+    await home.waitFor();
+    assert.equal(await loader.isVisible(), false, 'Rückfall nach HTTP 503 erreichbar');
     assert.deepEqual(await head(), expected);
     assert.equal(await brand.getAttribute('aria-label'), 'Zur Startseite');
     assert.ok(!(await brand.innerText()).includes(profile.domain));
@@ -282,6 +316,7 @@ async function checkDelayedPresentation(context, base, profile) {
       'OK · Profilabruf verzögert, HTTP 503, Startseitenkopf erhalten, Hilfe aktualisiert',
     );
   } finally {
+    bootstrap.resolve();
     release();
     await page.close();
   }
@@ -291,9 +326,25 @@ async function checkDemo(context, base, locale, screenshots) {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   try {
-    await page.goto(base + 'demo?section=cube');
+    await page.goto(base + 'help');
+    await page.locator('.help-cube summary').press('Enter');
+    await page.locator('.help-cube a[href$="/demo?section=cube"]').press('Enter');
     const demo = page.locator('app-classroom-demo');
-    await demo.locator('#cube').waitFor();
+    const cubeHeading = demo.locator('#cube');
+    await cubeHeading.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    // Erst nach dem Navigations-Frame prüfen, damit ein Rücksprung zum Seitentitel auffällt.
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.ok(
+      await cubeHeading.evaluate((heading) => {
+        const { left, top, width, height } = heading.getBoundingClientRect();
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        return document.activeElement === heading && heading.contains(hit);
+      }),
+      'Würfelaufgabe nach dem Hilfelink sichtbar und fokussiert: ' + locale,
+    );
     assert.equal(await demo.locator('section').count(), 4);
     assert.ok((await demo.locator('article').innerText()).includes('8 + 12 + 6 = 26'));
     for (const suffix of ['', '-pdfua']) {
@@ -306,7 +357,8 @@ async function checkDemo(context, base, locale, screenshots) {
       assert.equal(pdf, '%PDF-');
     }
     await demo.locator('summary').press('Enter');
-    await demo.locator('img').evaluate((image) => image.decode());
+    await demo.locator('.share img').evaluate((image) => image.decode());
+    await demo.locator('.cube-head img').evaluate((image) => image.decode());
     assert.equal(await demo.locator('.share a').first().getAttribute('href'), base + 'demo');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (screenshots && locale === 'de')
@@ -324,7 +376,12 @@ async function checkDemo(context, base, locale, screenshots) {
     assert.equal(await page.locator('.demo-editor details.quiz-edit-question').count(), 13);
     const cube = page.locator('.demo-editor details.quiz-edit-question').nth(5);
     await cube.locator('summary').first().press('Enter');
-    assert.match(await cube.innerText(), /26/);
+    const cubeText = await cube.innerText();
+    for (const value of ['19', '27', '26', '54']) assert.ok(cubeText.includes(value));
+    await cube
+      .locator('img[src$="/assets/demo/cube-3x3.webp"]')
+      .evaluate((image) => image.decode());
+    assert.equal(await cube.locator('a[href*="youtube"]').count(), 0);
     // Das Codebeispiel hat auch in der Leseansicht die Aktion »Code kopieren«.
     assert.equal(
       await page
@@ -700,6 +757,7 @@ async function browserCheck(browser, instance, lesson, school) {
           console.log('OK · Profilwechsel und Rücknahme mit unverändertem Frontend');
         }
         if (school) {
+          await checkMissingBootstrap(context, base);
           await checkDelayedPresentation(context, base, instance.profile);
           if (design?.homeBrand)
             await checkEditorialHeader(context, base, branding, lesson, screenshots);

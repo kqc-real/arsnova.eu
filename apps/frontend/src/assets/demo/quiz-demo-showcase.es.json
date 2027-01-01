@@ -117,17 +117,17 @@
         "confidenceLabelHigh": "Muy seguro/a"
       },
       {
-        "text": "### ¿Cuántos cubitos forman la parte exterior de un cubo de Rubik 3×3 clásico?\n\nLa pregunta se refiere al cubo de Rubik clásico diseñado por Ernő Rubik.\n\nSugerencia opcional: [Cómo resolver un cubo de Rubik 3×3 sin experiencia (vídeo en alemán)](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "text": "### ¿Cuántos cubitos distintos ves en total si miras el cubo de Rubik 3×3 desde todos los lados?\n\n![Cubo de Rubik 3×3 con la cara superior blanca y las laterales roja y azul. Cada una de las tres caras visibles tiene nueve casillas.](/assets/demo/cube-3x3.webp)",
         "type": "SINGLE_CHOICE",
         "shuffleAnswerOptions": false,
         "timer": null,
         "difficulty": "HARD",
         "order": 5,
         "answers": [
-          { "text": "28", "isCorrect": false },
+          { "text": "19", "isCorrect": false },
+          { "text": "27", "isCorrect": false },
           { "text": "26", "isCorrect": true },
-          { "text": "24", "isCorrect": false },
-          { "text": "22", "isCorrect": false }
+          { "text": "54", "isCorrect": false }
         ],
         "confidenceEnabled": true,
         "confidenceLabelLow": "Muy inseguro/a",

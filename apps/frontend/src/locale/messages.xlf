@@ -17,6 +17,21 @@
       <trans-unit id="click.teachHelp" datatype="html">
         <source>Öffne den Quizlink oder scanne den QR-Code zum Quiz. Prüfe die Fragen und öffne den Warteraum. Zeige deiner Klasse den Teilnahmecode und starte dann die erste Frage.</source>
       </trans-unit>
+      <trans-unit id="click.cubeHeading" datatype="html">
+        <source>Peer Instruction mit dem Zauberwürfel</source>
+      </trans-unit>
+      <trans-unit id="click.cubeDebrief" datatype="html">
+        <source>Bei Frage 6 im Beispielplan wählen 12 von 30 die richtige Antwort 26 (40 %). Ebenso viele wählen 27. Neun von ihnen sind sich ihrer Antwort sicher. Wie haben sie gezählt?</source>
+      </trans-unit>
+      <trans-unit id="click.cubeDiscussion" datatype="html">
+        <source>Bei aktivierter Peer Instruction erscheint »Diskussionsphase«, wenn ein bis zwei Drittel richtig antworten. Das sind 10 bis 20 von 30 Stimmen. Starte die Diskussion mit dieser Klasse und lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.«</source>
+      </trans-unit>
+      <trans-unit id="click.cubeRevote" datatype="html">
+        <source>Wähle danach »Zweite Abstimmung«. Alle stimmen wieder einzeln ab. Zeige erst jetzt beide Ergebnisse und lass zwei Zählwege erklären.</source>
+      </trans-unit>
+      <trans-unit id="click.cubeLink" datatype="html">
+        <source>Würfelaufgabe und Beispielplan ansehen</source>
+      </trans-unit>
       <trans-unit id="click.tryQuiz" datatype="html">
         <source>Unterrichtsquiz ausprobieren</source>
       </trans-unit>
@@ -210,19 +225,19 @@
         <source>Frage 6 · Der Zauberwürfel</source>
       </trans-unit>
       <trans-unit id="demo.cubeConfident" datatype="html">
-        <source>24 wählten 22. Alle 24 waren sich ihrer falschen Antwort sehr sicher.</source>
+        <source>Ebenfalls 12 wählten 27. Davon gaben 9 eine hohe Antwortsicherheit an.</source>
       </trans-unit>
       <trans-unit id="demo.cubeCorrect" datatype="html">
-        <source>3 von 30 wählten die richtige Antwort 26.</source>
+        <source>In der ersten Runde wählten 12 von 30 die richtige Antwort 26 (40 %). Je 3 wählten 19 oder 54.</source>
       </trans-unit>
       <trans-unit id="demo.cubeExplain" datatype="html">
-        <source>Die hohe Sicherheit ist ein Hinweis auf eine mögliche Fehlvorstellung. Frag nach, wie die Klasse gezählt hat.</source>
+        <source>Wer 19 wählt, hat vielleicht nur die Steine im Bild gezählt. 27 kann für alle Plätze im vollen Würfel oder für die sichtbaren Farbfelder stehen. 54 entspricht allen Farbfeldern. Frag nach dem Zählweg.</source>
       </trans-unit>
       <trans-unit id="demo.cubePrompt" datatype="html">
-        <source>Lass die Klasse die Steine nach ihrer Position sortieren. Acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine ergeben zusammen 26.</source>
+        <source>Bei 40 % richtigen Antworten kannst du die »Diskussionsphase« starten. Lass das Ergebnis verdeckt. »Erklärt euch zu zweit, wie ihr beim Drehen jeden Stein genau einmal zählt.« Wähle dann »Zweite Abstimmung«. Erst danach zeigt die Klasse am Würfel die acht Ecksteine, zwölf Kantensteine und sechs Mittelsteine.</source>
       </trans-unit>
       <trans-unit id="demo.cubeQuestion" datatype="html">
-        <source>Wie viele Einzelwürfel sind bei einem 3×3-Zauberwürfel von außen sichtbar?</source>
+        <source>Wie viele verschiedene Einzelwürfel siehst du insgesamt, wenn du den 3×3-Zauberwürfel von allen Seiten betrachtest? Das Bild zeigt drei Seiten mit je neun Farbfeldern.</source>
       </trans-unit>
       <trans-unit id="demo.denied" datatype="html">
         <source>Dieser Probelauf ist nicht verfügbar. Lade die Demo neu.</source>
@@ -264,7 +279,7 @@
         <source>Blättere durch das Team-Quiz mit Bildern, Formeln, Zuordnungen und einer Wortwolke.</source>
       </trans-unit>
       <trans-unit id="demo.prompt" datatype="html">
-        <source>Impuls für die nächste Stunde</source>
+        <source>Wie geht es in der zweiten Runde weiter?</source>
       </trans-unit>
       <trans-unit id="demo.readOnly" datatype="html">
         <source>Schreibgeschütztes Beispiel. Öffne eine Frage, um die Antworten, Musterlösungen und Einstellungen zu sehen.</source>

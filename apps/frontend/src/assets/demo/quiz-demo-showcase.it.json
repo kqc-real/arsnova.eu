@@ -117,17 +117,17 @@
         "confidenceLabelHigh": "Molto sicuro/a"
       },
       {
-        "text": "### Quanti cubetti formano la parte esterna di un classico cubo di Rubik 3×3?\n\nLa domanda si riferisce al classico Cubo di Rubik progettato da Ernő Rubik.\n\nSpunto facoltativo: [Come risolvere un cubo di Rubik 3×3 senza esperienza (video in tedesco)](https://www.youtube.com/watch?v=EoINieyz6gE).",
+        "text": "### Quanti cubetti diversi vedi in tutto se guardi il cubo di Rubik 3×3 da tutti i lati?\n\n![Un cubo di Rubik 3×3 con la faccia superiore bianca e quelle laterali rossa e blu. Ciascuna delle tre facce visibili ha nove caselle.](/assets/demo/cube-3x3.webp)",
         "type": "SINGLE_CHOICE",
         "shuffleAnswerOptions": false,
         "timer": null,
         "difficulty": "HARD",
         "order": 5,
         "answers": [
-          { "text": "28", "isCorrect": false },
+          { "text": "19", "isCorrect": false },
+          { "text": "27", "isCorrect": false },
           { "text": "26", "isCorrect": true },
-          { "text": "24", "isCorrect": false },
-          { "text": "22", "isCorrect": false }
+          { "text": "54", "isCorrect": false }
         ],
         "confidenceEnabled": true,
         "confidenceLabelLow": "Per niente sicuro/a",

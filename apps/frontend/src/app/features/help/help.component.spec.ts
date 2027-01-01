@@ -177,6 +177,7 @@ describe('HelpComponent', () => {
     expect(root.querySelector('#help-participant')?.textContent).toContain('Lehrkraft');
     expect(root.textContent).not.toContain('Ich leite eine Veranstaltung');
     expect(root.querySelector('#help-editor-title')).toBeNull();
+    expect(root.querySelector('.help-cube')).toBeNull();
     fixture.componentInstance.appearance.apply({
       version: 14,
       locales: ['de'],
@@ -189,6 +190,16 @@ describe('HelpComponent', () => {
     expect(root.querySelector('#help-editor-title')?.textContent).toContain('Ich erstelle Quizze');
     expect(root.querySelector('a[href$="/publisher/login"]')).not.toBeNull();
     expect(root.querySelector('a[href$="/demo"]')).not.toBeNull();
+    const cube = root.querySelector<HTMLDetailsElement>('#help-host .help-cube')!;
+    expect(cube.open).toBe(false);
+    cube.querySelector('summary')!.click();
+    expect(cube.open).toBe(true);
+    const example = cube.textContent?.replace(/\s+/g, ' ');
+    expect(example).toContain('12 von 30 die richtige Antwort 26 (40 %)');
+    expect(example).toContain('10 bis 20 von 30');
+    expect(cube.textContent).toContain('Zweite Abstimmung');
+    expect(cube.querySelector('a')?.getAttribute('href')).toMatch(/\/demo\?section=cube$/);
+    expect(root.querySelector('#help-participant .help-cube')).toBeNull();
   });
 
   it('rendert beide Rollenkarten mit locale-sicheren Ankerzielen', async () => {

@@ -22,6 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { waitForBackend } from './lib/wait-for-backend.mjs';
 import { writeScenarioReport } from './lib/reporting.mjs';
+import { demoCubeVote } from './lib/demo-cube.mjs';
 import { kindergartenNickname } from './lib/kindergarten-nicknames.mjs';
 
 let trpcClientModule;
@@ -275,6 +276,10 @@ function buildVoteInput(
   };
   const requiresDebrief = PRIORITY_QUESTION_ORDERS.has(metadata.order);
   const n = participantCount;
+  const cube =
+    metadata.order === 5 && question.type === 'SINGLE_CHOICE' && requiresDebrief
+      ? demoCubeVote(question.answers, participantIndex)
+      : null;
   let vote;
 
   switch (question.type) {
@@ -307,18 +312,8 @@ function buildVoteInput(
       const wrongId = wrong[0] ?? question.answers[question.answers.length - 1].id;
       const otherWrongId = wrong[1] ?? wrongId;
       let answerId;
-      if (requiresDebrief) {
-        // Fehlkonzept Würfel: Mehrheit „22“ (nicht 26), mit natürlicher Varianz (~80 %)
-        const distractor22 =
-          findAnswerIdByText(question, ['22']) ?? wrong[wrong.length - 1] ?? wrongId;
-        const bucket = participantIndex % 10;
-        if (bucket < 8) {
-          answerId = distractor22;
-        } else if (bucket === 8) {
-          answerId = otherWrongId;
-        } else {
-          answerId = correctId;
-        }
+      if (cube) {
+        answerId = cube.answerId;
       } else if (metadata.order === 3) {
         // ~40 % falsch bei niedriger Sicherheit → „Grundlage erneut erklären“
         answerId = participantIndex % 5 < 2 ? wrongId : correctId;
@@ -497,7 +492,11 @@ function buildVoteInput(
   }
 
   if (question.confidenceEnabled) {
-    if (requiresDebrief) {
+    if (cube) {
+      vote.confidenceValue = cube.highConfidence
+        ? randomConfidenceValue(4, 5)
+        : randomConfidenceValue(1, 3);
+    } else if (requiresDebrief) {
       const bucket = participantIndex % 10;
       vote.confidenceValue = bucket < 8 ? randomConfidenceValue(4, 5) : randomConfidenceValue(1, 3);
     } else if (metadata.numericTwoRounds === true) {
