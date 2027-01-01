@@ -247,6 +247,31 @@ async function teacherScreen(page, screenshots, name) {
   await page.mouse.move(1, 1);
 }
 
+async function checkWestermannIllustrations(page, dark) {
+  const book = page.locator('.school-cover img');
+  assert.equal(
+    await book.getAttribute('src'),
+    'assets/icons/westermann-book' + (dark ? '-dark' : '') + '.svg',
+  );
+  const bookmark = await book.evaluate(async (image) => {
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0, 64, 64);
+    return [...ctx.getImageData(45, 18, 1, 1).data];
+  });
+  assert.deepEqual(bookmark, [201, 35, 49, 255]);
+  const cards = page.locator('.school-cards');
+  assert.deepEqual(
+    await cards.evaluate((svg) => [
+      getComputedStyle(svg.querySelector('g rect:nth-of-type(2)')).fill,
+      getComputedStyle(svg.querySelector('g path')).stroke,
+      getComputedStyle(svg.querySelector(':scope > path')).fill,
+    ]),
+    ['rgb(201, 35, 49)', 'rgb(255, 255, 255)', 'rgb(201, 35, 49)'],
+  );
+}
+
 async function assertInstanceBackground(page, school) {
   if (school) {
     const surfaces = await page
@@ -815,6 +840,8 @@ async function browserCheck(browser, instance, lesson, school) {
             await page.locator('html.' + mode).waitFor();
             assert.equal(await page.evaluate(() => localStorage.getItem('home-theme')), mode);
             await checkHeader(page, branding, mode === 'dark');
+            if (branding.design?.homeBrand?.light === '/publisher-assets/westermann-grau.png')
+              await checkWestermannIllustrations(page, mode === 'dark');
           }
           const { qa, quickFeedback } = instance.profile.features;
           const hint = page.locator('.school-teacher__hint');

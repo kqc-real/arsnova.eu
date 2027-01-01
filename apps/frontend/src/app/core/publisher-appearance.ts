@@ -3,7 +3,7 @@ import { DestroyRef, Injectable, LOCALE_ID, computed, effect, inject, signal } f
 import type { PublisherDesign, PublisherPresentation } from '@arsnova/shared-types';
 import { getEffectiveLocale, localeIdToSupported } from './locale-from-path';
 import { ThemePresetService } from './theme-preset.service';
-import { getInstanceName } from './instance-name';
+import { getInstanceName, isClickTestServer } from './instance-name';
 import { sessionCodeAriaLabel } from './session-code-aria';
 
 const families = {
@@ -71,8 +71,17 @@ export class PublisherAppearance {
   readonly homeBrand = computed(() => this.design()?.homeBrand?.[this.dark() ? 'dark' : 'light']);
   readonly logo = computed(() => {
     const brand = this.profile()?.branding;
-    if (brand?.design?.logoDarkPath && this.dark()) return brand.design.logoDarkPath;
-    return brand?.logoPath ?? (this.schoolbook() ? 'assets/icons/schoolbook.svg' : undefined);
+    const path = (this.dark() && brand?.design?.logoDarkPath) || brand?.logoPath;
+    // Nur das mitgelieferte Westermann-Buch erhält das rote Lesezeichen.
+    if (
+      isClickTestServer() &&
+      brand?.design?.homeBrand?.light === '/publisher-assets/westermann-grau.png'
+    ) {
+      if (path === '/publisher-assets/buch-192.png') return 'assets/icons/westermann-book.svg';
+      if (path === '/publisher-assets/buch-nacht.png')
+        return 'assets/icons/westermann-book-dark.svg';
+    }
+    return path ?? (this.schoolbook() ? 'assets/icons/schoolbook.svg' : undefined);
   });
   // Die Wort-Bild-Marke enthält bereits den Namen. Beide Bestandteile müssen erlaubt sein.
   readonly classroomBrand = computed(() => {

@@ -111,6 +111,9 @@ html:root .app-layout.app-layout--click-theme {
   }
 
   app-home .school-cover {
+    --school-accent: #c92331;
+    --school-on-accent: #ffffff;
+
     color: light-dark(#073e4d, #f0feff);
     border-inline-start-color: transparent;
     background:

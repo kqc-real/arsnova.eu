@@ -249,7 +249,7 @@ Seitennavigation erreichbar.
 
 ## Schulbuchprofil
 
-Auf allen Seiten von arsnova.click kapselt `.app-layout--click-theme` die hellen und dunklen Farbpaare in [`_click-theme.scss`](../../apps/frontend/src/styles/_click-theme.scss). `--click-paper` und `--click-line` bestimmen die Flächen und Konturen, `--click-ink` die Akzente. `--click-arc`, `--click-wave`, `--click-edge` und `--click-dots` zeichnen den dekorativen Hintergrund. Bei erzwungenen Systemfarben entfällt das Muster.
+Auf allen Seiten von arsnova.click kapselt `.app-layout--click-theme` die hellen und dunklen Farbpaare in [`_click-theme.scss`](../../apps/frontend/src/styles/_click-theme.scss). `--click-paper` und `--click-line` bestimmen die Flächen und Konturen, `--click-ink` die Akzente. `--click-arc`, `--click-wave`, `--click-edge` und `--click-dots` zeichnen den dekorativen Hintergrund. Bei erzwungenen Systemfarben entfällt das Muster. Für die Quizkarten der Begrüßung steuern `--school-accent` und `--school-on-accent` das W-Rot und Weiß. Die beiden Buchsymbole `westermann-book.svg` und `westermann-book-dark.svg` verwenden dasselbe Rot für das Lesezeichen.
 
 Die Klasse `html.schoolbook` folgt dem öffentlichen Profilfeld `appearance`. Sie kapselt Material-Farbrollen für beide Farbschemata. `--school-paper` und `--school-ink` bilden das Flächen- und Textpaar, `--school-mark` dient der dekorativen Markierung und `--school-heading` den Überschriften. Komponenten verwenden weiterhin die Material-Rollen. Das Profil ändert weder die persönliche Preset-Wahl noch die Bewegungspräferenz.
 
