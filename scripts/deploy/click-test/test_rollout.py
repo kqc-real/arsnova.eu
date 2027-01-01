@@ -368,6 +368,63 @@ class PlanTest(unittest.TestCase):
             self.assertEqual(cmd.call_count, 1)
             self.assertIn("BEGIN READ ONLY", cmd.call_args.kwargs["stdin"])
 
+    def test_open_session_requires_compatible_release_and_all_connection_checks(self):
+        ids = {key: key for key in ("postgres", *r.APPS, "yjs-relay")}
+        first, second = "a" * 64, "b" * 64
+        with (patch.object(r, "database_status") as status, patch.object(r, "command") as command,
+              patch.object(r.time, "sleep")):
+            status.return_value = "open:" + first
+            with self.assertRaisesRegex(RuntimeError, "geschlossene Sitzungen"):
+                r.idle(ids)
+            command.assert_not_called()
+            status.side_effect = ["probe", "open:" + first + "," + second]
+            baseline = r.idle(ids, None)
+            self.assertEqual(baseline, {first, second})
+            self.assertEqual([c.args[3] for c in command.call_args_list], [*r.APPS, "yjs-relay"])
+            self.assertIn(r.FEEDBACK, command.call_args_list[0].kwargs["stdin"])
+            self.assertIn("const checkActivity=true", command.call_args_list[0].kwargs["stdin"])
+            self.assertTrue(all(r.CONNECTIONS in c.kwargs["stdin"] for c in command.call_args_list))
+            status.side_effect = None
+            self.assertEqual(r.idle(ids, baseline), {first})  # zweite Sitzung abgelaufen
+            command.side_effect = RuntimeError("busy")
+            with self.assertRaisesRegex(RuntimeError, "aktive Verbindung"):
+                r.idle(ids, baseline)
+            command.reset_mock()
+            for value in ("f", "", "open:", "open:garbage", "open:" + first + ",", "probe"):
+                with self.subTest(value=value), self.assertRaises(RuntimeError):
+                    status.return_value = value
+                    r.idle(ids, None)
+            command.assert_not_called()
+
+    def test_http_presence_and_countdown_block_until_expiry(self):
+        subprocess.run(
+            ["node", "--input-type=module", "-"],
+            input=r.ACTIVITY + """
+import assert from "node:assert/strict";
+const now = 1000000;
+const signals = new Map();
+const redis = {
+  async scan(cursor, ...args) {
+    assert.deepEqual(args, ["MATCH", "presence:session:*", "COUNT", 200]);
+    return cursor === "0" ? ["1", []] : ["0", ["presence:session:one"]];
+  },
+  async zcount(key, cutoff, max) {
+    assert.equal(max, "+inf");
+    return Number(signals.get(key) >= cutoff);
+  },
+};
+for (const [key, window] of [["presence:session:one", 180000], ["load:countdown:sessions", 360000]]) {
+  signals.set(key, now - window + 1);
+  assert.equal(await recentlyActive(redis, now), true);
+  assert.equal(await recentlyActive(redis, now + 2), false);
+  signals.clear();
+}
+await assert.rejects(recentlyActive({...redis, scan: async () => { throw Error("offline"); }}, now));
+""",
+            text=True,
+            check=True,
+        )
+
     def test_loopback_readiness_and_external_connections(self):
         # Exakt die JavaScript-Prüfung aus dem Container auf Linux-Socketzeilen ausführen.
         subprocess.run(
@@ -551,6 +608,7 @@ class SwitchTest(unittest.TestCase):
         ctx.enter_context(patch.dict(os.environ, {"CLICK_ROLLBACK_FROM": ""}))
         self.requested = ctx.enter_context(patch.object(r, "requested", return_value=(TARGET, False)))
         self.deployed = ctx.enter_context(patch.object(r, "deployed", return_value=BEFORE))
+        self.real_idle = r.idle
         self.prepare_copy = r.prepare_videos
         for name in (
             "local_image",
@@ -638,7 +696,7 @@ class SwitchTest(unittest.TestCase):
         self.public.return_value = 9
         self.command.side_effect = [json.dumps(preview), "", '{"version":9}', ""]
         r.switch_profile("profile-activate", TARGET, ids, profile, "gateway-id", line(TARGET))
-        self.assertEqual(self.idle.call_args_list, [call(ids), call(ids)])
+        self.assertEqual(self.idle.call_args_list, [call(ids), call(ids, frozenset())])
         self.assertEqual(self.command.call_args_list[1], call("docker", "stop", "-t", "15", "gateway-id"))
         self.inspect.assert_called_once_with("gateway-id", "State.Running")
         self.assertEqual(json.loads(self.command.call_args_list[2].kwargs["stdin"]),
@@ -822,6 +880,78 @@ class SwitchTest(unittest.TestCase):
             r.switch_profile("profile-activate", TARGET, self.services.return_value, profile, "gateway-id", line(TARGET))
         self.command.assert_called_with("docker", "start", "gateway-id")
         self.public.assert_called_once_with(TARGET)
+
+    def prepare_open_session(self, states):
+        guards = ExitStack()
+        self.addCleanup(guards.close)
+        self.public.return_value = 14
+        self.requested.return_value = (TARGET, r.RESTORE)
+        self.services.return_value.update({"app-b": "b", "yjs-relay": "relay"})
+        self.replace_services.return_value = self.services.return_value.copy()
+        self.video_manifest.return_value = {}
+        self.idle.side_effect = self.real_idle
+        guards.enter_context(patch.object(r, "verified_profile"))
+        guards.enter_context(patch.object(r, "database_status", side_effect=states))
+        self.stage = guards.enter_context(patch.object(r, "quiz_stage", return_value=r.RESTORE))
+        self.migrate = guards.enter_context(patch.object(r, "migrate_quiz"))
+
+    def test_compatible_update_preserves_open_sessions_and_checks_after_replacement(self):
+        state = "open:" + "a" * 64
+        self.prepare_open_session([state] * 3)
+        r.operate("activate")
+        self.assertEqual([c.args[1] for c in self.idle.call_args_list], [None, {"a" * 64}, {"a" * 64}])
+        self.migrate.assert_not_called()
+        self.replace_services.assert_called_once()
+        self.persist.assert_called_once_with(line(BEFORE), line(TARGET))
+        self.public.assert_called_with(TARGET)
+
+    def test_new_or_changed_session_behind_gateway_reopens_previous_release(self):
+        self.prepare_open_session(["open:" + "a" * 64, "open:" + "b" * 64])
+        with self.assertRaisesRegex(RuntimeError, "geänderte Sitzung"):
+            r.operate("activate")
+        self.replace_services.assert_not_called()
+        self.persist.assert_not_called()
+        self.command.assert_called_with("docker", "start", "gateway-id")
+        self.public.assert_called_with(BEFORE)
+
+    def test_new_session_after_empty_snapshot_is_not_accepted(self):
+        self.prepare_open_session(["t", "open:" + "a" * 64])
+        with self.assertRaisesRegex(RuntimeError, "geschlossene Sitzungen"):
+            r.operate("activate")
+        self.replace_services.assert_not_called()
+        self.public.assert_called_with(BEFORE)
+
+    def test_schema_drift_while_closing_does_not_run_migration(self):
+        self.prepare_open_session(["open:" + "a" * 64] * 2)
+        self.stage.side_effect = [r.RESTORE, r.PROTECTION]
+        with self.assertRaisesRegex(RuntimeError, "Schemastand"):
+            r.operate("activate")
+        self.migrate.assert_not_called()
+        self.replace_services.assert_not_called()
+        self.public.assert_called_with(BEFORE)
+
+    def test_explicit_rollback_and_migration_still_require_no_open_sessions(self):
+        self.prepare_open_session(["open:" + "a" * 64] * 2)
+        os.environ["CLICK_ROLLBACK_FROM"] = BEFORE.sha
+        with self.assertRaisesRegex(RuntimeError, "geschlossene Sitzungen"):
+            r.operate("rollback")
+        self.inspect.side_effect = [True]
+        self.stage.return_value = r.PROTECTION
+        self.command.return_value = r.PROTECTION_TREE
+        with self.assertRaisesRegex(RuntimeError, "geschlossene Sitzungen"):
+            r.operate("activate")
+        self.migrate.assert_not_called()
+        self.replace_services.assert_not_called()
+        self.assertFalse(any(c.args[:2] == ("docker", "stop") for c in self.command.call_args_list))
+
+    def test_failed_upgrade_restores_previous_release_with_same_open_session(self):
+        self.prepare_open_session(["open:" + "a" * 64] * 3)
+        self.replace_services.side_effect = [RuntimeError("not ready"), self.services.return_value]
+        with self.assertRaisesRegex(RuntimeError, "not ready"):
+            r.operate("activate")
+        self.assertEqual([c.args[0] for c in self.replace_services.call_args_list], [TARGET, BEFORE])
+        self.persist.assert_not_called()
+        self.public.assert_called_with(BEFORE)
 
     def test_class_started_between_checks(self):
         self.idle.side_effect = [None, RuntimeError("busy")]
