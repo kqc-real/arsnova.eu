@@ -91,3 +91,9 @@ a {
     align-items: start;
   }
 }
+
+:host-context(.app-layout--click) h2 {
+  justify-self: stretch;
+  min-inline-size: 0;
+  hyphens: manual;
+}

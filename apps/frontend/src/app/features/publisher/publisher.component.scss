@@ -35,3 +35,23 @@ button {
 .publisher-error {
   color: var(--mat-sys-error);
 }
+
+.password-actions {
+  display: contents;
+}
+:host-context(.app-layout--click) {
+  .l-page > [role='status']:empty {
+    display: none;
+  }
+  .password-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+  button,
+  a {
+    height: auto;
+    white-space: normal;
+  }
+}

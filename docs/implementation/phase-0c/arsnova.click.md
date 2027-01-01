@@ -4,6 +4,14 @@
 
 **Teststand V2.** [Revision 14](../../../deploy/production/profiles/arsnova.click.json) schaltet die [einfache Redaktion](0c.1a-einfache-redaktion.md) für das persönliche Konto ein. [Revision 13](../../../deploy/production/profiles/rollback/arsnova.click-13.json) entfernt den Link zum Verlagsportal auf der Startseite in allen fünf Sprachen. [Revision 12](../../../deploy/production/profiles/rollback/arsnova.click-12.json) ergänzt gegenüber [Revision 11](../../../deploy/production/profiles/rollback/arsnova.click-11.json) nur die Unterrichtsdemo. Seit Revision 11 zeigt der Nachbesprechungsplan das rote Westermann-W auf dem Deckblatt. Seit Revision 10 beschränkt sich die [Schulbuchoberfläche](0c.1-startschutz.md) auf Quiz. Gegenüber [Revision 9](../../../deploy/production/profiles/rollback/arsnova.click-9.json) entfallen Fragenwand, Blitzlicht und die Wahl »Spielerisch« oder »Seriös«. Die Ankündigungen bleiben aus. Hell und Dunkel mit passender Wortmarke sowie die Sprachwahl bleiben erreichbar. Die Lehrkraft löst gemeinsam auf. Die Redaktion kann je Quiz Passwort, Token oder offenen Start wählen. Standard ist das Passwort.
 
+## Redaktion und Kontakt im Testbetrieb
+
+Nur auf `arsnova.click` und `www.arsnova.click` halten Kopfzeile und Editoraktionen beim Scrollen Abstand zum Inhalt. Die Eingabehinweise und die Hilfe unterscheiden zwischen Unterricht, Teilnahme und Redaktion.
+
+»Änderungen speichern« ist nur bei offenen Änderungen aktiv. Wer die Reihenfolge, die Aktivierung der Fragen oder die Lernziele auf den zuletzt geladenen oder gespeicherten Stand zurücksetzt, kann das Quiz ohne Rückfrage verlassen. Wer einen unveränderten Entwurf mit mindestens einer aktiven Frage freigeben oder dessen Zugriff ändern möchte, wählt in der einfachen Redaktion »Veröffentlichung und Quizlink«. Bei Änderungen bleibt die Freigabe über den Speicherdialog möglich.
+
+Unter »Mehr → Kontakt« erscheint bei aktiviertem Versand dasselbe Formular wie auf arsnova.eu. Fehlt im isolierten Testbetrieb die [Versandkonfiguration](../../ENVIRONMENT.md#kontaktformular) oder ist die Verfügbarkeit unbekannt, öffnet »Kontaktformular auf arsnova.eu öffnen« das Formular in der gewählten Sprache. Wird der Versand erst beim Absenden als deaktiviert gemeldet, bleibt die Eingabe zum Kopieren erhalten und der Link erscheint ebenfalls. Die Testseite überträgt dabei keine Formulardaten. Bei unklarer Zustellung bleibt die Warnung vor erneutem Versand sichtbar.
+
 ## Vier Einstiege ins Demo-Quiz
 
 Unter »Für Lehrkräfte und Redaktion« auf der Startseite und in der Buchvorschau führt ein eigener Link zur Demo. Für das Verlagsportal und für Fortbildungen lässt sich die Adresse `https://arsnova.click/de/demo` dort kopieren oder als QR-Code herunterladen. Das Sprachpräfix kann auch `en`, `fr`, `es` oder `it` sein.
@@ -17,7 +25,7 @@ Unter »Für Lehrkräfte und Redaktion« auf der Startseite und in der Buchvorsc
 
 Ein Freitagsquiz zu aktuellen Themen kann auf der Verlagswebsite stehen. Ein Quiz zu einem Kapitel kann dort verlinkt oder als QR-Code im Buch abgedruckt sein. In beiden Fällen kopiert die Redaktion nach der Freigabe denselben **Quizlink** für das jeweilige Quiz. Bei einer Korrektur bleibt die Adresse gültig.
 
-Die Lehrkraft öffnet die **Quizvorschau**, prüft die Fragen und startet ihre Klasse. Erst jetzt entsteht der **Session-Link** für die Lernenden. Eine weitere Klasse erhält ihren eigenen Zugang. Bereits gestartete Klassen behalten ihren Stand.
+Die Lehrkraft öffnet den Quizlink, prüft die Fragen in der Vorschau und wählt »Warteraum öffnen«. Erst jetzt entsteht der **Session-Link** für die Lernenden. Eine weitere Klasse erhält ihren eigenen Zugang. Bereits gestartete Klassen behalten ihren Stand.
 
 ## Fragetypen im Angebotsentwurf
 

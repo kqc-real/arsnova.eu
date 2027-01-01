@@ -2682,3 +2682,20 @@
     }
   }
 }
+
+:host-context(.app-layout--click).route-home {
+  .l-page:first-child {
+    margin-top: 0;
+    padding-block: 0;
+  }
+  .home-main {
+    gap: clamp(0.75rem, 2.5svh, 1.5rem);
+  }
+  .home-hero-band:has(.school-cover) {
+    --click-cover-offset: 0px;
+    margin-block: 0;
+  }
+  .home-code-prompt {
+    min-height: 0;
+  }
+}

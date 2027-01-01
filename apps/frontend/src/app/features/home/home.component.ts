@@ -49,7 +49,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { clearHostToken, hasHostToken } from '../../core/host-session-token';
 import { setHostToken, setPendingHostSessionCode, trpc } from '../../core/trpc.client';
-import { getInstanceName } from '../../core/instance-name';
+import { getInstanceName, isClickTestServer } from '../../core/instance-name';
 import { InstanceCreateAccessService } from '../../core/instance-create-access.service';
 import {
   forgetHostedSessionOnThisDevice,
@@ -236,6 +236,7 @@ function isFinishedWithoutJoinableQa(resolution: {
   styleUrls: ['../../shared/styles/dialog-title-header.scss', './home.component.scss'],
 })
 export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly clickInstance = isClickTestServer();
   readonly appearance = inject(PublisherAppearance);
   readonly classroomHint = computed(() => {
     const live = this.appearance.texts()?.learner?.live;

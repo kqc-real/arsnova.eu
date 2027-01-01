@@ -128,28 +128,70 @@ describe('ContactPageComponent', () => {
     expect(root.querySelector('form')).not.toBeNull();
   });
 
-  it('retains the draft and offers the imprint if sending was disabled in the meantime', async () => {
-    mutate.mockRejectedValue(
-      new TRPCClientError('Unavailable', {
-        result: {
-          error: {
-            code: -32012,
-            message: 'Unavailable',
-            data: { code: 'PRECONDITION_FAILED', httpStatus: 412 },
+  it.for(['arsnova.eu', 'arsnova.click', 'www.arsnova.click'])(
+    'retains the draft and offers the correct alternative after HTTP 412 on %s',
+    async (host, { onTestFinished }) => {
+      const meta = document.createElement('meta');
+      meta.name = 'arsnova-instance-url';
+      meta.content = 'https://' + host;
+      document.head.append(meta);
+      const url = window.location.href;
+      window.history.replaceState({}, '', '/fr/legal/contact');
+      onTestFinished(() => {
+        meta.remove();
+        window.history.replaceState({}, '', url);
+      });
+      mutate.mockRejectedValue(
+        new TRPCClientError('Unavailable', {
+          result: {
+            error: {
+              code: -32012,
+              message: 'Unavailable',
+              data: { code: 'PRECONDITION_FAILED', httpStatus: 412 },
+            },
           },
-        },
-      }),
-    );
-    const { fixture, root, email, message, enter, submit } = await render();
-    enter(email, 'person@example.org');
-    enter(message, 'Meine Frage');
-    submit();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(message.value).toBe('Meine Frage');
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('derzeit nicht verfügbar');
-    expect(root.querySelector('a[href*="imprint"]')).not.toBeNull();
-  });
+        }),
+      );
+      const { fixture, root, email, message, enter, submit } = await render();
+      enter(email, 'person@example.org');
+      enter(message, 'Meine Frage');
+      submit();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(message.value).toBe('Meine Frage');
+      expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+        'derzeit nicht verfügbar',
+      );
+      expect(email.value).toBe('person@example.org');
+      const link = () => root.querySelector('a[href^="https://arsnova.eu/"]');
+      if (host === 'arsnova.eu') {
+        expect(root.querySelector('a[href*="imprint"]')).not.toBeNull();
+        expect(link()).toBeNull();
+        enter(email, 'invalid');
+        submit();
+        expect(root.querySelector('a[href*="imprint"]')).toBeNull();
+      } else {
+        expect(link()?.getAttribute('href')).toBe('https://arsnova.eu/fr/legal/contact');
+        enter(email, 'invalid');
+        submit();
+        expect(link()?.getAttribute('href')).toBe('https://arsnova.eu/fr/legal/contact');
+        enter(email, 'person@example.org');
+        expect(root.querySelector('form')).not.toBeNull();
+        mutate.mockRejectedValueOnce(new Error('offline'));
+        submit();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(link()).toBeNull();
+        expect(message.value).toBe('Meine Frage');
+        expect(message.readOnly).toBe(true);
+        expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+          'Bitte sende sie nicht erneut.',
+        );
+        submit();
+        expect(mutate).toHaveBeenCalledTimes(2);
+      }
+    },
+  );
 
   it.each(['BAD_GATEWAY', 'CONFLICT', undefined])(
     'preserves an uncertain draft without resending (%s)',
@@ -185,6 +227,33 @@ describe('ContactPageComponent', () => {
       expect(message.value).toBe('');
       expect(root.querySelector('mat-error')).toBeNull();
       expect(document.activeElement).toBe(email);
+    },
+  );
+  it.each([true, false])(
+    'uses the same form on arsnova.click when enabled (%s)',
+    async (enabled) => {
+      const meta = document.createElement('meta');
+      meta.name = 'arsnova-instance-url';
+      meta.content = 'https://arsnova.click';
+      document.head.append(meta);
+
+      query.mockResolvedValue({ enabled });
+      const { root, email, message, enter, submit } = await render().finally(() => meta.remove());
+      const link = root.querySelector('a[href^="https://arsnova.eu/"]');
+      if (enabled) {
+        expect(link).toBeNull();
+        mutate.mockResolvedValue({ ok: true });
+        enter(email, 'test@example.org');
+        enter(message, 'Meine Frage');
+        submit();
+        expect(mutate).toHaveBeenCalledOnce();
+      } else {
+        expect(root.querySelector('form')).toBeNull();
+        expect(link?.getAttribute('href')).toMatch(
+          /^https:\/\/arsnova\.eu\/(de|en)\/legal\/contact$/,
+        );
+        expect(mutate).not.toHaveBeenCalled();
+      }
     },
   );
 });

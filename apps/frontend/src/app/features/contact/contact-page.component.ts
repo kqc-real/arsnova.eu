@@ -1,9 +1,12 @@
+import { getEffectiveLocale, localeIdToSupported } from '../../core/locale-from-path';
+import { isClickTestServer } from '../../core/instance-name';
 import { isPlatformBrowser, Location } from '@angular/common';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   Component,
   ElementRef,
   HostListener,
+  LOCALE_ID,
   inject,
   OnInit,
   PLATFORM_ID,
@@ -49,6 +52,12 @@ import { dismissContentPage, shouldDeferContentPageEscape } from '../../shared/c
   ],
 })
 export class ContactPageComponent implements OnInit {
+  readonly clickInstance = isClickTestServer();
+  readonly projectContact = this.clickInstance
+    ? 'https://arsnova.eu/' +
+      getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID))) +
+      '/legal/contact'
+    : null;
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -78,6 +87,7 @@ export class ContactPageComponent implements OnInit {
     'checking',
   );
   protected readonly deliveryUncertain = signal(false);
+  protected readonly sendingDisabled = signal(false);
   protected readonly status = signal('');
   protected readonly error = signal('');
 
@@ -116,6 +126,7 @@ export class ContactPageComponent implements OnInit {
     }
 
     const formDirective = this.formDirective();
+    this.sendingDisabled.set(false);
     this.pending.set(true);
     this.status.set($localize`:@@contact.sending:Deine Nachricht wird gesendet.`);
     try {
@@ -136,6 +147,8 @@ export class ContactPageComponent implements OnInit {
           $localize`:@@contact.inProgress:Deine Nachricht wird möglicherweise noch verarbeitet. Bitte sende sie nicht erneut.`,
         );
       } else if (code === 'PRECONDITION_FAILED') {
+        // Das bereits ausgefüllte Formular bleibt zum Kopieren der Nachricht sichtbar.
+        this.sendingDisabled.set(this.clickInstance);
         this.error.set(
           $localize`:@@contact.disabled:Das Kontaktformular ist derzeit nicht verfügbar.`,
         );

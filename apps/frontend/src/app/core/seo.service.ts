@@ -6,7 +6,7 @@ import { type UrlTree, Router } from '@angular/router';
 import type { SupportedLocale } from './locale-from-path';
 import { localeIdToSupported, SUPPORTED_LOCALES } from './locale-from-path';
 import { resolveSeoForPath, type SeoRoutePayload } from './seo-route-meta';
-import { getInstanceName, getInstanceOrigin } from './instance-name';
+import { getInstanceName, getInstanceOrigin, isClickTestServer } from './instance-name';
 import { instanceTitlePrefix, publisherHomeMetadata } from '@arsnova/shared-types';
 
 import { podcasts, podcastFile } from './podcast';
@@ -63,7 +63,9 @@ export class SeoService {
       pathRest === '/' ? publisherHomeMetadata(this.appearance.profile(), locale, origin) : null;
     if (this.appearance.whiteLabel()) {
       const texts = this.appearance.texts();
-      payload.title = (texts?.title ? texts.title + ' · ' : '') + this.appearance.name();
+      const page =
+        (isClickTestServer(this.instanceName) && clickPageTitle(pathRest)) || texts?.title;
+      payload.title = (page ? page + ' · ' : '') + this.appearance.name();
       payload.description = texts?.subtitle ?? this.appearance.name();
     }
     if (home?.title) payload.title = home.title;
@@ -316,4 +318,24 @@ function bcp47ForLocale(locale: SupportedLocale): string {
     es: 'es-ES',
   };
   return map[locale];
+}
+
+function clickPageTitle(path: string): string | undefined {
+  const page = path.replace(/\/+$/, '');
+  if (page === '/publisher/login') return $localize`:@@publisher.title:Verlagsredaktion`;
+  if (page.startsWith('/publisher/book/')) return $localize`:@@lesson.quizPreview:Quizvorschau`;
+  if (page === '/demo') return $localize`:@@demo.title:Unterrichtsquiz kennenlernen`;
+  if (page === '/help') return $localize`:@@help.pageTitle:Hilfe & Einstieg`;
+  if (page === '/legal/contact') return $localize`:@@contact.title:Kontakt`;
+  if (page === '/legal/imprint') return $localize`:@@app.footer.imprint:Impressum`;
+  if (page === '/legal/privacy') return $localize`:@@legal.pageTitlePrivacy:Datenschutzerklärung`;
+  if (page === '/legal/accessibility')
+    return $localize`:@@legal.pageTitleAccessibility:Barrierefreiheit`;
+  if (page.startsWith('/publisher/quiz/') || page.startsWith('/demo/editor')) {
+    if (page.endsWith('/preview')) return $localize`:@@lesson.quizPreview:Quizvorschau`;
+    if (/^\/publisher\/quiz\/[^/]+$/.test(page)) return $localize`:@@simple.mine:Meine Quizze`;
+    if (page.endsWith('/release')) return $localize`:@@click.link:Quizlink`;
+    return $localize`:@@click.edit:Quiz bearbeiten`;
+  }
+  return undefined;
 }

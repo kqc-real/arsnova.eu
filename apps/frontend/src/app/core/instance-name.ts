@@ -15,7 +15,7 @@ export function getInstanceName(): InstanceName {
   return resolveInstanceName(getInstanceOrigin());
 }
 
-export function isClickTestServer(name: InstanceName): boolean {
+export function isClickTestServer(name: InstanceName = getInstanceName()): boolean {
   return name === 'arsnova.click' || name === 'www.arsnova.click';
 }
 

@@ -23,6 +23,7 @@ export interface SimpleSaveData {
   status: PublisherProtectionStatus;
   active: boolean;
   publishable: boolean;
+  linkOnly?: boolean;
 }
 export type SimpleChoice = PublisherSimpleRelease['protection'] | null;
 
@@ -49,9 +50,15 @@ export type SimpleChoice = PublisherSimpleRelease['protection'] | null;
   template: `
     <h2 mat-dialog-title class="dialog-title-header">
       <span class="dialog-title-header__icon" aria-hidden="true"><mat-icon>link</mat-icon></span>
-      <span class="dialog-title-header__copy"
-        ><span class="dialog-title-header__heading" i18n="@@simple.save">Quiz speichern</span></span
-      >
+      <span class="dialog-title-header__copy">
+        @if (data.linkOnly) {
+          <span class="dialog-title-header__heading" i18n="@@book.title"
+            >Veröffentlichung und Quizlink</span
+          >
+        } @else {
+          <span class="dialog-title-header__heading" i18n="@@simple.save">Quiz speichern</span>
+        }
+      </span>
     </h2>
     <mat-dialog-content>
       @if (data.publishable) {
@@ -113,9 +120,11 @@ export type SimpleChoice = PublisherSimpleRelease['protection'] | null;
       >
         Abbrechen
       </button>
-      <button matButton="outlined" type="button" [mat-dialog-close]="null" i18n="@@simple.draft">
-        Nur Entwurf speichern
-      </button>
+      @if (!data.linkOnly) {
+        <button matButton="outlined" type="button" [mat-dialog-close]="null" i18n="@@simple.draft">
+          Nur Entwurf speichern
+        </button>
+      }
       @if (data.publishable) {
         <button matButton="filled" type="button" (click)="save()" i18n="@@simple.release">
           Speichern und Quizlink erhalten

@@ -163,6 +163,34 @@ describe('HelpComponent', () => {
     expect(spy).toHaveBeenCalledOnce();
   });
 
+  it('erklärt auf arsnova.click das Unterrichtsquiz und hält die Anker erreichbar', async ({
+    onTestFinished,
+  }) => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+    onTestFinished(() => meta.remove());
+    const fixture = await createFixture();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#help-host')?.textContent).toContain('Warteraum');
+    expect(root.querySelector('#help-participant')?.textContent).toContain('Lehrkraft');
+    expect(root.textContent).not.toContain('Ich leite eine Veranstaltung');
+    expect(root.querySelector('#help-editor-title')).toBeNull();
+    fixture.componentInstance.appearance.apply({
+      version: 14,
+      locales: ['de'],
+      editorialAccess: true,
+      creation: 'EDITORIAL',
+      demoMode: 'LIVE',
+      branding: { name: 'Beispiel', logoKey: 'quiz', primaryColor: '#006a65' },
+    });
+    fixture.detectChanges();
+    expect(root.querySelector('#help-editor-title')?.textContent).toContain('Ich erstelle Quizze');
+    expect(root.querySelector('a[href$="/publisher/login"]')).not.toBeNull();
+    expect(root.querySelector('a[href$="/demo"]')).not.toBeNull();
+  });
+
   it('rendert beide Rollenkarten mit locale-sicheren Ankerzielen', async () => {
     const fixture = await createFixture();
     const root = fixture.nativeElement as HTMLElement;

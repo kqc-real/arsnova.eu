@@ -248,6 +248,15 @@ describe('0b.3 · Verlagsadapter', () => {
     await workspace.open(id);
     const dialog = TestBed.inject(MatDialog);
     const open = vi.spyOn(dialog, 'open');
+    const linkOnly = workspace.save('link');
+    fixture.detectChanges();
+    expect(dialog.openDialogs[0]!.componentInstance.data.linkOnly).toBe(true);
+    expect(globalThis.document.querySelector('mat-dialog-actions')?.textContent).not.toContain(
+      'Nur Entwurf speichern',
+    );
+    dialog.openDialogs[0]!.close(null);
+    expect(await linkOnly).toBe(false);
+    expect(api.saveQuiz.mutate).not.toHaveBeenCalled();
     const cancel = workspace.save();
     expect(workspace.busy()).toBe(true);
     dialog.closeAll();
@@ -260,7 +269,7 @@ describe('0b.3 · Verlagsadapter', () => {
       simple: { address, policyRevision: 2 },
       startProtection: protection,
     });
-    const saving = workspace.save();
+    const saving = workspace.save('link');
     const ref = dialog.openDialogs[0]!;
     expect(open).toHaveBeenCalledWith(
       PublisherSimpleSaveComponent,

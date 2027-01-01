@@ -296,4 +296,39 @@ describe('Verlagszugang', () => {
     expect(component.identity()).toBeNull();
     expect(sessionStorage.getItem(key)).toBeNull();
   });
+  it('zeigt auf arsnova.click Pflichtfeldfehler am Passwort und fokussiert das Feld', async ({
+    onTestFinished,
+  }) => {
+    const meta = document.createElement('meta');
+    meta.name = 'arsnova-instance-url';
+    meta.content = 'https://arsnova.click';
+    document.head.append(meta);
+    onTestFinished(() => meta.remove());
+    const { field, root, save, fixture } = await passwordForm();
+    expect(root.querySelector('form')?.noValidate).toBe(true);
+    expect(root.textContent).toContain('Aktuelles Passwort');
+    expect(root.textContent).toContain('Neues Passwort bestätigen');
+    save('');
+    expect(document.activeElement).toBe(field('currentPassword'));
+    expect(field('currentPassword').getAttribute('aria-errormessage')).toBe('publisher-error');
+    expect(root.querySelector('mat-form-field #publisher-error')?.textContent).toContain(
+      'Gib dein aktuelles Passwort ein.',
+    );
+    field('currentPassword').dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelector('#publisher-error')).toBeNull();
+    save('alt', 'ein neues langes Passwort', '');
+    expect(document.activeElement).toBe(field('confirmation'));
+    expect(root.querySelector('#publisher-error')?.textContent).toContain(
+      'Bestätige dein neues Passwort.',
+    );
+    expect(api.changePassword.mutate).not.toHaveBeenCalled();
+  });
+
+  it('belässt die Formulartexte auf arsnova.eu', async () => {
+    const { root } = await passwordForm();
+    expect(root.querySelector('form')?.noValidate).toBe(false);
+    expect(root.textContent).toContain('Bisheriges Passwort');
+    expect(root.textContent).toContain('Passwort speichern');
+  });
 });

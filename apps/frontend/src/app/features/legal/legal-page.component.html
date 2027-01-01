@@ -50,6 +50,16 @@
             </h1>
           </span>
         </header>
+        @if (clickInstance && (slug() === 'imprint' || slug() === 'privacy')) {
+          <p>
+            <span i18n="@@click.legalNote"
+              >Du bist auf der Testseite arsnova.click. Die folgenden Angaben beziehen sich auf
+              arsnova.eu. Fragen zur Testseite kannst du an das Projektteam richten.</span
+            >
+            <br />
+            <a href="mailto:mail@arsnova.eu">mail&#64;arsnova.eu</a>
+          </p>
+        }
         @if (loading()) {
           <p class="legal-loading" i18n>Wird geladen…</p>
         } @else if (error()) {

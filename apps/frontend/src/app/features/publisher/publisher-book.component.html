@@ -7,7 +7,13 @@
       <strong>{{ appearance.name() }}</strong>
     </div>
   }
-  <h1 i18n="@@lesson.quizPreview">Quizvorschau</h1>
+  <h1>
+    @if (clickInstance) {
+      <span i18n="@@click.prepare">Quiz für den Unterricht vorbereiten</span>
+    } @else {
+      <span i18n="@@lesson.quizPreview">Quizvorschau</span>
+    }
+  </h1>
   <p #notice role="status" aria-live="polite" tabindex="-1">
     @if (busy()) {
       <span i18n="@@publisher.pending">Bitte warten …</span>
@@ -25,7 +31,15 @@
     } @else if (message()) {
       {{ message() }}
     } @else if (info()?.canPreview) {
-      <span i18n="@@lesson.available">Prüfe das Quiz, bevor du es mit deiner Klasse startest.</span>
+      @if (clickInstance && info()?.mode === 'PASSWORD') {
+        <span i18n="@@click.enterQuizPassword"
+          >Gib das Quizpasswort ein, um die Fragen anzusehen.</span
+        >
+      } @else {
+        <span i18n="@@lesson.available"
+          >Prüfe das Quiz, bevor du es mit deiner Klasse startest.</span
+        >
+      }
     } @else {
       <span i18n="@@book.wait"
         >Der Quizlink ist freigegeben. Der Unterrichtsstart ist noch nicht verfügbar.</span
@@ -51,7 +65,7 @@
       </button>
     </div>
   } @else if (preview(); as view) {
-    <h2>{{ view.name }}</h2>
+    <h2>{{ displayTitle() }}</h2>
     @if (view.adjustments.gameOptions && view.gameOptions) {
       <div class="tools">
         <app-playful-options
@@ -182,17 +196,19 @@
         matButton="filled"
         [attr.aria-disabled]="busy() || !selection().length"
         (click)="start()"
-        i18n="@@lesson.start"
       >
-        Klasse starten
+        @if (clickInstance) {
+          <span i18n="@@click.openLobby">Warteraum öffnen</span>
+        } @else {
+          <span i18n="@@lesson.start">Klasse starten</span>
+        }
       </button>
-      <button
-        matButton="outlined"
-        [attr.aria-disabled]="busy()"
-        (click)="cancel()"
-        i18n="@@lesson.cancel"
-      >
-        Abbrechen
+      <button matButton="outlined" [attr.aria-disabled]="busy()" (click)="cancel()">
+        @if (clickInstance) {
+          <span i18n="@@click.closePreview">Vorschau schließen</span>
+        } @else {
+          <span i18n="@@lesson.cancel">Abbrechen</span>
+        }
       </button>
     </div>
   } @else {
@@ -210,6 +226,7 @@
             <input
               matInput
               type="password"
+              #accessField
               name="access"
               autocomplete="off"
               required
@@ -217,6 +234,9 @@
               [readonly]="busy()"
               [(ngModel)]="secret"
             />
+            @if (clickInstance) {
+              <mat-error i18n="@@click.required">Fülle dieses Feld aus.</mat-error>
+            }
           </mat-form-field>
         }
         <button
@@ -229,26 +249,30 @@
         </button>
       </form>
       @if (appearance.profile()?.demoMode && !busy()) {
-        <a
-          matButton="text"
-          [href]="demoUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          i18n="@@demo.book"
-          >Wie funktioniert ein Unterrichtsquiz?</a
-        >
+        <a matButton="text" [href]="demoUrl" target="_blank" rel="noopener noreferrer">
+          @if (clickInstance) {
+            <span i18n="@@click.tryQuiz">Unterrichtsquiz ausprobieren</span>
+          } @else {
+            <span i18n="@@demo.book">Wie funktioniert ein Unterrichtsquiz?</span>
+          }
+        </a>
       }
     }
-    <div>
-      <button
-        type="button"
-        matButton="outlined"
-        [attr.aria-disabled]="busy()"
-        (click)="refresh()"
-        i18n="@@book.refresh"
-      >
-        Stand laden
-      </button>
-    </div>
+    @if (!clickInstance || (!info()?.canPreview && !busy())) {
+      <div>
+        <button
+          type="button"
+          matButton="outlined"
+          [attr.aria-disabled]="busy()"
+          (click)="refresh()"
+        >
+          @if (clickInstance) {
+            <span i18n="@@click.availability">Verfügbarkeit erneut prüfen</span>
+          } @else {
+            <span i18n="@@book.refresh">Stand laden</span>
+          }
+        </button>
+      </div>
+    }
   }
 </section>

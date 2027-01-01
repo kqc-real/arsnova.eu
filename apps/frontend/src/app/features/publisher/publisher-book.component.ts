@@ -1,3 +1,4 @@
+import { isClickTestServer } from '../../core/instance-name';
 import { PlayfulOptionsComponent } from '../../shared/preset-toast/playful-options.component';
 import { PublisherAppearance } from '../../core/publisher-appearance';
 import {
@@ -56,12 +57,14 @@ function errorCode(error: unknown) {
   templateUrl: './publisher-book.component.html',
 })
 export class PublisherBookComponent {
+  readonly clickInstance = isClickTestServer();
   readonly demoUrl = resolveLocalizedAppUrl('/demo');
   readonly appearance = inject(PublisherAppearance);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly accessField = viewChild<ElementRef<HTMLInputElement>>('accessField');
   private readonly notice = viewChild.required<ElementRef<HTMLElement>>('notice');
   private operation?: AbortController;
   private slug = '';
@@ -73,6 +76,12 @@ export class PublisherBookComponent {
   readonly status = signal<'pending' | 'ready' | 'blocked'>('pending');
   readonly info = signal<PublisherLaunchInfo>(null);
   readonly preview = signal<PublisherPreview | null>(null);
+  readonly displayTitle = computed(() => {
+    const title = this.preview()?.name ?? '';
+    // Nur den Titel alter Kapitelimporte für die Unterrichtsansicht aufbereiten.
+    const chapter = this.clickInstance && /^\d+_\d+_Kapitel_[IVXLCDM]+_\d+_(.+)$/u.exec(title);
+    return chapter ? chapter[1]!.replaceAll('_', ' ') : title;
+  });
   readonly retry = signal<PublisherStartInput | null>(null);
   readonly confirmed = signal(false);
   readonly message = signal('');
@@ -196,6 +205,10 @@ export class PublisherBookComponent {
   }
   async authorize() {
     if (this.busy() || !this.info()?.canPreview || this.preview() || this.retry()) return;
+    if (this.clickInstance && !this.secret() && this.info()?.mode !== 'NONE') {
+      this.accessField()?.nativeElement.focus();
+      return;
+    }
     const { controller, signal } = this.begin();
     try {
       const preview = await trpc.publisher.previewLaunch.mutate(
@@ -283,7 +296,10 @@ export class PublisherBookComponent {
     this.preview.set(preview);
     this.status.set('ready');
     this.announce(
-      messages.join(' ') || $localize`:@@lesson.review:Prüfe die Fragen für deine Klasse.`,
+      messages.join(' ') ||
+        (this.clickInstance
+          ? $localize`:@@click.review:Sieh dir die Fragen vor dem Start an.`
+          : $localize`:@@lesson.review:Prüfe die Fragen für deine Klasse.`),
     );
   }
   toggle(id: string, checked: boolean) {

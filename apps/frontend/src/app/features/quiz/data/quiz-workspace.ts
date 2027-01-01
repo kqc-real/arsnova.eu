@@ -1,5 +1,11 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { DEMO_QUIZ_ID, QuizStoreService, type QuizDocument } from './quiz-store.service';
+import { isClickTestServer } from '../../../core/instance-name';
+import {
+  DEMO_QUIZ_ID,
+  MemoryQuizDraft,
+  QuizStoreService,
+  type QuizDocument,
+} from './quiz-store.service';
 
 /** Synchronous operations on one working copy. No library, sync or upload access. */
 export type QuizDraftEditor = Pick<
@@ -30,6 +36,7 @@ type LocalQuizTools = Pick<
 >;
 
 export interface QuizDraftSnapshot {
+  linkOnly?: boolean;
   quiz: QuizDocument;
   objectives: ReturnType<QuizDraftEditor['getLearningObjectiveBundle']>;
   revision: number;
@@ -183,6 +190,7 @@ export class QuizWorkspaceFacade {
   private quizId = '';
   private revision = 0;
   private changeNumber = 0;
+  private savedContent?: string;
   private readonly generation = signal(0);
   readonly context = this.generation.asReadonly();
   readonly dirty = this.modified.asReadonly();
@@ -232,6 +240,7 @@ export class QuizWorkspaceFacade {
     this.request.abort();
     this.generation.update((value) => value + 1);
     this.previewEditing.set(false);
+    this.savedContent = undefined;
     this.draft.set(null);
     this.modified.set(false);
     this.state.set('idle');
@@ -260,12 +269,21 @@ export class QuizWorkspaceFacade {
         this.state.set('error');
         return;
       }
-      this.revision = 'save' in draft ? draft.revision : 0;
-      this.draft.set(draft);
+      this.adopt(draft, quiz);
       this.state.set('ready');
     } catch (error) {
       if (!signal.aborted) this.state.set(error instanceof QuizAccessDenied ? 'denied' : 'error');
     }
+  }
+
+  private adopt(draft: QuizWorkspaceDraft, quiz: QuizDocument | null): void {
+    this.savedContent =
+      quiz && 'save' in draft && draft.editorial && isClickTestServer()
+        ? MemoryQuizDraft.comparableContent(quiz, draft.editor.getLearningObjectiveBundle(quiz.id))
+        : undefined;
+    this.revision = 'save' in draft ? draft.revision : 0;
+    this.draft.set(draft);
+    this.modified.set(false);
   }
 
   /** Keep the working copy until a confirmed replacement has actually arrived. */
@@ -281,9 +299,10 @@ export class QuizWorkspaceFacade {
     try {
       const draft = await this.adapter.load(id, request.signal);
       if (request.signal.aborted || this.current() !== old) return false;
+      const quiz = draft.editor.getQuizById(id);
       if (
         !('save' in draft) ||
-        draft.editor.getQuizById(id)?.id !== id ||
+        quiz?.id !== id ||
         draft.editor.getLearningObjectiveBundle(id).quizId !== id ||
         !Number.isSafeInteger(draft.revision) ||
         draft.revision < this.revision
@@ -293,9 +312,7 @@ export class QuizWorkspaceFacade {
       this.request = request;
       this.generation.update((n) => n + 1);
       this.previewEditing.set(false);
-      this.draft.set(draft);
-      this.revision = draft.revision;
-      this.modified.set(false);
+      this.adopt(draft, quiz);
       this.state.set('ready');
       return true;
     } catch (error) {
@@ -366,7 +383,14 @@ export class QuizWorkspaceFacade {
     const result = apply(draft.editor);
     if ('local' in draft) draft.accept();
     this.changeNumber++;
-    if ('save' in draft) this.modified.set(true);
+    if (this.savedContent !== undefined) {
+      const quiz = draft.editor.getQuizById(id);
+      this.modified.set(
+        !quiz ||
+          MemoryQuizDraft.comparableContent(quiz, draft.editor.getLearningObjectiveBundle(id)) !==
+            this.savedContent,
+      );
+    } else if ('save' in draft) this.modified.set(true);
     return result;
   }
 
@@ -388,7 +412,7 @@ export class QuizWorkspaceFacade {
     this.undoPreview = undefined;
   }
 
-  save(): boolean | Promise<boolean> {
+  save(action?: 'link'): boolean | Promise<boolean> {
     const draft = this.current();
     if (
       !draft ||
@@ -398,12 +422,14 @@ export class QuizWorkspaceFacade {
       this.status() === 'conflict'
     )
       return false;
+    if (action === 'link' && (this.dirty() || !draft.simpleAddress)) return false;
     if ('local' in draft || (!this.dirty() && !draft.simpleAddress)) return true;
-    return this.persist(draft);
+    return this.persist(draft, action === 'link');
   }
 
   private async persist(
     draft: Extract<QuizWorkspaceDraft, { revision: number }>,
+    linkOnly: boolean,
   ): Promise<boolean> {
     const quiz = this.quiz();
     if (!quiz) return false;
@@ -417,7 +443,7 @@ export class QuizWorkspaceFacade {
       const objectives = this.objectives(quiz.id);
       if (objectives.quizId !== quiz.id) throw new Error();
       const result = await draft.save(
-        structuredClone({ quiz, objectives, revision }),
+        structuredClone({ quiz, objectives, revision, ...(linkOnly && { linkOnly }) }),
         operation.signal,
       );
       if (
@@ -444,6 +470,9 @@ export class QuizWorkspaceFacade {
         throw new Error();
       this.undoPreview = undefined;
       this.revision = result.revision;
+      if (this.savedContent !== undefined) {
+        this.savedContent = MemoryQuizDraft.comparableContent(quiz, objectives);
+      }
       this.modified.set(change !== this.changeNumber);
       this.state.set('ready');
       if (!this.dirty()) result.afterSave?.();

@@ -46,9 +46,11 @@
               <span i18n="@@contact.checking">Verfügbarkeit wird geprüft …</span>
             }
             @case ('disabled') {
-              <span i18n="@@contact.disabled"
-                >Das Kontaktformular ist derzeit nicht verfügbar.</span
-              >
+              @if (!clickInstance) {
+                <span i18n="@@contact.disabled"
+                  >Das Kontaktformular ist derzeit nicht verfügbar.</span
+                >
+              }
             }
             @case ('unavailable') {
               <span i18n="@@contact.availabilityError"
@@ -134,18 +136,32 @@
             </div>
           </form>
         }
-        @if (availability() === 'disabled' || availability() === 'unavailable' || error()) {
-          <p>
-            <a
-              routerLink="../imprint"
-              target="_blank"
-              rel="noopener noreferrer"
-              i18n-aria-label="@@contact.alternativeAria"
-              aria-label="Kontaktadresse im Impressum (öffnet sich in einem neuen Tab)"
-              i18n="@@contact.alternative"
-              >Kontaktadresse im Impressum</a
-            >
-          </p>
+        @if (
+          availability() === 'disabled' ||
+          availability() === 'unavailable' ||
+          error() ||
+          sendingDisabled()
+        ) {
+          @if (clickInstance) {
+            @if (availability() !== 'enabled' || sendingDisabled()) {
+              <a matButton="filled" [href]="projectContact" rel="noreferrer" i18n="@@click.contact"
+                >Kontaktformular auf arsnova.eu öffnen</a
+              >
+            }
+            <p><a href="mailto:mail@arsnova.eu">mail&#64;arsnova.eu</a></p>
+          } @else {
+            <p>
+              <a
+                routerLink="../imprint"
+                target="_blank"
+                rel="noopener noreferrer"
+                i18n-aria-label="@@contact.alternativeAria"
+                aria-label="Kontaktadresse im Impressum (öffnet sich in einem neuen Tab)"
+                i18n="@@contact.alternative"
+                >Kontaktadresse im Impressum</a
+              >
+            </p>
+          }
         }
       </div>
     </div>

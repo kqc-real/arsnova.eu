@@ -974,3 +974,35 @@
     padding-block: 0.4rem;
   }
 }
+
+// Die Kopfzeile belegt ihre tatsächliche Höhe oberhalb des Scrollbereichs.
+.app-layout--click {
+  --click-page-gap: 1rem;
+
+  @media (min-width: 600px) {
+    --click-page-gap: 1.25rem;
+  }
+  @media (min-width: 840px) {
+    --click-page-gap: 1.5rem;
+  }
+
+  > app-top-toolbar {
+    flex: none;
+    display: flow-root;
+  }
+  .app-service-status-banner {
+    position: static;
+    margin-block-start: 0.5rem;
+  }
+  .app-main {
+    padding-top: 0;
+    scroll-padding-block: 0.75rem;
+    @media (height > 32rem) {
+      margin-block-end: var(--click-editor-reserve, 0px);
+    }
+  }
+  .app-main__content {
+    box-sizing: border-box;
+    padding-block-end: var(--click-page-gap);
+  }
+}

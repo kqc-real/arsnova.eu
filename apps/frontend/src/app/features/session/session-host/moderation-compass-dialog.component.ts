@@ -1,3 +1,4 @@
+import { isClickTestServer } from '../../../core/instance-name';
 import { CompassVideoComponent } from '../../../shared/compass-video/compass-video.component';
 import { PrivateInferenceService } from '../../../core/private-inference.service';
 import {
@@ -117,6 +118,7 @@ export type ModerationCompassDialogData = {
   encapsulation: ViewEncapsulation.None,
 })
 export class ModerationCompassDialogComponent {
+  readonly clickInstance = isClickTestServer();
   protected readonly privateInference = inject(PrivateInferenceService);
   private readonly document = inject(DOCUMENT);
   readonly data = inject<ModerationCompassDialogData>(MAT_DIALOG_DATA);

@@ -1,4 +1,4 @@
-import { formatInstanceCopy } from '../../core/instance-name';
+import { formatInstanceCopy, isClickTestServer } from '../../core/instance-name';
 import { Location } from '@angular/common';
 import {
   Component,
@@ -44,6 +44,7 @@ export function stripLeadingMarkdownTitle(html: string): string {
   ],
 })
 export class LegalPageComponent implements OnInit, OnDestroy {
+  readonly clickInstance = isClickTestServer();
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);

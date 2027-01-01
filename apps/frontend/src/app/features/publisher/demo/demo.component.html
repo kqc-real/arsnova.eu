@@ -103,7 +103,13 @@
     </p>
     <div class="actions">
       <a matButton="outlined" routerLink="editor" i18n="@@demo.inspect">Im Editor ansehen</a>
-      <a matButton="text" routerLink="../publisher/login" i18n="@@publisher.back">Zur Redaktion</a>
+      <a matButton="text" routerLink="../publisher/login">
+        @if (clickInstance) {
+          <span i18n="@@click.editorial">Zur Redaktion</span>
+        } @else {
+          <span i18n="@@publisher.back">Zur Redaktion</span>
+        }
+      </a>
     </div>
   </section>
 

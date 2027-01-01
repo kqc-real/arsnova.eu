@@ -2,6 +2,210 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="de" target-language="en-GB" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="click.contact" datatype="html">
+        <source>Kontaktformular auf arsnova.eu öffnen</source>
+        <target>Open the contact form on arsnova.eu</target>
+      </trans-unit>
+      <trans-unit id="click.link" datatype="html">
+        <source>Quizlink</source>
+        <target>Quiz link</target>
+      </trans-unit>
+      <trans-unit id="click.edit" datatype="html">
+        <source>Quiz bearbeiten</source>
+        <target>Edit quiz</target>
+      </trans-unit>
+      <trans-unit id="click.teach" datatype="html">
+        <source>Ich unterrichte</source>
+        <target>I teach</target>
+      </trans-unit>
+      <trans-unit id="click.teachHelp" datatype="html">
+        <source>Öffne den Quizlink oder scanne den QR-Code zum Quiz. Prüfe die Fragen und öffne den Warteraum. Zeige deiner Klasse den Teilnahmecode und starte dann die erste Frage.</source>
+        <target>Open the quiz link or scan its QR code. Check the questions and open the lobby. Show your class the join code, then start the first question.</target>
+      </trans-unit>
+      <trans-unit id="click.tryQuiz" datatype="html">
+        <source>Unterrichtsquiz ausprobieren</source>
+        <target>Try a classroom quiz</target>
+      </trans-unit>
+      <trans-unit id="click.join" datatype="html">
+        <source>Ich mache mit</source>
+        <target>I’m taking part</target>
+      </trans-unit>
+      <trans-unit id="click.joinHelp" datatype="html">
+        <source>Gib auf der Startseite den sechsstelligen Code deiner Lehrkraft ein oder scanne den QR-Code im Warteraum mit deiner Kamera.</source>
+        <target>On the home page, enter the six-character code from your teacher or use your camera to scan the QR code in the lobby.</target>
+      </trans-unit>
+      <trans-unit id="click.author" datatype="html">
+        <source>Ich erstelle Quizze</source>
+        <target>I create quizzes</target>
+      </trans-unit>
+      <trans-unit id="click.authorHelp" datatype="html">
+        <source>Melde dich in der Redaktion an. Lege ein Quiz an und füge Fragen hinzu. Beim Speichern kannst du einen Quizlink für Lehrkräfte freigeben.</source>
+        <target>Sign in to the editorial workspace. Create a quiz and add questions. When you save it, you can share a quiz link with teachers.</target>
+      </trans-unit>
+      <trans-unit id="click.editorial" datatype="html">
+        <source>Zur Redaktion</source>
+        <target>Editorial workspace</target>
+      </trans-unit>
+      <trans-unit id="click.trouble" datatype="html">
+        <source>Prüfe den Code und deine Internetverbindung. Wenn du noch keine Frage siehst, frag deine Lehrkraft, ob das Quiz schon begonnen hat.</source>
+        <target>Check the code and your internet connection. If you can’t see a question yet, ask your teacher whether the quiz has started.</target>
+      </trans-unit>
+      <trans-unit id="click.legalNote" datatype="html">
+        <source>Du bist auf der Testseite arsnova.click. Die folgenden Angaben beziehen sich auf arsnova.eu. Fragen zur Testseite kannst du an das Projektteam richten.</source>
+        <target>You’re on the arsnova.click test site. The following information applies to arsnova.eu. Contact the project team if you have questions about the test site.</target>
+      </trans-unit>
+      <trans-unit id="click.prepare" datatype="html">
+        <source>Quiz für den Unterricht vorbereiten</source>
+        <target>Prepare a quiz for your class</target>
+      </trans-unit>
+      <trans-unit id="click.enterQuizPassword" datatype="html">
+        <source>Gib das Quizpasswort ein, um die Fragen anzusehen.</source>
+        <target>Enter the quiz password to see the questions.</target>
+      </trans-unit>
+      <trans-unit id="click.openLobby" datatype="html">
+        <source>Warteraum öffnen</source>
+        <target>Open lobby</target>
+      </trans-unit>
+      <trans-unit id="click.closePreview" datatype="html">
+        <source>Vorschau schließen</source>
+        <target>Close preview</target>
+      </trans-unit>
+      <trans-unit id="click.required" datatype="html">
+        <source>Fülle dieses Feld aus.</source>
+        <target>Fill in this field.</target>
+      </trans-unit>
+      <trans-unit id="click.availability" datatype="html">
+        <source>Verfügbarkeit erneut prüfen</source>
+        <target>Check availability again</target>
+      </trans-unit>
+      <trans-unit id="click.review" datatype="html">
+        <source>Sieh dir die Fragen vor dem Start an.</source>
+        <target>Review the questions before you start.</target>
+      </trans-unit>
+      <trans-unit id="click.signedIn" datatype="html">
+        <source>Angemeldet als <x id="INTERPOLATION" equiv-text="{{ user.displayName }}"/></source>
+        <target>Signed in as <x id="INTERPOLATION" equiv-text="{{ user.displayName }}"/></target>
+      </trans-unit>
+      <trans-unit id="click.currentPassword" datatype="html">
+        <source>Aktuelles Passwort</source>
+        <target>Current password</target>
+      </trans-unit>
+      <trans-unit id="click.confirm" datatype="html">
+        <source>Neues Passwort bestätigen</source>
+        <target>Confirm new password</target>
+      </trans-unit>
+      <trans-unit id="click.enterCurrent" datatype="html">
+        <source>Gib dein aktuelles Passwort ein.</source>
+        <target>Enter your current password.</target>
+      </trans-unit>
+      <trans-unit id="click.repeat" datatype="html">
+        <source>Bestätige dein neues Passwort.</source>
+        <target>Confirm your new password.</target>
+      </trans-unit>
+      <trans-unit id="click.cover" datatype="html">
+        <source>Titelbild (optional)</source>
+        <target>Cover image (optional)</target>
+      </trans-unit>
+      <trans-unit id="click.credit" datatype="html">
+        <source>Bildquelle (optional)</source>
+        <target>Image source (optional)</target>
+      </trans-unit>
+      <trans-unit id="click.game" datatype="html">
+        <source>Spielablauf und Auswertung</source>
+        <target>Gameplay and results</target>
+      </trans-unit>
+      <trans-unit id="click.peer" datatype="html">
+        <source>Zwei Abstimmungsrunden ermöglichen</source>
+        <target>Allow two rounds of voting</target>
+      </trans-unit>
+      <trans-unit id="click.rewards" datatype="html">
+        <source>Belohnungseffekte anzeigen</source>
+        <target>Show reward effects</target>
+      </trans-unit>
+      <trans-unit id="click.encourage" datatype="html">
+        <source>Ermutigende Nachrichten anzeigen</source>
+        <target>Show encouraging messages</target>
+      </trans-unit>
+      <trans-unit id="click.indicators" datatype="html">
+        <source>Anzeigen, ob eine oder mehrere Antworten möglich sind</source>
+        <target>Show whether one or more answers can be selected</target>
+      </trans-unit>
+      <trans-unit id="click.personalTime" datatype="html">
+        <source>Individuelle Antwortzeit</source>
+        <target>Individual response time</target>
+      </trans-unit>
+      <trans-unit id="click.timerEnd" datatype="html">
+        <source>Die Lehrkraft entscheidet, wann die Frage endet.</source>
+        <target>The teacher decides when the question ends.</target>
+      </trans-unit>
+      <trans-unit id="click.names" datatype="html">
+        <source>Vorgegebene Namen</source>
+        <target>Preset names</target>
+      </trans-unit>
+      <trans-unit id="click.nickname" datatype="html">
+        <source>Selbst gewählter Name</source>
+        <target>Choose your own name</target>
+      </trans-unit>
+      <trans-unit id="click.theme" datatype="html">
+        <source>Namensgruppe</source>
+        <target>Name group</target>
+      </trans-unit>
+      <trans-unit id="click.teamNames" datatype="html">
+        <source>Eigene Teamnamen (optional)</source>
+        <target>Custom team names (optional)</target>
+      </trans-unit>
+      <trans-unit id="click.teamHint" datatype="html">
+        <source>Ein Name pro Zeile. Ohne Eintrag heißen die Teams A, B, C …</source>
+        <target>One name per line. Leave blank to use teams A, B, C …</target>
+      </trans-unit>
+      <trans-unit id="click.teams" datatype="html">
+        <source>Teamübersicht</source>
+        <target>Team overview</target>
+      </trans-unit>
+      <trans-unit id="click.sound" datatype="html">
+        <source>Ton</source>
+        <target>Sound</target>
+      </trans-unit>
+      <trans-unit id="click.effects" datatype="html">
+        <source>Soundeffekte</source>
+        <target>Sound effects</target>
+      </trans-unit>
+      <trans-unit id="click.bonus" datatype="html">
+        <source>Bonus-Codes</source>
+        <target>Bonus codes</target>
+      </trans-unit>
+      <trans-unit id="click.bonusHint" datatype="html">
+        <source>Die Bestplatzierten erhalten nach dem Quiz einen persönlichen Bonus-Code. Sie können ihn freiwillig bei ihrer Lehrkraft einreichen.</source>
+        <target>After the quiz, the top players receive a personal bonus code. They can choose to give it to their teacher.</target>
+      </trans-unit>
+      <trans-unit id="click.ranks" datatype="html">
+        <source>Anzahl der prämierten Plätze</source>
+        <target>Number of places rewarded</target>
+      </trans-unit>
+      <trans-unit id="click.addQuestion" datatype="html">
+        <source>Frage hinzufügen</source>
+        <target>Add question</target>
+      </trans-unit>
+      <trans-unit id="click.firstQuestion" datatype="html">
+        <source>Erste Frage hinzufügen</source>
+        <target>Add first question</target>
+      </trans-unit>
+      <trans-unit id="click.backToList" datatype="html">
+        <source>Zur Quizübersicht</source>
+        <target>Back to quizzes</target>
+      </trans-unit>
+      <trans-unit id="click.discard" datatype="html">
+        <source>Änderungen verwerfen</source>
+        <target>Discard changes</target>
+      </trans-unit>
+      <trans-unit id="click.animals" datatype="html">
+        <source>Bunte Tiersymbole</source>
+        <target>Colourful animal icons</target>
+      </trans-unit>
+      <trans-unit id="click.compass" datatype="html">
+        <source>Sobald die ersten Ergebnisse vorliegen, erhältst du Hinweise für die weitere Besprechung.</source>
+        <target>Once the first results are in, you’ll see suggestions for the discussion.</target>
+      </trans-unit>
       <trans-unit id="simple.save" datatype="html">
         <source>Quiz speichern</source>
         <target>Save quiz</target>

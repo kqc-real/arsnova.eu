@@ -538,3 +538,53 @@ it.each([true, false])(
     expect(getHostBrowserCapability(room.code)).toBe(resumeAfterClose ? 'abc' : null);
   },
 );
+
+it('vereinfacht nur auf arsnova.click den Weg zum Warteraum und lässt den Originaltitel unberührt', async ({
+  onTestFinished,
+}) => {
+  const meta = document.createElement('meta');
+  meta.name = 'arsnova-instance-url';
+  meta.content = 'https://arsnova.click';
+  document.head.append(meta);
+  onTestFinished(() => meta.remove());
+  const { root, component, fixture } = await open();
+  expect(root.querySelector('h1')?.textContent).toContain('Quiz für den Unterricht vorbereiten');
+  expect(root.textContent).not.toContain('Stand laden');
+  expect(root.textContent).not.toContain('Verfügbarkeit erneut prüfen');
+  root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+  fixture.detectChanges();
+  expect(api.previewLaunch.mutate).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(root.querySelector('input[name=access]'));
+  expect(root.textContent).toContain('Fülle dieses Feld aus.');
+  const name = '123_456_Kapitel_II_1_Unternehmen_und_Wettbewerb';
+  api.previewLaunch.mutate.mockResolvedValueOnce({ ...view, name });
+  component.secret.set('test');
+  await component.authorize();
+  fixture.detectChanges();
+  expect(root.querySelector('h2')?.textContent).toBe('Unternehmen und Wettbewerb');
+  expect(component.preview()?.name).toBe(name);
+  expect(root.textContent).toContain('Warteraum öffnen');
+  expect(root.textContent).toContain('Vorschau schließen');
+});
+it('bietet nach fehlender Freigabe auf arsnova.click eine erneute Prüfung an', async ({
+  onTestFinished,
+}) => {
+  const meta = document.createElement('meta');
+  meta.name = 'arsnova-instance-url';
+  meta.content = 'https://arsnova.click';
+  document.head.append(meta);
+  onTestFinished(() => meta.remove());
+  api.getLaunchInfo.query.mockResolvedValueOnce(null);
+  const { root, fixture, component } = await open();
+  expect(root.textContent).toContain('Verfügbarkeit erneut prüfen');
+  root.querySelector<HTMLButtonElement>('button')!.click();
+  await vi.waitFor(() => expect(component.busy()).toBe(false));
+  fixture.detectChanges();
+  expect(root.textContent).not.toContain('Verfügbarkeit erneut prüfen');
+  expect(root.querySelector('input[name=access]')).not.toBeNull();
+});
+it('behält auf arsnova.eu die Vorschau und den Abruf des Stands', async () => {
+  const { root } = await open();
+  expect(root.textContent).toContain('Stand laden');
+  expect(root.textContent).toContain('Quizvorschau');
+});

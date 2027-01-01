@@ -1,3 +1,4 @@
+import { isClickTestServer } from '../../core/instance-name';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ import {
   styleUrl: './publisher.component.scss',
 })
 export class PublisherComponent {
+  readonly clickInstance = isClickTestServer();
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly destroy = inject(DestroyRef);
@@ -150,6 +152,13 @@ export class PublisherComponent {
     event.preventDefault();
     if (this.pending()) return;
     const input = { username: username.value.trim(), password: password.value };
+    if (this.clickInstance && (!input.username || !input.password)) {
+      this.invalidField.set(!input.username ? 'username' : 'password');
+      this.error.set($localize`:@@click.required:Fülle dieses Feld aus.`);
+      this.focusAfterRender(this.invalidField());
+      return;
+    }
+    if (this.clickInstance) this.clearFieldError();
     password.value = '';
     void this.open(input);
   }
@@ -216,6 +225,8 @@ export class PublisherComponent {
       this.error.set(message);
       this.focusAfterRender(field.name);
     };
+    if (this.clickInstance && !current.value)
+      return invalid(current, $localize`:@@click.enterCurrent:Gib dein aktuelles Passwort ein.`);
     if (!current.value || current.value.length > 256)
       return invalid(
         current,
@@ -228,6 +239,8 @@ export class PublisherComponent {
         next,
         $localize`:@@publisher.passwordSame:Wähle ein anderes Passwort als bisher.`,
       );
+    if (this.clickInstance && !repeat.value)
+      return invalid(repeat, $localize`:@@click.repeat:Bestätige dein neues Passwort.`);
     if (next.value !== repeat.value)
       return invalid(
         repeat,

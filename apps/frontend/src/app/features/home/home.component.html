@@ -230,7 +230,7 @@
         }
 
         <p class="home-code-prompt">
-          @if (appearance.texts()?.learner; as learner) {
+          @if (!clickInstance && appearance.texts()?.learner; as learner) {
             {{ learner.codePrompt }}
           } @else {
             <span i18n="@@home.step1">6-stelligen Code eingeben</span>
@@ -347,7 +347,11 @@
           @if (appearance.profile()?.editorialAccess) {
             <a matButton="outlined" [routerLink]="localizedPath('/publisher/login')">
               <mat-icon aria-hidden="true">edit_note</mat-icon>
-              <span i18n="@@publisher.back">Zur Redaktion</span>
+              @if (clickInstance) {
+                <span i18n="@@click.editorial">Zur Redaktion</span>
+              } @else {
+                <span i18n="@@publisher.back">Zur Redaktion</span>
+              }
             </a>
           }
           @for (link of appearance.texts()?.links ?? []; track $index) {

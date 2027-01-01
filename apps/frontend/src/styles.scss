@@ -937,6 +937,22 @@ html {
   }
 }
 
+// Auf arsnova.click bleibt der Abstand auch beim Scrollen an der Kopfzeile.
+.app-layout--click
+  .app-main__content
+  > *
+  > :is(.l-page, .l-section, .content-page-layer):first-child {
+  margin-block-start: 0;
+}
+.app-layout--click app-publisher-book .question {
+  > :first-child {
+    margin-block-start: 0;
+  }
+  > :last-child {
+    margin-block-end: 0;
+  }
+}
+
 .app-main__content > * > .l-page.session-page-shell--pair:first-child {
   margin-top: 0;
 }
@@ -3042,7 +3058,7 @@ html.schoolbook:root {
     // Ab 1200 px hält das Desktop-Layout der Startseite die feste Toolbar frei.
     @media (width < 1200px) {
       // Unter 20 rem Breite braucht der Testhinweis bei großer Schrift eine zweite Zeile.
-      margin-block-start: clamp(1rem, 5rem - 20vw, 2rem);
+      margin-block-start: var(--click-cover-offset, clamp(1rem, 5rem - 20vw, 2rem));
     }
   }
   &:not(.preset-playful) app-home .home-card.home-card--stage-main,

@@ -1,3 +1,4 @@
+import { isClickTestServer } from '../../../core/instance-name';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -35,6 +36,7 @@ import { focusVisible } from '../publisher-workspace.component';
   styleUrls: ['../publisher-workspace.component.scss', './demo.component.scss'],
 })
 export class DemoComponent {
+  readonly clickInstance = isClickTestServer();
   readonly profile = inject(PublisherAppearance).profile;
   readonly locale = getEffectiveLocale(localeIdToSupported(inject(LOCALE_ID)));
   readonly url = resolveLocalizedAppUrl('/demo');

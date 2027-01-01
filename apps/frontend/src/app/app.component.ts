@@ -1,6 +1,6 @@
 import { PublisherAppearance } from './core/publisher-appearance';
 import { compactFooter } from './core/compact-footer';
-import { getInstanceName } from './core/instance-name';
+import { getInstanceName, isClickTestServer } from './core/instance-name';
 import {
   ChangeDetectorRef,
   Component,
@@ -112,6 +112,7 @@ class ConnectionBannerHostDirective {
 export class AppComponent implements OnInit, OnDestroy {
   readonly appearance = inject(PublisherAppearance);
   readonly instanceName = getInstanceName();
+  readonly clickPage = signal(false);
   readonly staging = this.instanceName === 'staging.arsnova.eu';
   readonly infoLandingAria = $localize`:@@app.footer.infoLandingAria:Was ${this.instanceName}:INTERPOLATION: kann (öffnet sich in einem neuen Tab)`;
   readonly infoLandingOfflineAria = $localize`:@@app.footer.infoLandingOfflineAria:Was ${this.instanceName}:INTERPOLATION: kann – derzeit offline nicht erreichbar`;
@@ -1173,6 +1174,12 @@ export class AppComponent implements OnInit, OnDestroy {
     const path = fromRouter || fromWindow;
     this.isClassroomRoute.set(/^\/(session|join)\//.test(path));
     this.isHomeRoute.set(path === '/');
+    this.clickPage.set(
+      isClickTestServer(this.instanceName) &&
+        (this.isHomeRoute() ||
+          this.isContentOverlayRoute() ||
+          /^\/(publisher|demo)(\/|$)/.test(path)),
+    );
     if (this.matchesVoteRoute(fromRouter) || this.matchesVoteRoute(fromWindow)) {
       this.dismissPresetSettingsChrome();
     }
@@ -1204,7 +1211,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.footerResizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
-      this.footerVisibleOffset.set(Math.ceil(entry.contentRect.height));
+      this.footerVisibleOffset.set(
+        Math.ceil(
+          this.clickPage() ? footer.getBoundingClientRect().height : entry.contentRect.height,
+        ),
+      );
     });
     this.footerResizeObserver.observe(footer);
     this.observedFooterElement = footer;

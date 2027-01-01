@@ -142,6 +142,19 @@
       </div>
     </header>
 
+    @if (canManageQuizLink()) {
+      <div class="l-cluster">
+        <button
+          matButton="outlined"
+          class="quiz-edit__manage-link"
+          type="button"
+          (click)="manageQuizLink()"
+        >
+          <mat-icon aria-hidden="true">link</mat-icon>
+          <span i18n="@@book.title">Veröffentlichung und Quizlink</span>
+        </button>
+      </div>
+    }
     <mat-card appearance="outlined" class="quiz-edit__meta-card">
       <mat-expansion-panel
         class="quiz-edit__meta-expansion-panel"
@@ -210,9 +223,15 @@
               }
             </div>
             <mat-form-field appearance="outline" floatLabel="always">
-              <mat-label i18n="@@quizForm.motifImageUrlLabel"
-                >Motivbild beim Quizstart (optional)</mat-label
-              >
+              <mat-label>
+                @if (clickInstance) {
+                  <span i18n="@@click.cover">Titelbild (optional)</span>
+                } @else {
+                  <span i18n="@@quizForm.motifImageUrlLabel"
+                    >Motivbild beim Quizstart (optional)</span
+                  >
+                }
+              </mat-label>
               <input
                 matInput
                 formControlName="motifImageUrl"
@@ -221,8 +240,7 @@
                 autocomplete="off"
                 i18n-placeholder="@@quizForm.motifImageUrlPlaceholder"
                 placeholder="Nur HTTPS, z. B. https://…"
-                i18n-aria-label="@@quizForm.motifImageUrlAria"
-                aria-label="HTTPS-URL zum optionalen Motivbild (wird beim Quizstart angezeigt)"
+                [attr.aria-label]="clickInstance ? null : motifImageUrlAria"
               />
               <mat-hint align="end"
                 >{{ metadataForm.controls.motifImageUrl.value.length }}/{{
@@ -244,9 +262,15 @@
               }
             </mat-form-field>
             <mat-form-field appearance="outline" floatLabel="always">
-              <mat-label i18n="@@quizForm.motifImageCreditLabel"
-                >Bildnachweis zum Motivbild (optional)</mat-label
-              >
+              <mat-label>
+                @if (clickInstance) {
+                  <span i18n="@@click.credit">Bildquelle (optional)</span>
+                } @else {
+                  <span i18n="@@quizForm.motifImageCreditLabel"
+                    >Bildnachweis zum Motivbild (optional)</span
+                  >
+                }
+              </mat-label>
               <input
                 matInput
                 formControlName="motifImageCredit"
@@ -254,8 +278,7 @@
                 autocomplete="off"
                 i18n-placeholder="@@quizForm.motifImageCreditPlaceholder"
                 placeholder="z. B. Pass / Le Brun (1821), via Wikimedia Commons"
-                i18n-aria-label="@@quizForm.motifImageCreditAria"
-                aria-label="Optionaler Bildnachweis zum Motivbild"
+                [attr.aria-label]="clickInstance ? null : motifImageCreditAria"
               />
               <mat-hint align="end"
                 >{{ metadataForm.controls.motifImageCredit.value.length }}/{{
@@ -353,7 +376,13 @@
               </div>
             }
             <fieldset class="quiz-edit-form__fieldset">
-              <legend class="quiz-edit-form__legend" i18n>Spiel &amp; Auswertung</legend>
+              <legend class="quiz-edit-form__legend">
+                @if (clickInstance) {
+                  <span i18n="@@click.game">Spielablauf und Auswertung</span>
+                } @else {
+                  <span i18n>Spiel &amp; Auswertung</span>
+                }
+              </legend>
               <mat-checkbox formControlName="showLeaderboard" i18n>Rangliste anzeigen</mat-checkbox>
               <mat-checkbox
                 formControlName="enableSessionFeedback"
@@ -375,36 +404,48 @@
                   >Beispiel-Nachbesprechungsplan</a
                 >
               }
-              <mat-checkbox
-                formControlName="enablePeerInstruction"
-                i18n="@@quizSettings.enablePeerInstruction"
-                >Peer Instruction nutzen</mat-checkbox
-              >
+              <mat-checkbox formControlName="enablePeerInstruction">
+                @if (clickInstance) {
+                  <span i18n="@@click.peer">Zwei Abstimmungsrunden ermöglichen</span>
+                } @else {
+                  <span i18n="@@quizSettings.enablePeerInstruction">Peer Instruction nutzen</span>
+                }
+              </mat-checkbox>
               <app-info-landing-link
                 [anchor]="peerInstructionAnchor"
                 [label]="peerInstructionLinkLabel"
               />
               <app-compass-video topic="peer" />
-              <mat-checkbox
-                formControlName="enableRewardEffects"
-                i18n="@@quizSettings.showRewardEffects"
-                >Belohnungen zeigen</mat-checkbox
-              >
-              <mat-checkbox
-                formControlName="enableMotivationMessages"
-                i18n="@@quizSettings.showEncouragement"
-                >Anfeuerung einblenden</mat-checkbox
-              >
+              <mat-checkbox formControlName="enableRewardEffects">
+                @if (clickInstance) {
+                  <span i18n="@@click.rewards">Belohnungseffekte anzeigen</span>
+                } @else {
+                  <span i18n="@@quizSettings.showRewardEffects">Belohnungen zeigen</span>
+                }
+              </mat-checkbox>
+              <mat-checkbox formControlName="enableMotivationMessages">
+                @if (clickInstance) {
+                  <span i18n="@@click.encourage">Ermutigende Nachrichten anzeigen</span>
+                } @else {
+                  <span i18n="@@quizSettings.showEncouragement">Anfeuerung einblenden</span>
+                }
+              </mat-checkbox>
               <mat-checkbox
                 formControlName="enableEmojiReactions"
                 i18n="@@quizSettings.allowEmojiReactions"
                 >Emojis erlauben</mat-checkbox
               >
-              <mat-checkbox
-                formControlName="showQuestionTypeIndicators"
-                i18n="@@quizSettings.showQuestionTypeIndicators"
-                >Einfach- oder Mehrfachauswahl an den Antworten kennzeichnen</mat-checkbox
-              >
+              <mat-checkbox formControlName="showQuestionTypeIndicators">
+                @if (clickInstance) {
+                  <span i18n="@@click.indicators"
+                    >Anzeigen, ob eine oder mehrere Antworten möglich sind</span
+                  >
+                } @else {
+                  <span i18n="@@quizSettings.showQuestionTypeIndicators"
+                    >Einfach- oder Mehrfachauswahl an den Antworten kennzeichnen</span
+                  >
+                }
+              </mat-checkbox>
               <mat-checkbox
                 i18n="@@quizForm.defaultTimerEnabled"
                 [checked]="settingsTimerControl.value !== null"
@@ -464,11 +505,12 @@
               >
                 <summary class="quiz-edit-form__timer-accommodation-summary">
                   <span class="quiz-edit-form__timer-accommodation-summary-copy">
-                    <span
-                      class="quiz-edit-form__timer-accommodation-title"
-                      i18n="@@quizForm.timerAccommodationTitle"
-                    >
-                      Persönliche Zeit
+                    <span class="quiz-edit-form__timer-accommodation-title">
+                      @if (clickInstance) {
+                        <span i18n="@@click.personalTime">Individuelle Antwortzeit</span>
+                      } @else {
+                        <span i18n="@@quizForm.timerAccommodationTitle">Persönliche Zeit</span>
+                      }
                     </span>
                     <span
                       class="quiz-edit-form__timer-accommodation-lead"
@@ -494,14 +536,23 @@
                     Countdown-Sekunde erreichbar. So entsteht durch den Nachteilsausgleich kein
                     Wettbewerbsvorteil.
                   </p>
-                  <p i18n="@@quizForm.timerAccommodationControl">
-                    Du entscheidest weiterhin, wann die Frage endet.
+                  <p>
+                    @if (clickInstance) {
+                      <span i18n="@@click.timerEnd"
+                        >Die Lehrkraft entscheidet, wann die Frage endet.</span
+                      >
+                    } @else {
+                      <span i18n="@@quizForm.timerAccommodationControl"
+                        >Du entscheidest weiterhin, wann die Frage endet.</span
+                      >
+                    }
                   </p>
-                  <mat-checkbox
-                    formControlName="enableTimerAccommodation"
-                    i18n="@@quizForm.timerAccommodationTitle"
-                  >
-                    Persönliche Zeit
+                  <mat-checkbox formControlName="enableTimerAccommodation">
+                    @if (clickInstance) {
+                      <span i18n="@@click.personalTime">Individuelle Antwortzeit</span>
+                    } @else {
+                      <span i18n="@@quizForm.timerAccommodationTitle">Persönliche Zeit</span>
+                    }
                   </mat-checkbox>
                 </div>
               </details>
@@ -516,14 +567,20 @@
                 [value]="participantNameMode()"
                 (change)="setParticipantNameMode($event.value)"
               >
-                <mat-radio-button value="nicknameTheme" i18n="@@sessionParticipation.pseudonymLabel"
-                  >Vorgegebene Pseudonyme</mat-radio-button
-                >
-                <mat-radio-button
-                  value="allowCustomNicknames"
-                  i18n="@@sessionParticipation.customLabel"
-                  >Eigener Nickname</mat-radio-button
-                >
+                <mat-radio-button value="nicknameTheme">
+                  @if (clickInstance) {
+                    <span i18n="@@click.names">Vorgegebene Namen</span>
+                  } @else {
+                    <span i18n="@@sessionParticipation.pseudonymLabel">Vorgegebene Pseudonyme</span>
+                  }
+                </mat-radio-button>
+                <mat-radio-button value="allowCustomNicknames">
+                  @if (clickInstance) {
+                    <span i18n="@@click.nickname">Selbst gewählter Name</span>
+                  } @else {
+                    <span i18n="@@sessionParticipation.customLabel">Eigener Nickname</span>
+                  }
+                </mat-radio-button>
                 <mat-radio-button value="anonymousMode" i18n="@@sessionParticipation.anonymousLabel"
                   >Anonym</mat-radio-button
                 >
@@ -531,12 +588,14 @@
               @if (isNicknameThemeSectionVisible()) {
                 <div class="quiz-edit-form__nickname-theme quiz-edit-form__nickname-theme--nested">
                   <mat-form-field appearance="outline">
-                    <mat-label i18n="@@sessionParticipation.themeLabel">Pseudonymgruppe</mat-label>
-                    <mat-select
-                      formControlName="nicknameTheme"
-                      i18n-aria-label="@@sessionParticipation.themeAria"
-                      aria-label="Pseudonymgruppe wählen"
-                    >
+                    <mat-label>
+                      @if (clickInstance) {
+                        <span i18n="@@click.theme">Namensgruppe</span>
+                      } @else {
+                        <span i18n="@@sessionParticipation.themeLabel">Pseudonymgruppe</span>
+                      }
+                    </mat-label>
+                    <mat-select formControlName="nicknameTheme" [aria-label]="themeAria">
                       @for (theme of nicknameThemeOptions; track theme.value) {
                         <mat-option [value]="theme.value">{{ theme.label }}</mat-option>
                       }
@@ -607,7 +666,13 @@
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
-                      <mat-label i18n>Eigene Team-Namen (optional)</mat-label>
+                      <mat-label>
+                        @if (clickInstance) {
+                          <span i18n="@@click.teamNames">Eigene Teamnamen (optional)</span>
+                        } @else {
+                          <span i18n>Eigene Team-Namen (optional)</span>
+                        }
+                      </mat-label>
                       <textarea
                         matInput
                         formControlName="teamNamesText"
@@ -615,12 +680,19 @@
                         (input)="syncTeamNamesValidation()"
                         i18n-placeholder
                         placeholder="Ein Team pro Zeile"
-                        i18n-aria-label="@@quizForm.customTeamNamesAria"
-                        aria-label="Eigene Team-Namen"
+                        [attr.aria-label]="clickInstance ? null : teamNamesAria"
                       ></textarea>
-                      <mat-hint i18n="@@quizForm.teamNamesAutoHint"
-                        >Ohne Eintrag: Team A, B, C …</mat-hint
-                      >
+                      <mat-hint>
+                        @if (clickInstance) {
+                          <span i18n="@@click.teamHint"
+                            >Ein Name pro Zeile. Ohne Eintrag heißen die Teams A, B, C …</span
+                          >
+                        } @else {
+                          <span i18n="@@quizForm.teamNamesAutoHint"
+                            >Ohne Eintrag: Team A, B, C …</span
+                          >
+                        }
+                      </mat-hint>
                       @if (teamNamesTextControl.hasError('tooManyTeamNames')) {
                         <mat-error i18n>Gib höchstens einen Namen pro Team an.</mat-error>
                       }
@@ -635,11 +707,12 @@
                     </mat-form-field>
 
                     <div class="quiz-edit-form__team-preview" aria-live="polite">
-                      <p
-                        class="quiz-edit-form__team-preview-title"
-                        i18n="@@quizForm.teamPreviewHeading"
-                      >
-                        Team-Vorschau
+                      <p class="quiz-edit-form__team-preview-title">
+                        @if (clickInstance) {
+                          <span i18n="@@click.teams">Teamübersicht</span>
+                        } @else {
+                          <span i18n="@@quizForm.teamPreviewHeading">Team-Vorschau</span>
+                        }
                       </p>
                       <ol class="quiz-edit-form__team-preview-list">
                         @for (teamName of teamNamePreview(); track $index) {
@@ -656,22 +729,58 @@
             </fieldset>
 
             <fieldset class="quiz-edit-form__fieldset">
-              <legend class="quiz-edit-form__legend" i18n>Ton &amp; Musik</legend>
-              <mat-checkbox formControlName="enableSoundEffects" i18n>Action Sounds</mat-checkbox>
+              <legend class="quiz-edit-form__legend">
+                @if (clickInstance) {
+                  <span i18n="@@click.sound">Ton</span>
+                } @else {
+                  <span i18n>Ton &amp; Musik</span>
+                }
+              </legend>
+              <mat-checkbox formControlName="enableSoundEffects">
+                @if (clickInstance) {
+                  <span i18n="@@click.effects">Soundeffekte</span>
+                } @else {
+                  <span i18n>Action Sounds</span>
+                }
+              </mat-checkbox>
             </fieldset>
 
             <fieldset class="quiz-edit-form__fieldset">
-              <legend class="quiz-edit-form__legend" i18n>Belohnung</legend>
+              <legend class="quiz-edit-form__legend">
+                @if (clickInstance) {
+                  <span i18n="@@click.bonus">Bonus-Codes</span>
+                } @else {
+                  <span i18n>Belohnung</span>
+                }
+              </legend>
               <mat-checkbox formControlName="bonusEnabled" i18n>
                 Bonus-Codes vergeben
               </mat-checkbox>
               @if (isBonusEnabled()) {
-                <p class="quiz-edit-form__fieldset-hint" i18n="@@quiz.bonusCodesHint">
-                  Die besten Teilnehmenden erhalten nach dem Quiz einen persönlichen Code, den sie
-                  freiwillig bei dir einreichen können.
+                <p class="quiz-edit-form__fieldset-hint">
+                  @if (clickInstance) {
+                    <span i18n="@@click.bonusHint"
+                      >Die Bestplatzierten erhalten nach dem Quiz einen persönlichen Bonus-Code. Sie
+                      können ihn freiwillig bei ihrer Lehrkraft einreichen.</span
+                    >
+                  } @else {
+                    <span i18n="@@quiz.bonusCodesHint"
+                      >Die besten Teilnehmenden erhalten nach dem Quiz einen persönlichen Code, den
+                      sie freiwillig bei dir einreichen können.</span
+                    >
+                  }
                 </p>
-                <mat-form-field appearance="outline">
-                  <mat-label i18n="@@quiz.bonusTopRanksLabel">Anzahl der Spitzenplätze</mat-label>
+                <mat-form-field
+                  appearance="outline"
+                  [subscriptSizing]="clickInstance ? 'dynamic' : 'fixed'"
+                >
+                  <mat-label>
+                    @if (clickInstance) {
+                      <span i18n="@@click.ranks">Anzahl der prämierten Plätze</span>
+                    } @else {
+                      <span i18n="@@quiz.bonusTopRanksLabel">Anzahl der Spitzenplätze</span>
+                    }
+                  </mat-label>
                   <input
                     matInput
                     type="number"
@@ -679,8 +788,7 @@
                     min="1"
                     max="50"
                     placeholder="3"
-                    i18n-aria-label="@@quizForm.bonusCodeCountAria"
-                    aria-label="Anzahl der Bonus-Codes"
+                    [attr.aria-label]="clickInstance ? null : bonusCountAria"
                   />
                   <mat-hint i18n
                     >Wie viele der Bestplatzierten einen Code erhalten (1–50).</mat-hint
@@ -2029,9 +2137,15 @@
           <mat-card-content class="quiz-edit-list__empty-content">
             <mat-icon class="quiz-edit-list__empty-icon">quiz</mat-icon>
             <p class="quiz-edit-list__empty-title" i18n>Noch keine Fragen</p>
-            <p class="quiz-edit-list__empty-hint" i18n>
-              Füge oben deine erste Frage hinzu, um loszulegen.
-            </p>
+            @if (clickInstance) {
+              <button matButton="tonal" type="button" (click)="addAnotherQuestion()">
+                {{ addQuestionLabel() }}
+              </button>
+            } @else {
+              <p class="quiz-edit-list__empty-hint" i18n>
+                Füge oben deine erste Frage hinzu, um loszulegen.
+              </p>
+            }
           </mat-card-content>
         </mat-card>
       } @else {
@@ -2270,16 +2384,16 @@
       }
     </section>
 
-    <div class="quiz-edit__bottom-actions quiz-edit__bottom-actions--with-secondary">
-      <a
-        mat-button
-        routerLink=".."
-        class="quiz-edit__bottom-action"
-        i18n-aria-label="@@quizForm.backToListAria"
-        aria-label="Zurück zur Quiz-Liste"
-      >
+    <div #actionBar class="quiz-edit__bottom-actions quiz-edit__bottom-actions--with-secondary">
+      <a mat-button routerLink=".." class="quiz-edit__bottom-action" [attr.aria-label]="backLabel">
         <mat-icon>arrow_back</mat-icon>
-        <span class="quiz-edit__bottom-action-label" i18n>Zurück</span>
+        <span class="quiz-edit__bottom-action-label">
+          @if (clickInstance) {
+            {{ backLabel }}
+          } @else {
+            <span i18n>Zurück</span>
+          }
+        </span>
       </a>
       <div class="quiz-edit__bottom-actions-right">
         <button
@@ -2289,35 +2403,35 @@
           (click)="cancelAllChanges()"
           [disabled]="!hasPendingChanges()"
           [attr.aria-disabled]="workspace.status() === 'saving'"
-          i18n-aria-label="@@quiz.edit.discardChangesButton"
-          aria-label="Verwerfen"
+          [attr.aria-label]="discardLabel"
         >
           <mat-icon>close</mat-icon>
-          <span class="quiz-edit__bottom-action-label" i18n="@@quiz.edit.discardChangesButton"
-            >Verwerfen</span
-          >
+          <span class="quiz-edit__bottom-action-label">{{ discardLabel }}</span>
         </button>
         <button
           matButton="tonal"
           type="button"
           class="quiz-edit__bottom-action"
           (click)="addAnotherQuestion()"
-          i18n-aria-label="@@quiz.edit.addAnotherQuestionButtonAria"
-          aria-label="Weitere Frage hinzufügen"
+          [attr.aria-label]="addQuestionAria()"
         >
           <mat-icon>add_circle</mat-icon>
-          <span class="quiz-edit__bottom-action-label" i18n="@@quiz.edit.addAnotherQuestionButton"
-            >Weitere Frage</span
-          >
+          <span class="quiz-edit__bottom-action-label">
+            @if (clickInstance) {
+              {{ addQuestionLabel() }}
+            } @else {
+              <span i18n="@@quiz.edit.addAnotherQuestionButton">Weitere Frage</span>
+            }
+          </span>
         </button>
         <button
           matButton="filled"
           type="button"
           class="quiz-edit__bottom-action quiz-edit__bottom-actions-save"
           (click)="saveAll()"
-          [disabled]="!!workspace.local && !hasPendingChanges()"
+          [disabled]="(clickInstance || !!workspace.local) && !hasPendingChanges()"
           [attr.aria-disabled]="
-            (!hasPendingChanges() && !workspace.simple()) ||
+            (!hasPendingChanges() && (clickInstance || !workspace.simple())) ||
             workspace.status() === 'saving' ||
             workspace.status() === 'conflict' ||
             workspace.status() === 'uncertain'
