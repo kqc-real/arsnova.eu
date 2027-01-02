@@ -121,10 +121,15 @@ Wichtig: Jobs ohne direkte Abhängigkeit laufen **parallel**.
 
 ### 4.0 changes (Change Filter)
 
-- **Was?** Ermittelt, ob der Change-Set ausschließlich Doku-Dateien enthält (`docs/*` und `*.md`).
-- **Wo?** Job `changes` in [../.github/workflows/ci.yml](../.github/workflows/ci.yml).
-- **Wann?** Bei `push` und `pull_request` (bei `schedule`/`workflow_dispatch` standardmäßig `docs_only=false`). **Push auf `main`:** `docs_only` bleibt `false`, auch wenn nur Markdown/Memories geändert wurden.
-- **Warum?** Spart Runner-Zeit auf PRs: Bei docs-only laufen die Jobs weiter (Ruleset-Pflichtchecks behalten Matrix-Namen), schwere Steps werden per Fast Pass übersprungen. Auf `main` darf ein docs-only-Nachfolger den Fast Pass nicht nutzen: Freshness überspringt sonst den älteren UI-Lauf, und ohne Image-Build bleibt Produktion auf dem letzten erfolgreichen Deploy stehen.
+Der Job [`changes`](../.github/workflows/ci.yml) vergleicht den PR-Stand mit dem gemeinsamen Ausgangspunkt von PR und Zielbranch. Die Formatprüfung verwendet denselben Ausgangspunkt. Änderungen, die inzwischen nur auf `main` liegen, zählen dabei nicht mit.
+
+Ändert ein PR ausschließlich Markdown-Dateien (`*.md`) oder Dateien unter `docs/`, setzt der Job `docs_only=true`. Dazu gehören Obsidian-Notizen mit Umlauten und PDFs unter `docs/`. Bei einem leeren Vergleich bleiben die vollständigen Prüfungen aktiv.
+
+Der Filter und die [Formatprüfung](../scripts/check-changed-format.mjs) lesen Dateinamen mit `git diff --name-only -z`. So bleiben Leerzeichen, Umlaute und Zeilenumbrüche erhalten. Bei Umbenennungen prüft der Filter beide Pfade. Wer eine Quelldatei nach `docs/` verschiebt, löst deshalb den vollständigen Build aus.
+
+Bei reinen Dokumentations-PRs melden die Pflichtprüfungen weiterhin ihre gewohnten Namen. Die aufwendigen Build-Schritte entfallen. Die Formatprüfung und der Abgleich der Pflichtchecks bleiben aktiv. Der [Regressionstest](../.github/scripts/changed-files.test.mjs) führt den Filter aus dem Workflow in temporären Git-Repositories aus. Lokal genügt `node --test .github/scripts/changed-files.test.mjs`.
+
+Bei einem **Push auf `main`** bleibt `docs_only=false`. Wird Dokumentation gemergt, während die vorherige Codeänderung noch geprüft wird, überspringt die Aktualitätsprüfung das ältere Deployment. Der neueste Stand muss deshalb selbst ein auslieferbares Image erzeugen. Auch bei `schedule` und `workflow_dispatch` bleibt `docs_only=false`.
 
 ### 4.1 dependency-review
 

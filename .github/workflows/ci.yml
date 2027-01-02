@@ -60,6 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.filter.outputs.docs_only }}
+      pr_base_sha: ${{ steps.filter.outputs.pr_base_sha }}
 
     steps:
       - name: Checkout
@@ -79,7 +80,9 @@ jobs:
 
           docs_only=false
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            base_sha="$PR_BASE_SHA"
+            # Änderungen, die inzwischen nur auf main liegen, gehören nicht zum PR.
+            base_sha=$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")
+            echo "pr_base_sha=$base_sha" >> "$GITHUB_OUTPUT"
             head_sha="$PR_HEAD_SHA"
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             if [[ "$PUSH_BEFORE" =~ ^0{40}$ ]]; then
@@ -104,23 +107,22 @@ jobs:
             exit 0
           fi
 
-          mapfile -t changed_files < <(git diff --name-only "$base_sha" "$head_sha")
-          if (( ${#changed_files[@]} > 0 )); then
-            docs_only=true
-            for file in "${changed_files[@]}"; do
-              if [[ "$file" == docs/* || "$file" == *.md ]]; then
-                continue
-              fi
-              docs_only=false
-              break
-            done
-          fi
+          # Git gibt mit -z die echten Pfade aus. Bei Umbenennungen auch den
+          # entfernten Pfad prüfen, damit verschobener Code den Build auslöst.
+          paths=$(mktemp)
+          trap 'rm -f "$paths"' EXIT
+          git diff --name-only -z --no-renames "$base_sha" "$head_sha" -- > "$paths"
 
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-          printf 'Changed files (%s):\n' "${#changed_files[@]}"
-          if (( ${#changed_files[@]} > 0 )); then
-            printf ' - %s\n' "${changed_files[@]}"
+          if [[ -s "$paths" ]]; then
+            docs_only=true
+            while IFS= read -r -d '' file; do
+              printf ' - %q\n' "$file"
+              if [[ "$file" != docs/* && "$file" != *.md ]]; then
+                docs_only=false
+              fi
+            done < "$paths"
           fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
 
   # ─── Dependency Review (PR) ────────────────────────────────────────────────
   dependency-review:
@@ -279,6 +281,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test changed-file filters
+        run: node --test .github/scripts/changed-files.test.mjs
+
       - name: Check backlog statistics
         run: |
           node --test .github/scripts/check-backlog.test.mjs
@@ -286,7 +291,7 @@ jobs:
 
       - name: Check changed files with Prettier
         env:
-          FORMAT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FORMAT_BASE_SHA: ${{ needs.changes.outputs.pr_base_sha || github.event.before }}
           FORMAT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run format:check:changed
 
