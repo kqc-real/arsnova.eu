@@ -1,0 +1,92 @@
+filters:
+  and:
+    - file.inFolder("Projektgedächtnis")
+    - '!file.inFolder("Projektgedächtnis/99 Vorlagen")'
+    - file.ext == "md"
+    - note.typ != null
+properties:
+  file.name:
+    displayName: Notiz
+  note.thema:
+    displayName: Thema
+  note.weiter:
+    displayName: Nächster Schritt
+  note.status:
+    displayName: Stand
+  note.stand:
+    displayName: Geprüft am
+  file.mtime:
+    displayName: Geändert
+views:
+  - type: table
+    name: Offene Fragen
+    filters:
+      and:
+        - note.status == "offen"
+    order:
+      - file.name
+      - weiter
+      - thema
+    sort:
+      - property: file.name
+        direction: ASC
+    columnSize:
+      file.name: 195
+      note.weiter: 390
+  - type: table
+    name: Entscheidungen
+    filters:
+      and:
+        - note.typ == "Entscheidung"
+    order:
+      - file.name
+      - status
+      - stand
+    sort:
+      - property: stand
+        direction: DESC
+  - type: table
+    name: Übergaben
+    filters:
+      and:
+        - note.typ == "Sitzung"
+    order:
+      - file.name
+      - weiter
+      - stand
+    sort:
+      - property: stand
+        direction: DESC
+      - property: file.name
+        direction: DESC
+    columnSize:
+      file.name: 285
+      note.weiter: 385
+  - type: table
+    name: Zuletzt bearbeitet
+    order:
+      - file.name
+      - thema
+      - file.mtime
+    sort:
+      - property: file.mtime
+        direction: DESC
+    limit: 6
+    columnSize:
+      file.name: 285
+  - type: table
+    name: Alle Themen
+    filters:
+      and:
+        - note.typ != "Sitzung"
+        - note.typ != "Tagesnotiz"
+    order:
+      - file.name
+      - thema
+      - status
+      - stand
+    sort:
+      - property: thema
+        direction: ASC
+      - property: file.name
+        direction: ASC

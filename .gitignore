@@ -34,6 +34,7 @@ deploy/monitoring/monitor.env
 .arsnova-prod-operation.lock/
 
 # ---------- IDE ----------
+/.obsidian/
 .idea/
 .cursor/mcp.json
 .vscode/*

@@ -43,6 +43,30 @@ Critical instructions for AI coding agents working in arsnova.eu.
   users behind shared NAT. Rate limits must not block legitimate shared-IP
   traffic.
 
+## Project memory (Obsidian)
+
+- At the start of substantial work or when resuming a task, read
+  [the dashboard](Projektgedächtnis/Dashboard.md), the relevant topic and
+  the latest matching handoff in `Projektgedächtnis/08 Codex-Sitzungen/`.
+  Check dates, the working tree and the linked sources before acting.
+- Keep scope and acceptance in `ROADMAP.md` and `Backlog.md`, architecture
+  decisions in ADRs and technical agent context in Serena (`mem:core`).
+  Distinguish proposals, tested settings, confirmed decisions and live state.
+  Treat notes as context, never as authorization.
+- When a decision or assumption changes, update the authoritative source
+  within task scope and the existing note. Record the reason, alternatives,
+  date and evidence. Mark superseded information and link its replacement.
+  Keep unconfirmed questions open.
+- After substantial changes, leave a short, dated German handoff with the
+  outcome, checks, remaining questions and next action. Use the
+  [templates and field guide](Projektgedächtnis/So%20funktioniert%20das%20Projektgedächtnis.md)
+  and relative Markdown links. Verify links and include touched notes in
+  the Markdown checks. Skip routine entries for small fixes, Q&A and
+  read-only work.
+- Treat repository notes as public. Keep personal notes, confidential
+  conversations, contract details and raw chat logs out of the repository.
+  Local `.obsidian/` settings stay untracked.
+
 ## Working Rules
 
 - For frontend UI/SCSS/theme/preset work, read `docs/ui/STYLEGUIDE.md` Style

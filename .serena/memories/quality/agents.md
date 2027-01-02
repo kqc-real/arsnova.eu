@@ -16,6 +16,7 @@ Canonical file: `AGENTS.md` (Repo-Root). Bei Konflikt gilt die Datei; dieses Mem
 
 ## Working
 
+- Projektgedächtnis gemäß `AGENTS.md` (Project memory) über `Projektgedächtnis/Dashboard.md` einbeziehen. Nach größeren Änderungen eine kurze Übergabe hinterlassen. Fachliche Belege und technischen Kontext in `mem:core` und den jeweiligen Primärquellen prüfen.
 - Vor Edit: relevante Docs/Tests/Analoga lesen; `git status`; Behavior/Invariants/SoT/Contracts klären; alle Call-Sites einer Defect-Klasse suchen.
 - Kleinste vollständige, codebase-lokale Änderung; API als kohärenter Slice (Schema+BE+FE+Tests).
 - UI: Mobile, lokalisierte Textlängen, A11y prüfen.
