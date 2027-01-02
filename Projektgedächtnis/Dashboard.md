@@ -23,6 +23,8 @@
 
 ![[Überblick.base#Übergaben]]
 
+[Alle Übergaben](08%20Codex-Sitzungen/) · [Erste Übergabe zur Einrichtung](08%20Codex-Sitzungen/2027-01-02%20–%20Projektgedächtnis.md)
+
 ## Zuletzt bearbeitet
 
 ![[Überblick.base#Zuletzt bearbeitet]]

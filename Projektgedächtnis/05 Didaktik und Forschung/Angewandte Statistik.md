@@ -7,7 +7,7 @@ stand: 2027-01-02
 
 **Welche Frage lässt sich mit einer Abstimmung beantworten?** Im Modul für angewandte Statistik ist arsnova.eu eine durchgehende Fallstudie. Eine Antwortverteilung eignet sich, um vor jeder Rechnung die Grundgesamtheit und die Beobachtungseinheit zu klären.
 
-**Seminarimpuls.** Die Demo zeigt eine fiktive Klasse. Wie groß ist der Anteil der sicher Falschen unter den Personen, die 27 gewählt haben? Wie verändert sich die Aussage, wenn wir alle 30 Lernenden als Bezugsgröße nehmen?
+**Seminarimpuls.** Die Demo zeigt eine fiktive Klasse. Welcher Anteil der Lernenden, die 27 gewählt haben, gibt eine hohe Antwortsicherheit an (Stufe 4 oder 5)? Wie groß ist der Anteil dieser Gruppe an allen 30 Lernenden?
 
 Anschließend lässt sich diskutieren, welche Aussagen ein Vergleich zweier Abstimmungen erlaubt, wenn in der zweiten Runde weniger Personen teilnehmen.
 
