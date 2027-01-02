@@ -231,20 +231,20 @@ Angestrebt werden ungefähr 40 % Rechnen und 60 % Auswählen, Anwenden, Interpre
 
 ### 7.1 Verbindliches Mapping der Probeklausur
 
-Die [Probeklausur](./P0-03_Probeklausur_90_Minuten.md#verbindliches-curriculum-mapping) operationalisiert die Richtwerte bei 60 Gesamtpunkten exakt:
+Die [Probeklausur](./P0-03_Probeklausur_90_Minuten.md#verbindliches-curriculum-mapping) verteilt die 90 Punkte nach den Richtzeiten der Teilaufgaben. Gegenüber den Richtwerten in Abschnitt 7 weicht die ganzzahlige Verteilung je Bereich höchstens um einen halben Punkt ab.
 
 | Klausurbereich                                  | Probeklausur                               | Punkte |    Anteil |
 | ----------------------------------------------- | ------------------------------------------ | -----: | --------: |
-| Daten, Visualisierung und deskriptive Statistik | Aufgabe 1                                  |     12 |      20 % |
-| Wahrscheinlichkeit und Verteilungen             | Aufgabe 2                                  |      9 |      15 % |
-| Stichproben und Konfidenzintervalle             | Aufgabe 3                                  |      9 |      15 % |
-| Hypothesentests                                 | Aufgabe 4                                  |      9 |      15 % |
-| Korrelation und Regression                      | Aufgabe 5                                  |      9 |      15 % |
-| Train/Test und binäre ML-Evaluation             | Aufgabe 6a–6c sowie fachlicher Kern von 6d |      9 |      15 % |
-| integrierte Datenkritik und Kommunikation       | MZ7-Rubrik in Aufgabe 6d–6e                |      3 |       5 % |
-| **Gesamt**                                      |                                            | **60** | **100 %** |
+| Daten, Visualisierung und deskriptive Statistik | Aufgabe 1                                  |     18 |    20,0 % |
+| Wahrscheinlichkeit und Verteilungen             | Aufgabe 2                                  |     14 |    15,6 % |
+| Stichproben und Konfidenzintervalle             | Aufgabe 3                                  |     13 |    14,4 % |
+| Hypothesentests                                 | Aufgabe 4                                  |     14 |    15,6 % |
+| Korrelation und Regression                      | Aufgabe 5                                  |     13 |    14,4 % |
+| Train/Test und binäre ML-Evaluation             | Aufgabe 6a–6c sowie fachlicher Kern von 6d |     13 |    14,4 % |
+| integrierte Datenkritik und Kommunikation       | MZ7-Rubrik in Aufgabe 6d–6e                |      5 |     5,6 % |
+| **Gesamt**                                      |                                            | **90** | **100 %** |
 
-Die drei MZ7-Punkte werden innerhalb der zwölf Punkte von Aufgabe 6 genau einmal vergeben: ein Punkt in 6d für eine konkrete Grenze der Overfitting-Diagnose und zwei Punkte in 6e für adressatengerechte Kommunikation samt Daten- oder Übertragungsgrenze. Der formative Gruppenbefund bleibt davon getrennt und wird nicht in die Klausurnote übernommen.
+Die fünf MZ7-Punkte sind in den 18 Punkten von Aufgabe 6 enthalten. In 6d zählen die konkrete Grenze der Overfitting-Diagnose und ihre Bedeutung je einen Punkt. In 6e zählen Testmetrik, Handlung und Grenze der Daten je einen Punkt. Der formative Gruppenbefund bleibt davon getrennt und wird nicht in die Klausurnote übernommen.
 
 ## 8. Lehre und interne Modulevaluation, keine Forschung
 
@@ -276,5 +276,5 @@ Eine Nutzung für Forschung, Publikation oder externe Evaluation wäre ein separ
 - [x] Mathematische Heterogenität wird durch Scaffolding und gestufte Übung berücksichtigt.
 - [x] Transfer für BWL/Management und Wirtschaftsinformatik/Informatik ist durch sieben isomorphe Aufgabenpaare, den Pflichtkern und die Klausur gesichert.
 - [x] Die Verfahrensmatrix begrenzt Hypothesentests im Pflichtkern auf den gepaarten t-Test; Anteils- und Mittelwertfragen außerhalb gepaarter Designs werden über Konfidenzintervalle bearbeitet.
-- [x] Das 60-Punkte-Mapping der Probeklausur setzt die sieben Klausurbereiche einschließlich exakt 5 % für MZ7 um.
+- [x] Die Probeklausur umfasst sieben Klausurbereiche und 90 Punkte, davon 5 Punkte für MZ7.
 - [x] Das Modul betreibt keine Forschung; Datennutzung ist auf Lehre und interne Modulevaluation begrenzt.

@@ -723,7 +723,7 @@ Angestrebt wird ungefähr **40 % Rechnen** und **60 % Auswählen, Anwenden, Inte
 
 Die Klausur prüft ausschließlich MZ1–MZ7 beziehungsweise LI01–LI24. V1–V6 – Wilson-Ranking, app-spezifische Quartilimplementierung, Macro-F1, Coverage/Schwellenwahl, Kalibrierung und Q&A-NLP – sind ausgeschlossen.
 
-Die Klausur prüft nicht das Auswendiglernen von Formeln, sondern deren angemessene Auswahl und Verwendung. Vorbereitete, vollständig beschriftete Ausschnitte aus JASP 0.98.1 dürfen als Material gelesen und interpretiert werden; weder Installation noch Menüpfad oder Softwarebedienung werden unter Prüfungszeit verlangt. Die [Probeklausur](./P0-03_Probeklausur_90_Minuten.md) und ihre [Musterlösung](./P0-03_Probeklausur_Musterloesung.md) setzen diesen Rahmen mit ausschließlich freigegebenen LEHRDATEN um. Ihr verbindliches 60-Punkte-Mapping bildet die sieben Bereiche mit `12/9/9/9/9/9/3` Punkten ab; der formative Gruppenbefund bleibt von den drei individuellen MZ7-Klausurpunkten getrennt.
+Die Klausur prüft nicht das Auswendiglernen von Formeln, sondern deren angemessene Auswahl und Verwendung. Vorbereitete, vollständig beschriftete Ausschnitte aus JASP 0.98.1 dürfen als Material gelesen und interpretiert werden; weder Installation noch Menüpfad oder Softwarebedienung werden unter Prüfungszeit verlangt. Die [Probeklausur](./P0-03_Probeklausur_90_Minuten.md) und ihre [Musterlösung](./P0-03_Probeklausur_Musterloesung.md) setzen diesen Rahmen mit ausschließlich freigegebenen LEHRDATEN um. Die 90 Punkte verteilen sich auf die sieben Bereiche mit `18/14/13/14/13/13/5` Punkten. Der formative Gruppenbefund bleibt von den fünf individuellen MZ7-Klausurpunkten getrennt.
 
 ### 9.3 Beispiel für eine integrierte Klausuraufgabe
 
